@@ -1,0 +1,355 @@
+<div align="center">
+
+<img src="app/icon.svg" width="72" alt="Logo WeNorth" />
+
+# WeNorth CRM
+
+**Organize suas vendas. Sem complicação.**
+
+Funil de vendas em Kanban, cadastro de leads, caixa de conversas do WhatsApp,<br/>
+painel de resultados e Meta Ads, tudo num só lugar.
+
+![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-18-149eca?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3ecf8e?logo=supabase&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-CSS-06b6d4?logo=tailwindcss&logoColor=white)
+![Stripe](https://img.shields.io/badge/Stripe-pagamentos-635bff?logo=stripe&logoColor=white)
+
+<img src="docs/imagens/funil.png" alt="Funil de vendas do WeNorth CRM" width="100%" />
+
+<sub>Todas as imagens usam um workspace de demonstração com nomes inventados.</sub>
+
+</div>
+
+---
+
+## Sumário
+
+- [O que é](#o-que-é)
+- [Tour pelas telas](#tour-pelas-telas)
+- [Como funciona por dentro](#como-funciona-por-dentro)
+- [Planos](#planos)
+- [Rodar no seu computador](#rodar-no-seu-computador)
+- [Variáveis de configuração](#variáveis-de-configuração)
+- [Banco de dados](#banco-de-dados)
+- [Integrações](#integrações)
+- [Pastas do projeto](#pastas-do-projeto)
+- [Testes e qualidade](#testes-e-qualidade)
+
+---
+
+## O que é
+
+O WeNorth CRM é um sistema de vendas na web para pequenas e médias empresas, autônomos e times comerciais. Cada empresa tem o seu **workspace** separado, com equipe, funis e conversas próprias.
+
+| | O que você faz |
+|---|---|
+| 🗂️ **Funil em Kanban** | Arrasta os negócios entre as etapas: Novo Lead → Contato → Proposta → Negociação → Ganho ou Perdido |
+| 👤 **Leads e empresas** | Cadastro completo, busca, filtros e uma linha do tempo com tudo o que aconteceu |
+| 💬 **Caixa de entrada** | Conversas do WhatsApp num lugar só. Conversa nova vira lead e negócio sozinha |
+| 📊 **Painel** | Três abas: **Comercial** (vendas, faturamento, conversão), **Atendimento** (tempo de resposta, quem está esperando) e **Meta Ads** (investimento, leads e retorno) |
+| 📅 **Calendário** | Tarefas e atividades da equipe por dia, semana ou mês |
+| 🧾 **Formulários** | Um endereço que recebe qualquer formulário (site, Typeform, Google, Meta) e cria o lead |
+| 👥 **Equipe** | Convite por e-mail, papéis de Admin e Membro, e acesso por funil |
+| 💳 **Plano pago** | Assinatura Pro pelo Stripe, com troca e cancelamento pelo próprio cliente |
+
+---
+
+## Tour pelas telas
+
+### Site e entrada
+
+<table>
+<tr>
+<td width="50%"><img src="docs/imagens/site.png" alt="Página inicial" /></td>
+<td width="50%"><img src="docs/imagens/login.png" alt="Tela de entrada" /></td>
+</tr>
+<tr>
+<td align="center"><b>Página inicial</b>: apresentação, funcionalidades e preços</td>
+<td align="center"><b>Entrada</b>: login, cadastro e recuperação de senha</td>
+</tr>
+</table>
+
+### Painel de resultados
+
+<table>
+<tr>
+<td width="50%"><img src="docs/imagens/painel-comercial.png" alt="Painel comercial" /></td>
+<td width="50%"><img src="docs/imagens/painel-atendimento.png" alt="Painel de atendimento" /></td>
+</tr>
+<tr>
+<td align="center"><b>Comercial</b>: oportunidades, vendas, faturamento, ticket médio, conversão, ciclo de venda, metas e resultado por vendedor</td>
+<td align="center"><b>Atendimento</b>: tempo da primeira resposta, respostas no prazo e quem está esperando agora</td>
+</tr>
+</table>
+
+<img src="docs/imagens/painel-meta-ads.png" alt="Aba Meta Ads do painel" width="100%" />
+
+<p align="center"><b>Meta Ads</b>: com a conta conectada, mostra investimento, cliques, leads, custo por lead e o retorno real em vendas do CRM, campanha por campanha</p>
+
+### Funil, leads e conversas
+
+<table>
+<tr>
+<td width="50%"><img src="docs/imagens/leads.png" alt="Lista de leads" /></td>
+<td width="50%"><img src="docs/imagens/lead-detalhe.png" alt="Detalhe do lead" /></td>
+</tr>
+<tr>
+<td align="center"><b>Leads</b>: lista com busca, filtros e empresas</td>
+<td align="center"><b>Ficha do lead</b>: dados, responsável, linha do tempo e mensagens</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/imagens/conversas.png" alt="Caixa de entrada" /></td>
+<td width="50%"><img src="docs/imagens/canais.png" alt="Canais de mensagens" /></td>
+</tr>
+<tr>
+<td align="center"><b>Caixa de entrada</b>: todas as conversas, com aviso de não lidas</td>
+<td align="center"><b>Canais</b>: WhatsApp por QR code. Instagram e WhatsApp oficial aparecem como "Em breve"</td>
+</tr>
+</table>
+
+### Configurações e celular
+
+<table>
+<tr>
+<td width="38%"><img src="docs/imagens/meta-ads-conexao.png" alt="Conectar Meta Ads" /></td>
+<td width="38%"><img src="docs/imagens/formularios.png" alt="Desenvolvedores e formulários" /></td>
+<td width="24%"><img src="docs/imagens/celular-funil.png" alt="Funil no celular" /></td>
+</tr>
+<tr>
+<td align="center"><b>Meta Ads</b>: conexão por token, com o passo a passo na tela</td>
+<td align="center"><b>Desenvolvedores</b>: chaves de API, webhooks e formulários de entrada</td>
+<td align="center"><b>Celular</b>: tudo funciona na tela pequena</td>
+</tr>
+</table>
+
+---
+
+## Como funciona por dentro
+
+```mermaid
+flowchart LR
+    U["👤 Navegador<br/>(equipe de vendas)"] --> N["⚡ Next.js 14<br/>telas + Server Actions"]
+    N <--> S[("🗄️ Supabase<br/>Postgres + login<br/>+ arquivos")]
+    W["📱 WhatsApp<br/>(WAHA, por QR code)"] -- "mensagens novas" --> N
+    N -- "envia respostas" --> W
+    F["🧾 Formulários<br/>site · Typeform · Google · Meta"] -- "webhook" --> N
+    M["📣 Meta Ads<br/>Graph API"] -- "campanhas e resultados" --> N
+    P["💳 Stripe"] -- "assinatura Pro" --> N
+    N -- "convites e avisos" --> E["✉️ Resend<br/>e-mail"]
+    C["⏰ Agendador<br/>(pg_cron)"] -- "lembretes e sincronizações" --> N
+```
+
+**Regras que o código segue**
+
+- 🔒 **Cada empresa só vê os próprios dados.** O isolamento é feito no banco (Row Level Security do Postgres), não na tela.
+- 🔑 **Segredos ficam guardados cifrados.** O token do Meta Ads é cifrado (AES-256-GCM) e nem um administrador consegue lê-lo de volta.
+- ✍️ **Escritas passam por Server Actions** com validação (zod) antes de chegar ao banco.
+
+### O caminho de um contato novo
+
+```mermaid
+sequenceDiagram
+    participant C as Cliente
+    participant W as WhatsApp
+    participant CRM as WeNorth CRM
+    participant V as Vendedor
+    C->>W: "Oi, queria saber os valores"
+    W->>CRM: aviso de mensagem nova
+    CRM->>CRM: cria o lead e o negócio no funil escolhido
+    CRM->>V: conversa aparece na caixa de entrada
+    V->>CRM: responde pelo CRM
+    CRM->>W: envia a resposta
+    V->>CRM: move o negócio até "Ganho"
+    CRM->>CRM: painel atualiza vendas e faturamento
+```
+
+---
+
+## Planos
+
+| | **Free** | **Pro** |
+|---|:---:|:---:|
+| Preço | Grátis | R$ 49/mês |
+| Pessoas na equipe | até 2 | sem limite |
+| Leads | até 50 | sem limite |
+| Canais de mensagem | 1 | sem limite |
+| Funil, painel e calendário | ✅ | ✅ |
+
+O pagamento usa o Stripe Checkout, e o cliente troca ou cancela o plano pelo portal do Stripe.
+
+---
+
+## Rodar no seu computador
+
+**Você vai precisar de:** Node.js 22, npm, Docker (para o Supabase local) e a [CLI do Supabase](https://supabase.com/docs/guides/cli).
+
+```bash
+# 1. Baixar o código e instalar as dependências
+git clone https://github.com/personaltraineracademy-cwb/crm-wenorth.git
+cd crm-wenorth
+npm install
+```
+
+```bash
+# 2. Criar o arquivo de configuração a partir do modelo
+cp .env.local.example .env.local
+```
+
+```bash
+# 3. Subir um Supabase local e aplicar as migrações do banco
+npx supabase init      # cria supabase/config.toml (as migrações já estão em supabase/migrations)
+npx supabase start     # sobe o banco local e aplica as migrações
+```
+
+Copie a `API URL`, a `anon key` e a `service_role key` que o `supabase start` mostrar para o `.env.local`.
+
+```bash
+# 4. Ligar o app
+npm run dev
+```
+
+Abra **http://localhost:3000**, crie uma conta e siga a tela de boas-vindas para criar o seu workspace.
+
+| Comando | Para que serve |
+|---|---|
+| `npm run dev` | liga o app em modo de desenvolvimento |
+| `npm run build` | gera a versão de produção |
+| `npm run start` | liga a versão de produção |
+| `npm run lint` | confere o padrão do código |
+| `npm run test:unit` | roda os testes automáticos |
+
+---
+
+## Variáveis de configuração
+
+Ficam no `.env.local`, que **nunca** vai para o git. O modelo completo, comentado, está em [`.env.local.example`](.env.local.example).
+
+| Grupo | Variáveis | Obrigatório? |
+|---|---|:---:|
+| 🗄️ Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ |
+| 🌐 App | `NEXT_PUBLIC_APP_URL`, `CRON_SECRET` | ✅ |
+| ✉️ E-mail (Resend) | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | ✅ (o build pede a chave) |
+| 💳 Stripe | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID` | para cobrar |
+| 📱 WhatsApp por QR code | `WAHA_API_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_HMAC_KEY` | para o WhatsApp |
+| 📣 Meta Ads | `META_ADS_TOKEN_KEY` (32 bytes em base64: `openssl rand -base64 32`) | para o Meta Ads |
+| 🚦 Limite de acessos | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recomendado em produção |
+| 📸 Instagram / WhatsApp oficial | `INSTAGRAM_*`, `WHATSAPP_CLOUD_*` | ainda "Em breve" |
+
+---
+
+## Banco de dados
+
+O banco é um **Postgres no Supabase**. Toda a estrutura está em [`supabase/migrations/`](supabase/migrations): são 49 arquivos SQL aplicados em ordem.
+
+```mermaid
+erDiagram
+    WORKSPACES ||--o{ WORKSPACE_MEMBERS : "tem"
+    WORKSPACES ||--o{ PIPELINES : "tem"
+    PIPELINES ||--o{ PIPELINE_STAGES : "etapas"
+    PIPELINE_STAGES ||--o{ DEALS : "negócios"
+    WORKSPACES ||--o{ LEADS : "tem"
+    LEADS ||--o{ DEALS : "gera"
+    LEADS ||--o{ ACTIVITIES : "linha do tempo"
+    DEALS ||--o{ DEAL_ACTIVITIES : "tarefas"
+    WORKSPACES ||--o{ CHANNEL_CONNECTIONS : "canais"
+    CHANNEL_CONNECTIONS ||--o{ CONVERSATIONS : "conversas"
+    CONVERSATIONS ||--o{ MESSAGES : "mensagens"
+    WORKSPACES ||--o{ META_ADS_INSIGHTS_DAILY : "resultados Meta"
+```
+
+- **Isolamento:** toda tabela tem regras de acesso (RLS). Quem não é membro do workspace não lê nem escreve nada dele.
+- **Agendamentos:** o `pg_cron` dispara lembretes de atividades, a sincronização do WhatsApp e a do Meta Ads (de hora em hora).
+- **Tempo real:** conversas e mensagens chegam na tela sem recarregar (Supabase Realtime).
+
+---
+
+## Integrações
+
+<details>
+<summary><b>📱 WhatsApp por QR code (WAHA)</b></summary>
+
+<br/>
+
+O WhatsApp do cliente é conectado lendo um QR code, como no WhatsApp Web, através de um servidor [WAHA](https://waha.devlike.pro/) próprio. A pasta [`infra/waha`](infra/waha) tem tudo para subir esse servidor e explica cada passo.
+
+- Conversa nova cria o lead e o negócio no funil e na etapa que você escolher em **Configurações → Canais**.
+- Os avisos do WAHA chegam assinados (HMAC). Aviso sem assinatura válida é recusado.
+
+</details>
+
+<details>
+<summary><b>📣 Meta Ads</b></summary>
+
+<br/>
+
+1. No Gerenciador de Negócios da Meta, crie um **usuário do sistema** e dê a ele acesso às contas de anúncio.
+2. Gere um token com a permissão `ads_read`.
+3. Cole o token em **Configurações → Meta Ads** e escolha as contas.
+
+O CRM busca os resultados por campanha e dia (investimento, impressões, cliques, leads, conversas e compras). Ele liga cada campanha às vendas do CRM pelo `utm_campaign`, e é assim que o painel mostra o **retorno real** de cada campanha. Use nos anúncios `utm_campaign={{campaign.id}}`.
+
+</details>
+
+<details>
+<summary><b>🧾 Formulários e webhooks</b></summary>
+
+<br/>
+
+Em **Configurações → Desenvolvedores** você cria um endereço de entrada. Ele aceita **qualquer** formulário (JSON ou formulário comum, do Typeform, do Google Forms e dos Lead Ads da Meta), guarda todas as respostas e cria o lead.
+
+Também dá para criar chaves de API e webhooks de saída, para avisar outros sistemas quando algo muda no CRM.
+
+</details>
+
+<details>
+<summary><b>💳 Stripe</b></summary>
+
+<br/>
+
+O upgrade para o Pro usa o Stripe Checkout. Um webhook do Stripe liga e desliga o plano sozinho, e o cliente administra a assinatura no portal do Stripe.
+
+</details>
+
+---
+
+## Pastas do projeto
+
+```text
+crm-wenorth/
+├── app/
+│   ├── (landing)/      → site público: início, preços, privacidade
+│   ├── (auth)/         → entrar, cadastro, senha, convite, boas-vindas
+│   ├── (app)/          → o CRM: dashboard, inbox, leads, pipeline, calendar, settings
+│   ├── (developers)/   → documentação da API
+│   └── api/            → webhooks (WhatsApp, Stripe, formulários), cron e API pública
+├── components/         → peças de tela por área (pipeline, dashboard, inbox, settings…)
+├── lib/                → regras de negócio, Supabase, WAHA, Meta Ads, Stripe, e-mail
+├── supabase/migrations → estrutura do banco (SQL)
+├── infra/waha          → servidor do WhatsApp por QR code
+├── tests/unit          → testes automáticos
+├── types/              → tipos do banco
+└── docs/               → documentação e as imagens deste README
+```
+
+---
+
+## Testes e qualidade
+
+```bash
+npm run test:unit      # testes automáticos (cálculos do painel, Meta Ads, formulários…)
+npx tsc --noEmit       # confere os tipos do TypeScript
+npm run lint           # confere o padrão do código
+```
+
+- TypeScript em modo estrito.
+- Os testes cobrem as contas do painel, a leitura de formulários de qualquer formato, a cifra do token da Meta e os cálculos de atendimento.
+
+---
+
+<div align="center">
+
+Feito com 💚 pela **WeNorth**
+
+</div>

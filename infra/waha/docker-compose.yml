@@ -1,0 +1,64 @@
+# Servidor do WhatsApp (WAHA) usado pelo PipeFlow CRM.
+# Leia o README.md desta pasta antes de subir.
+name: pipeflow-waha
+
+services:
+  waha:
+    # Engine GOWS (sem navegador, a mais leve). Versão fixa: leia o changelog do
+    # WAHA antes de trocar a tag (https://waha.devlike.pro/docs/overview/changelog/).
+    image: devlikeapro/waha:gows-2026.11.1
+    container_name: pipeflow-waha
+    restart: unless-stopped
+    # Só na própria máquina. Para o CRM em outro servidor, ponha um proxy com
+    # HTTPS na frente (veja o README) em vez de abrir esta porta.
+    ports:
+      - "127.0.0.1:${WAHA_PORT:-3010}:3000/tcp"
+    env_file:
+      - .env
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      # O CRM é a única tela: painel e documentação do WAHA ficam desligados.
+      WAHA_DASHBOARD_ENABLED: "false"
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      # /ping e /health respondem sem chave (para monitor e healthcheck).
+      WHATSAPP_API_KEY_EXCLUDE_PATH: "ping,health"
+      # Como o aparelho aparece no celular, em "Dispositivos conectados".
+      WAHA_CLIENT_DEVICE_NAME: "PipeFlow CRM"
+      WAHA_CLIENT_BROWSER_NAME: "Desktop"
+      # O CRM só trata conversa individual: grupos, status, canais e listas não
+      # geram aviso nem são guardados.
+      WAHA_SESSION_CONFIG_IGNORE_GROUPS: "true"
+      WAHA_SESSION_CONFIG_IGNORE_STATUS: "true"
+      WAHA_SESSION_CONFIG_IGNORE_CHANNELS: "true"
+      WAHA_SESSION_CONFIG_IGNORE_BROADCAST: "true"
+      # Avisos para o CRM (um endereço para todas as sessões).
+      WHATSAPP_HOOK_EVENTS: "message.any,message.ack,message.edited,message.revoked,session.status"
+      WHATSAPP_HOOK_RETRIES_POLICY: "exponential"
+      WHATSAPP_HOOK_RETRIES_DELAY_SECONDS: "2"
+      WHATSAPP_HOOK_RETRIES_ATTEMPTS: "8"
+      # Arquivos recebidos: o CRM copia na hora para o próprio armazenamento.
+      # Aqui ficam só 1 hora, para cobrir novas tentativas.
+      WHATSAPP_FILES_FOLDER: "/app/.media"
+      WHATSAPP_FILES_LIFETIME: "3600"
+      WAHA_LOG_FORMAT: "JSON"
+      WAHA_PRINT_QR: "False"
+      TZ: "America/Sao_Paulo"
+    volumes:
+      # Sessões do WhatsApp. Sem esta pasta, todo cliente precisa ler o QR code
+      # de novo a cada recriação do contêiner. Faça backup dela.
+      - ./dados/sessions:/app/.sessions
+      - ./dados/media:/app/.media
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

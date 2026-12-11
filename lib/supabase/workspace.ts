@@ -1,0 +1,102 @@
+import { cache } from 'react'
+import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
+import { HAS_WORKSPACE_COOKIE, safeNextPath } from '@/lib/supabase/middleware'
+
+export const ACTIVE_WORKSPACE_COOKIE = 'pf_active_workspace'
+export const ACTIVE_WORKSPACE_MAX_AGE = 60 * 60 * 24 * 30
+
+/** Tenta gravar/apagar cookie; em Server Component isso não é permitido e é ignorado. */
+async function trySetActiveCookie(workspaceId: string | null): Promise<void> {
+  try {
+    const cookieStore = await cookies()
+    if (workspaceId) {
+      cookieStore.set(ACTIVE_WORKSPACE_COOKIE, workspaceId, {
+        maxAge: ACTIVE_WORKSPACE_MAX_AGE,
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+      })
+    } else {
+      cookieStore.delete(ACTIVE_WORKSPACE_COOKIE)
+      cookieStore.delete(HAS_WORKSPACE_COOKIE)
+    }
+  } catch {
+    // Server Component: cookies só podem ser escritos em Server Actions/Route Handlers.
+  }
+}
+
+/** Caminho da tela de onde veio a ação (para voltar a ela depois do login). */
+async function currentPathFromReferer(): Promise<string | null> {
+  try {
+    const h = await headers()
+    const referer = h.get('referer')
+    if (!referer) return null
+    const url = new URL(referer)
+    const host = h.get('x-forwarded-host') ?? h.get('host')
+    if (host && url.host !== host) return null
+    return safeNextPath(`${url.pathname}${url.search}`)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Workspace ativo do usuário logado. Memoizado por requisição.
+ *
+ * - O cookie é só uma preferência: o vínculo é sempre conferido no banco.
+ *   Se o usuário saiu ou foi removido daquele workspace, cai no primeiro
+ *   workspace dele (e o cookie é corrigido quando possível).
+ * - Sem sessão: vai para o login, voltando depois para a tela de onde veio.
+ * - Sem nenhum workspace: vai para o onboarding (nunca para a tela de erro).
+ *
+ * Quem chama dentro de try/catch continua recebendo um erro (o redirecionamento
+ * do Next é lançado como exceção) e pode tratar como antes.
+ */
+export const getActiveWorkspaceId = cache(async (): Promise<string> => {
+  const cookieStore = await cookies()
+  const fromCookie = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value
+
+  const supabase = await createClient()
+  // getClaims valida o JWT localmente — evita um round-trip ao servidor de
+  // auth em cada server action (getUser fazia chamada de rede sempre).
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const userId = claimsData?.claims?.sub
+  if (!userId) {
+    const next = await currentPathFromReferer()
+    redirect(next ? `/login?next=${encodeURIComponent(next)}` : '/login')
+  }
+
+  // Service role só para ler o vínculo; a identidade já foi conferida acima.
+  const service = createServiceClient()
+
+  if (fromCookie) {
+    const { count } = await service
+      .from('workspace_members')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('workspace_id', fromCookie)
+
+    if (count && count > 0) return fromCookie
+  }
+
+  const { data, error } = await service
+    .from('workspace_members')
+    .select('workspace_id')
+    .eq('user_id', userId)
+    .order('joined_at', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+
+  if (error) throw new Error('Não foi possível carregar o workspace.')
+
+  if (!data) {
+    await trySetActiveCookie(null)
+    redirect('/onboarding')
+  }
+
+  if (fromCookie !== data.workspace_id) await trySetActiveCookie(data.workspace_id)
+  return data.workspace_id
+})

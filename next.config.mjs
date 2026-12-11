@@ -1,0 +1,29 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Permite rodar o servidor de desenvolvimento numa pasta separada do build
+  // de produção (NEXT_DIST_DIR=.next-dev), sem um atrapalhar o outro.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Só afeta `npm run dev`. Com o modo estrito do React 18, a lista de opções do
+  // @base-ui/react 1.4 perde a referência aos itens (o efeito roda duas vezes e o
+  // React 18 não repete os `ref`), e nenhum seletor do app aceita a escolha no
+  // modo de desenvolvimento. O build de produção nunca foi afetado. Pode voltar
+  // para `true` quando o projeto subir para o React 19.
+  reactStrictMode: false,
+  // Comprime as respostas HTML/JSON do servidor (gzip).
+  compress: true,
+  // Source maps no client custam build e banda em produção sem benefício ao usuário final.
+  productionBrowserSourceMaps: false,
+  // Evita carregar bibliotecas inteiras (barrel imports). Só os módulos usados
+  // entram no bundle — reduz o JS baixado/parseado em cada página.
+  experimental: {
+    optimizePackageImports: [
+      'lucide-react',
+      'date-fns',
+      'recharts',
+      '@radix-ui/react-label',
+      'sonner',
+    ],
+  },
+};
+
+export default nextConfig;

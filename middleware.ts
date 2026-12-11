@@ -1,0 +1,139 @@
+import { type NextRequest, NextResponse } from 'next/server'
+import { createClient as createServiceClient } from '@supabase/supabase-js'
+import {
+  updateSession,
+  safeNextPath,
+  HAS_WORKSPACE_COOKIE,
+  HAS_WORKSPACE_MAX_AGE,
+} from '@/lib/supabase/middleware'
+
+// Rotas que exigem sessão.
+const AUTH_REQUIRED = [
+  '/dashboard',
+  '/design-system',
+  '/leads',
+  '/pipeline',
+  '/settings',
+  '/onboarding',
+  '/calendar',
+  '/inbox',
+]
+// Rotas que, além da sessão, exigem pertencer a algum workspace.
+const WORKSPACE_REQUIRED = AUTH_REQUIRED.filter((r) => r !== '/onboarding')
+
+// Rotas de máquina: autenticam sozinhas (token da API, segredo do cron,
+// assinatura do webhook) e não usam cookie de sessão. Passam direto.
+const MACHINE_ROUTES = ['/api/v1', '/api/cron', '/api/webhooks']
+
+function matches(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`)
+}
+
+async function userHasWorkspace(userId: string): Promise<boolean> {
+  const service = createServiceClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  )
+  const { count, error } = await service
+    .from('workspace_members')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', userId)
+  // Na dúvida (erro de rede), deixa seguir: a página valida de novo e,
+  // sem workspace, manda para o onboarding.
+  if (error) return true
+  return (count ?? 0) > 0
+}
+
+/**
+ * Endereço por onde a pessoa abriu o app. Atrás do proxy vem em
+ * x-forwarded-host/x-forwarded-proto; direto, no Host. Não usar
+ * request.nextUrl para isso: no `next start`/`next dev` ele traz
+ * "localhost:<porta>", e o navegador iria para outro endereço (sem os cookies
+ * da sessão ou, atrás do proxy, para https://localhost:3002).
+ */
+function requestOrigin(request: NextRequest): string {
+  const first = (v: string | null) => (v ?? '').split(',')[0].trim()
+  const host = first(request.headers.get('x-forwarded-host')) || first(request.headers.get('host')) || request.nextUrl.host
+  const forwardedProto = first(request.headers.get('x-forwarded-proto'))
+  const proto = forwardedProto === 'http' || forwardedProto === 'https' ? forwardedProto : request.nextUrl.protocol.replace(':', '')
+  try {
+    return new URL(`${proto}://${host}`).origin
+  } catch {
+    return request.nextUrl.origin
+  }
+}
+
+/** Redireciona para um caminho interno (com parâmetros), mantendo os cookies renovados da sessão. */
+function redirectTo(request: NextRequest, pathAndQuery: string, from: NextResponse): NextResponse {
+  const response = NextResponse.redirect(new URL(pathAndQuery, requestOrigin(request)))
+  from.cookies.getAll().forEach((c) => response.cookies.set(c))
+  return response
+}
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  if (MACHINE_ROUTES.some((r) => matches(pathname, r))) return NextResponse.next()
+
+  const { supabaseResponse, user } = await updateSession(request)
+
+  // Callback de autenticação e convites: sempre passam.
+  if (pathname.startsWith('/auth/') || pathname.startsWith('/invite/')) return supabaseResponse
+
+  const needsAuth = AUTH_REQUIRED.some((r) => matches(pathname, r))
+  const needsWorkspace = WORKSPACE_REQUIRED.some((r) => matches(pathname, r))
+
+  // Sem sessão → login, guardando o caminho E os parâmetros para voltar depois.
+  if (needsAuth && !user) {
+    const next = `${pathname}${request.nextUrl.search}`
+    return redirectTo(request, `/login?next=${encodeURIComponent(next)}`, supabaseResponse)
+  }
+
+  if (!user) return supabaseResponse
+
+  // Já logado abrindo /login ou /register: vai para o app (ou para o `next`,
+  // ex.: link de convite). Sem workspace, a próxima parada é o onboarding.
+  if (matches(pathname, '/login') || matches(pathname, '/register')) {
+    const target = safeNextPath(request.nextUrl.searchParams.get('next')) ?? '/dashboard'
+    return redirectTo(request, target, supabaseResponse)
+  }
+
+  // /onboarding: quem já tem workspace volta para o app. Aqui sempre consulta
+  // o banco (nunca o cookie), para não criar laço quando o cookie está velho.
+  if (matches(pathname, '/onboarding')) {
+    if (await userHasWorkspace(user.id)) {
+      return redirectTo(request, '/dashboard', supabaseResponse)
+    }
+    supabaseResponse.cookies.delete(HAS_WORKSPACE_COOKIE)
+    return supabaseResponse
+  }
+
+  // Rotas do app: precisa ter workspace. O cookie é só um atalho para não
+  // consultar o banco a cada navegação; ele guarda o id do usuário e dura
+  // poucos minutos. A autorização de verdade é feita nas páginas/ações.
+  if (needsWorkspace) {
+    const cached = request.cookies.get(HAS_WORKSPACE_COOKIE)?.value === user.id
+    if (!cached) {
+      if (!(await userHasWorkspace(user.id))) {
+        const response = redirectTo(request, '/onboarding', supabaseResponse)
+        response.cookies.delete(HAS_WORKSPACE_COOKIE)
+        return response
+      }
+      supabaseResponse.cookies.set(HAS_WORKSPACE_COOKIE, user.id, {
+        maxAge: HAS_WORKSPACE_MAX_AGE,
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+      })
+    }
+  }
+
+  return supabaseResponse
+}
+
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
+}

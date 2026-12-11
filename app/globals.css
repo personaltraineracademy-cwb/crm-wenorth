@@ -1,0 +1,470 @@
+@import "tw-animate-css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    /* ── Design Tokens ── */
+    --color-bunker: #050606;
+    --color-ebony: #1d2120;
+    --color-slate: #8a928f;
+    --color-geyser: #d6dbd9;
+    --color-canary: #0e5a3c;
+    --color-tidal: #a8dcc6;
+
+    --color-background: #050606;
+    --color-background-soft: #0a0b0b;
+    --color-surface: #0f1110;
+    --color-surface-elevated: #151817;
+    --color-surface-strong: #1d2120;
+
+    --color-border-subtle: rgba(214, 219, 217, 0.06);
+    --color-border-default: rgba(214, 219, 217, 0.10);
+    --color-border-strong: rgba(214, 219, 217, 0.20);
+
+    --color-text-brand-light: #f4f6f5;
+    --color-text-secondary: #d6dbd9;
+    --color-text-muted: #8a928f;
+    /* 0,85 de #8a928f sobre #050606 = 5,0:1 (antes 0,55 = 2,6:1) */
+    --color-text-disabled: rgba(138, 146, 143, 0.85);
+    --color-text-inverse: #050606;
+
+    --color-primary: #0e5a3c;
+    --color-primary-hover: #0b4a31;
+    --color-primary-active: #093d29;
+    --color-primary-soft: rgba(76, 195, 151, 0.10);
+    --color-primary-border: rgba(76, 195, 151, 0.28);
+
+    --color-success: #80ED99;
+    --color-success-soft: rgba(128, 237, 153, 0.10);
+
+    --color-warning: #FFD166;
+    --color-warning-soft: rgba(255, 209, 102, 0.10);
+
+    --color-danger: #FF6B6B;
+    --color-danger-soft: rgba(255, 107, 107, 0.10);
+
+    --color-info: #7DD3FC;
+    --color-info-soft: rgba(125, 211, 252, 0.10);
+
+    /* ── shadcn/ui compatibility tokens ── */
+    --background: 150 9% 2%;
+    --foreground: 150 10% 96%;
+
+    --card: 150 6% 6%;
+    --card-foreground: 150 10% 96%;
+
+    --popover: 150 6% 7%;
+    --popover-foreground: 150 10% 96%;
+
+    --primary: 156 73% 20%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 150 7% 9%;
+    --secondary-foreground: 150 6% 85%;
+
+    --muted: 150 7% 9%;
+    /* Subido de 48% → 58%: em tema escuro 48% ficava abaixo de 4.5:1 (WCAG AA)
+       para texto secundário. 58% passa AA mantendo a hierarquia. */
+    --muted-foreground: 150 4% 57%;
+
+    --accent: 156 46% 76%;
+    --accent-foreground: 150 9% 3%;
+
+    --destructive: 0 86% 70%;
+    --destructive-foreground: 150 9% 3%;
+
+    --border: 150 6% 11%;
+    --input: 150 6% 13%;
+    /* Anel de foco = verde claro da marca (#4cc397, 9,2:1 sobre #050606). O verde #0e5a3c só em preenchimento. */
+    --ring: 158 50% 53%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 150 9% 2%;
+    --sidebar-foreground: 150 6% 85%;
+    --sidebar-primary: 156 73% 20%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 150 7% 9%;
+    --sidebar-accent-foreground: 150 6% 85%;
+    --sidebar-border: 150 6% 11%;
+    --sidebar-ring: 158 50% 53%;
+
+    --chart-1: 156 73% 20%;
+    --chart-2: 156 46% 76%;
+    --chart-3: 142 54% 67%;
+    --chart-4: 38 92% 70%;
+    --chart-5: 0 86% 70%;
+  }
+
+  .dark {
+    --background: 150 9% 2%;
+    --foreground: 150 10% 96%;
+    --card: 150 6% 6%;
+    --card-foreground: 150 10% 96%;
+    --popover: 150 6% 7%;
+    --popover-foreground: 150 10% 96%;
+    --primary: 156 73% 20%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 150 7% 9%;
+    --secondary-foreground: 150 6% 85%;
+    --muted: 150 7% 9%;
+    --muted-foreground: 150 4% 57%;
+    --accent: 156 46% 76%;
+    --accent-foreground: 150 9% 3%;
+    --destructive: 0 86% 70%;
+    --destructive-foreground: 150 9% 3%;
+    --border: 150 6% 11%;
+    --input: 150 6% 13%;
+    --ring: 158 50% 53%;
+    --sidebar-background: 150 9% 2%;
+    --sidebar-foreground: 150 6% 85%;
+    --sidebar-primary: 156 73% 20%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 150 7% 9%;
+    --sidebar-accent-foreground: 150 6% 85%;
+    --sidebar-border: 150 6% 11%;
+    --sidebar-ring: 158 50% 53%;
+    --chart-1: 156 73% 20%;
+    --chart-2: 156 46% 76%;
+    --chart-3: 142 54% 67%;
+    --chart-4: 38 92% 70%;
+    --chart-5: 0 86% 70%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /*
+   * Foco visível pelo teclado em qualquer controle que não defina o próprio
+   * anel (links e botões escritos à mão). Os componentes de components/ui usam
+   * outline-none + anel próprio e não são afetados.
+   */
+  :focus-visible {
+    outline: 2px solid #4cc397;
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(214, 219, 217, 0.10);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(214, 219, 217, 0.18);
+  }
+
+  ::selection {
+    background: rgba(76, 195, 151, 0.22);
+    color: #f4f6f5;
+  }
+
+  /*
+   * Native <select> dropdown lists render with OS defaults (gray/blue) on dark
+   * backgrounds, which is unreadable. Force the dark surface + readable text on
+   * the popup options. Supported in modern Chromium/Firefox.
+   */
+  select option,
+  select optgroup {
+    background-color: #0f1110;
+    color: #f4f6f5;
+  }
+  select option:checked,
+  select option:hover {
+    background-color: #1d2120;
+    color: #f4f6f5;
+  }
+}
+
+/* ── Density scale ── */
+html {
+  --nav-h: 48px;
+  --nav-gap: 4px;
+  --nav-icon: 20px;
+  --nav-font: 14px;
+  --sidebar-w: 284px;
+  --col-w: 310px;
+  --conv-w: 330px;
+  --card-py: 14px;
+  --card-px: 16px;
+  --card-name: 14.5px;
+  --card-sub: 12px;
+  --card-tag: 11px;
+}
+
+html[data-density="compact"] {
+  zoom: 0.88;
+  --nav-h: 40px;
+  --nav-gap: 2px;
+  --nav-icon: 17px;
+  --nav-font: 12px;
+  --sidebar-w: 258px;
+  --col-w: 288px;
+  --conv-w: 292px;
+  --card-py: 10px;
+  --card-px: 12px;
+  --card-name: 13px;
+  --card-sub: 11px;
+  --card-tag: 10px;
+}
+
+html[data-density="spacious"] {
+  zoom: 1.12;
+  --nav-h: 56px;
+  --nav-gap: 6px;
+  --nav-icon: 22px;
+  --nav-font: 15px;
+  --sidebar-w: 300px;
+  --col-w: 328px;
+  --conv-w: 360px;
+  --card-py: 18px;
+  --card-px: 18px;
+  --card-name: 15.5px;
+  --card-sub: 13px;
+  --card-tag: 12px;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Surface utility classes */
+  .surface {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-default);
+  }
+  .surface-elevated {
+    background-color: var(--color-surface-elevated);
+    border: 1px solid var(--color-border-default);
+  }
+
+  /* Typography utilities */
+  .text-display {
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--color-text-brand-light);
+  }
+  .text-section {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-text-brand-light);
+  }
+  .text-metric {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--color-text-brand-light);
+  }
+
+  /* Focus ring */
+  .focus-ring {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(76, 195, 151, 0.14);
+    border-color: rgba(76, 195, 151, 0.60) !important;
+  }
+
+  /* Card glow */
+  .card-glow {
+    position: relative;
+    overflow: hidden;
+  }
+  .card-glow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 180px;
+    height: 180px;
+    background: radial-gradient(circle at top right, rgba(76,195,151,0.08), transparent 65%);
+    pointer-events: none;
+  }
+
+  /*
+   * Readability guardrails for legacy hand-written buttons. Several screens use
+   * bg-primary/bg-canary with text-white, which fails contrast on the neon CTA.
+   */
+  .bg-primary.text-white,
+  .bg-canary.text-white,
+  .bg-primary .text-white,
+  .bg-canary .text-white {
+    color: hsl(var(--primary-foreground));
+  }
+
+  .bg-primary svg,
+  .bg-canary svg {
+    color: hsl(var(--primary-foreground));
+  }
+
+  .ui-muted-readable {
+    color: rgba(214, 219, 217, 0.72);
+  }
+
+  .ui-muted-subtle {
+    color: rgba(214, 219, 217, 0.58);
+  }
+}
+
+/*
+ * Rede de segurança de contraste (auditoria VIS-13): vários arquivos usam o cinza
+ * da marca com 40 a 80 % de opacidade para texto pequeno, o que dá 2,1 a 4,3:1
+ * sobre #050606 / #0f1110 / #151817. Aqui o texto vira o cinza cheio da marca
+ * (--muted-foreground = #8d9691: 6,7:1 sobre #050606, 5,9:1 sobre #151817,
+ * 5,4:1 sobre #1d2120). Opacidades até 35 % ficam como estão (ícones decorativos).
+ * Fica fora de @layer para vencer as classes geradas pelo Tailwind.
+ */
+.text-slate\/40, .text-slate\/45, .text-slate\/50, .text-slate\/55, .text-slate\/60,
+.text-slate\/65, .text-slate\/70, .text-slate\/75, .text-slate\/80,
+.text-muted-foreground\/40, .text-muted-foreground\/45, .text-muted-foreground\/50,
+.text-muted-foreground\/55, .text-muted-foreground\/60, .text-muted-foreground\/65,
+.text-muted-foreground\/70, .text-muted-foreground\/75, .text-muted-foreground\/80 {
+  color: hsl(var(--muted-foreground));
+}
+
+.placeholder\:text-slate\/40::placeholder, .placeholder\:text-slate\/50::placeholder,
+.placeholder\:text-slate\/60::placeholder, .placeholder\:text-slate\/70::placeholder,
+.placeholder\:text-muted-foreground\/50::placeholder, .placeholder\:text-muted-foreground\/60::placeholder,
+.placeholder\:text-muted-foreground\/70::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Sonner uses inline CSS variables; keep toasts readable over the dark app. */
+.cn-toast {
+  border: 1px solid rgba(214, 219, 217, 0.16) !important;
+  background: #0f1110 !important;
+  color: #f4f6f5 !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
+}
+
+.cn-toast [data-title] {
+  color: #f4f6f5 !important;
+  font-weight: 700 !important;
+}
+
+.cn-toast [data-description] {
+  color: #d6dbd9 !important;
+}
+
+/* ── Skeleton shimmer ── */
+@keyframes skeleton-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Kanban Animations ── */
+@keyframes kanban-slide-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes deal-card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.kanban-col-enter {
+  animation: kanban-slide-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.deal-card-in {
+  animation: deal-card-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Kanban board dot grid */
+.kanban-board {
+  background-image: radial-gradient(
+    circle,
+    rgba(214, 219, 217, 0.07) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  border-radius: 1rem;
+  padding: 12px;
+  margin: -12px;
+}
+
+/* ── Landing page ── */
+@keyframes landing-fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.landing-fade-up {
+  animation: landing-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Auth flow background (movimento do "P" da marca) ───────────────── */
+@keyframes auth-flow-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes auth-flow-spin-rev {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+@keyframes auth-flow-dash {
+  to { stroke-dashoffset: -1000; }
+}
+
+@keyframes auth-flow-breathe {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50%      { opacity: 0.6;  transform: scale(1.08); }
+}
+
+@keyframes auth-fade-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.auth-flow-spin       { animation: auth-flow-spin 70s linear infinite; transform-origin: center; }
+.auth-flow-spin-rev   { animation: auth-flow-spin-rev 95s linear infinite; transform-origin: center; }
+.auth-flow-breathe    { animation: auth-flow-breathe 9s ease-in-out infinite; }
+.auth-flow-line       { stroke-dasharray: 16 22; animation: auth-flow-dash 14s linear infinite; }
+.auth-flow-line--slow { stroke-dasharray: 10 30; animation: auth-flow-dash 26s linear infinite; }
+.auth-fade-in         { animation: auth-fade-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kanban-col-enter,
+  .deal-card-in,
+  .landing-fade-up,
+  .auth-flow-spin,
+  .auth-flow-spin-rev,
+  .auth-flow-breathe,
+  .auth-flow-line,
+  .auth-flow-line--slow,
+  .auth-fade-in {
+    animation: none;
+  }
+}
