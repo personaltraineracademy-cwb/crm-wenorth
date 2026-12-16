@@ -16,6 +16,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { createClient } from '@/lib/supabase/server'
 import { WahaError, sendWahaFile } from '@/lib/waha/client'
 import { WAHA_DISCONNECTED_MESSAGE, describeWahaSendFailure, wahaChatIdOf } from '@/lib/waha/send'
+import type { Database } from '@/types/supabase'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -41,14 +42,13 @@ let mediaBucketReady = false
 type ServiceClient = ReturnType<typeof createServiceClient>
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
+type ConversationRow = Pick<
+  Database['public']['Tables']['conversations']['Row'],
+  'id' | 'workspace_id' | 'provider' | 'provider_contact_ref' | 'provider_thread_id' | 'channel_connection_id'
+>
+
 type SendTarget = {
-  conversation: {
-    id: string
-    workspace_id: string
-    provider: string
-    provider_thread_id: string | null
-    provider_contact_ref: string | null
-  }
+  conversation: ConversationRow
   isWaha: boolean
   wahaSession: string
   wahaChatId: string | null
@@ -86,7 +86,7 @@ function readString(value: unknown, max: number) {
 }
 
 /** Nome mostrado e caminho no Storage de um anexo, sempre calculados aqui (nunca vindos do navegador). */
-function uploadLocation(conversation: SendTarget['conversation'], kind: MediaKind, messageId: string, name: string) {
+function uploadLocation(conversation: ConversationRow, kind: MediaKind, messageId: string, name: string) {
   const fallback = `${kind}-${messageId.slice(0, 8)}`
   const displayName = cleanDisplayFilename(name, fallback)
   const storagePath = buildUploadPath({
@@ -99,24 +99,29 @@ function uploadLocation(conversation: SendTarget['conversation'], kind: MediaKin
   return { displayName, storagePath }
 }
 
-/** Confere a conversa (pelo acesso do usuário) e o canal. Devolve o destino do envio ou a resposta de erro. */
-async function loadSendTarget(
+/** A conversa, lida com o acesso do próprio usuário (RLS), antes de qualquer uso da chave de serviço. */
+async function loadConversation(
   supabase: ServerClient,
-  service: ServiceClient,
   conversationId: string
-): Promise<{ target: SendTarget } | { error: NextResponse }> {
-  // A conversa precisa ser acessível ao usuário (RLS) antes de usar a chave de serviço.
+): Promise<{ conversation: ConversationRow } | { error: NextResponse }> {
   const { data: conversation } = await supabase
     .from('conversations')
     .select('id, workspace_id, provider, provider_contact_ref, provider_thread_id, channel_connection_id')
     .eq('id', conversationId)
     .maybeSingle()
   if (!conversation) return { error: jsonError('Conversa não encontrada.', 404) }
-
-  const isWaha = conversation.provider === 'whatsapp_waha'
-  if (conversation.provider !== 'whatsapp_cloud' && !isWaha) {
+  if (conversation.provider !== 'whatsapp_cloud' && conversation.provider !== 'whatsapp_waha') {
     return { error: jsonError('Por enquanto, anexos só podem ser enviados pelo WhatsApp.', 400) }
   }
+  return { conversation }
+}
+
+/** Confere o canal da conversa. Devolve o destino do envio ou a resposta de erro. */
+async function loadSendTarget(
+  service: ServiceClient,
+  conversation: ConversationRow
+): Promise<{ target: SendTarget } | { error: NextResponse }> {
+  const isWaha = conversation.provider === 'whatsapp_waha'
 
   const { data: connection } = await service
     .from('channel_connections')
@@ -188,11 +193,10 @@ export async function POST(request: NextRequest, { params }: { params: { convers
   if (!classified) return jsonError(UNSUPPORTED_TYPE, 415)
   const { kind, mime } = classified
 
+  const found = await loadConversation(supabase, params.conversationId)
+  if ('error' in found) return found.error
+  const { conversation } = found
   const service = createServiceClient()
-  const loaded = await loadSendTarget(supabase, service, params.conversationId)
-  if ('error' in loaded) return loaded.error
-  const target = loaded.target
-  const { conversation } = target
 
   // ---------------------------------------------------------------------------
   // Passo 1: endereço de upload de uso único.
@@ -201,6 +205,13 @@ export async function POST(request: NextRequest, { params }: { params: { convers
     const size = typeof body.size === 'number' ? body.size : Number.NaN
     if (!Number.isFinite(size) || size <= 0) return jsonError('O arquivo está vazio.', 400)
     if (size > MAX_MEDIA_BYTES) return jsonError('Envie arquivos de até 25 MB.', 413)
+    if (readString(body.caption, MAX_CAPTION * 4).trim().length > MAX_CAPTION) {
+      return jsonError('A legenda pode ter no máximo 1.024 caracteres.', 400)
+    }
+
+    // Canal e janela de 24h antes do upload: o usuário não sobe 25 MB à toa.
+    const channel = await loadSendTarget(service, conversation)
+    if ('error' in channel) return channel.error
 
     if (!(await ensureMediaBucket(service))) return jsonError('Não foi possível salvar o anexo agora. Tente de novo.', 503)
 
@@ -219,9 +230,6 @@ export async function POST(request: NextRequest, { params }: { params: { convers
   // ---------------------------------------------------------------------------
   // Passo 3: conferir o arquivo que chegou e enviar.
   // ---------------------------------------------------------------------------
-  const caption = readString(body.caption, MAX_CAPTION * 4).trim()
-  if (caption.length > MAX_CAPTION) return jsonError('A legenda pode ter no máximo 1.024 caracteres.', 400)
-
   // O caminho só vale se for exatamente o que o passo 1 montaria para esta
   // conversa, este tipo e este nome (o id da mensagem vem dele).
   const path = readString(body.path, 1000)
@@ -230,7 +238,9 @@ export async function POST(request: NextRequest, { params }: { params: { convers
   const { displayName, storagePath } = uploadLocation(conversation, kind, messageId, name)
   if (path !== storagePath) return jsonError(UPLOAD_MISSING, 400)
 
-  // Pedido repetido (clique duplo, nova tentativa da rede): não manda duas vezes.
+  // Pedido repetido depois do envio (nova tentativa da rede, chamada manual):
+  // não manda de novo. Dois pedidos exatamente ao mesmo tempo ainda passariam;
+  // a tela trava o botão enquanto envia.
   const { data: alreadySent } = await service
     .from('messages')
     .select('id')
@@ -239,7 +249,21 @@ export async function POST(request: NextRequest, { params }: { params: { convers
     .maybeSingle()
   if (alreadySent) return NextResponse.json({ ok: true, messageId })
 
+  // Daqui em diante, desistir apaga o arquivo: uma nova tentativa sobe outro.
   const removeUpload = () => service.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => undefined)
+
+  const caption = readString(body.caption, MAX_CAPTION * 4).trim()
+  if (caption.length > MAX_CAPTION) {
+    await removeUpload()
+    return jsonError('A legenda pode ter no máximo 1.024 caracteres.', 400)
+  }
+
+  const channel = await loadSendTarget(service, conversation)
+  if ('error' in channel) {
+    await removeUpload()
+    return channel.error
+  }
+  const target = channel.target
 
   const { data: stored } = await service.storage.from(MEDIA_BUCKET).download(storagePath)
   if (!stored) return jsonError(UPLOAD_MISSING, 400)
@@ -261,6 +285,7 @@ export async function POST(request: NextRequest, { params }: { params: { convers
       .update(storagePath, fileBuffer, { contentType: mime, upsert: true })
     if (retypeError) {
       console.error('[Conversation Media Send] Falha ao corrigir o tipo do anexo', retypeError.message)
+      await removeUpload()
       return jsonError('Não foi possível salvar o anexo. Tente de novo.', 500)
     }
   }

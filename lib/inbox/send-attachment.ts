@@ -31,7 +31,8 @@ async function callMediaRoute(conversationId: string, payload: Record<string, un
  * Lança um Error com a mensagem para o usuário quando algo falha.
  */
 export async function sendConversationAttachment(conversationId: string, file: File, caption: string): Promise<{ warning?: string }> {
-  const prepared = await callMediaRoute(conversationId, { step: 'prepare', name: file.name, type: file.type, size: file.size })
+  // A legenda vai já no 1º passo para ser conferida antes de subir o arquivo.
+  const prepared = await callMediaRoute(conversationId, { step: 'prepare', name: file.name, type: file.type, size: file.size, caption })
   if (!prepared.path || !prepared.token) throw new Error(GENERIC_ERROR)
 
   let uploadFailed = false

@@ -110,12 +110,16 @@ export async function GET(request: NextRequest, { params }: { params: { messageI
   const serve = async (body: Buffer | Blob, upstreamType: string | null, length: number, storedPath: string | null) => {
     const { contentType, forceDownload } = safeServeType(message.content_type, upstreamType)
     const servedName = withTypeExtension(filename, contentType)
-    if (length > PROXY_MAX_BYTES && storedPath) {
-      const { data: signed } = await service.storage
-        .from(MEDIA_BUCKET)
-        .createSignedUrl(storedPath, SIGNED_URL_SECONDS, { download: download || forceDownload ? servedName : false })
+    if (length > PROXY_MAX_BYTES) {
+      // Sem cópia no Storage (falha passageira ao guardar), não há como entregar
+      // um arquivo grande: melhor pedir nova tentativa do que estourar o limite.
+      if (!storedPath) return jsonError('Não foi possível carregar esta mídia agora. Tente de novo em instantes.', 503)
+      const { data: signed } = await service.storage.from(MEDIA_BUCKET).createSignedUrl(storedPath, SIGNED_URL_SECONDS)
       if (!signed?.signedUrl) return jsonError('Não foi possível carregar a mídia.', 502)
-      return NextResponse.redirect(signed.signedUrl, { status: 302, headers: { 'Cache-Control': 'private, max-age=60' } })
+      // O nome do download vai codificado uma só vez (a opção `download` da
+      // biblioteca codifica duas vezes e estraga acentos).
+      const target = download || forceDownload ? `${signed.signedUrl}&download=${encodeURIComponent(servedName)}` : signed.signedUrl
+      return NextResponse.redirect(target, { status: 302, headers: { 'Cache-Control': 'private, max-age=60' } })
     }
     const payload: BodyInit = body instanceof Blob ? body : new Uint8Array(body)
     return new Response(payload, {

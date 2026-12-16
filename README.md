@@ -229,19 +229,48 @@ Ficam no `.env.local`, que **nunca** vai para o git. O modelo completo, comentad
 | Grupo | Variáveis | Obrigatório? |
 |---|---|:---:|
 | 🗄️ Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ |
-| 🌐 App | `NEXT_PUBLIC_APP_URL`, `CRON_SECRET` | ✅ |
-| ✉️ E-mail (Resend) | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | ✅ (o build pede a chave) |
+| 🌐 App | `CRON_SECRET` e `NEXT_PUBLIC_APP_URL` (na Vercel, opcional: sem ele vale o domínio de produção) | ✅ |
+| ✉️ Convite e lembrete por e-mail | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | não usado: sem a chave, o convite sai pelo botão "Copiar link" e o lembrete aparece só no sino |
 | 💳 Stripe | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID` | para cobrar |
 | 📱 WhatsApp por QR code | `WAHA_API_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_HMAC_KEY` | para o WhatsApp |
 | 📣 Meta Ads | `META_ADS_TOKEN_KEY` (32 bytes em base64: `openssl rand -base64 32`) | para o Meta Ads |
-| 🚦 Limite de acessos | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recomendado em produção |
+| 🚦 Limite de acessos | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | opcional (sem ele, o limite vale por servidor) |
 | 📸 Instagram / WhatsApp oficial | `INSTAGRAM_*`, `WHATSAPP_CLOUD_*` | ainda "Em breve" |
+
+---
+
+## Publicar na Vercel
+
+O repositório já vem preparado: Node 22 (`package.json`) e funções em Montreal, `yul1`, perto do banco (`vercel.json`). Nada muda nos comandos de build.
+
+1. **Plano:** use o **Pro**. Os termos da Vercel só permitem o Hobby para uso pessoal e não comercial, e o Hobby pode ser pausado ao passar da cota.
+2. **Importar** o repositório na Vercel (o Next.js é detectado sozinho).
+3. **Variáveis** (Settings → Environment Variables → Production): as da tabela acima. Use o **mesmo** `META_ADS_TOKEN_KEY` de antes, senão o token do Meta Ads já guardado não abre. `NEXT_PUBLIC_APP_URL` só se usar domínio próprio, e depois de mudá-lo faça um novo deploy.
+4. **Depois do primeiro deploy**, com o endereço do site em mãos:
+   - Supabase → Authentication → URL Configuration: **Site URL** e **Redirect URLs** com o endereço do site.
+   - E-mails do login (recuperar senha, confirmar cadastro, trocar e-mail) saem pelo Supabase. Pela documentação do Supabase, o envio padrão só entrega para membros da equipe do projeto e no máximo 2 por hora, em qualquer plano; para os clientes receberem, é preciso configurar um SMTP próprio em Authentication → SMTP Settings.
+   - Tarefas automáticas (lembretes, WhatsApp, Meta Ads): quem dispara é o `pg_cron` do Supabase. Grave no Vault o endereço e o mesmo `CRON_SECRET`:
+     ```sql
+     select vault.create_secret('https://SEU-ENDERECO', 'app_base_url');
+     select vault.create_secret('<o mesmo CRON_SECRET da Vercel>', 'vercel_cron_secret');
+     ```
+   - Stripe: webhook para `https://SEU-ENDERECO/api/webhooks/stripe`.
+   - WhatsApp por QR code: o WAHA precisa de um endereço público com HTTPS (`WAHA_API_URL`). Ao conectar, o CRM informa ao WAHA para onde mandar as mensagens.
+
+**Limites que o app já respeita** (a Vercel recusa requisições e respostas acima de ~4,5 MB e encerra funções após 300 s):
+
+| O quê | Como fica |
+|---|---|
+| Anexos do WhatsApp | até 25 MB; o arquivo vai do navegador direto para o Storage |
+| Abrir mídia acima de 4 MB | link temporário do Storage (vídeo avança normalmente) |
+| Exportar leads | em partes de 5.000, até 50.000 por arquivo |
+| Importar leads | até 500 por arquivo de no máximo 5 MB |
 
 ---
 
 ## Banco de dados
 
-O banco é um **Postgres no Supabase**. Toda a estrutura está em [`supabase/migrations/`](supabase/migrations): são 49 arquivos SQL aplicados em ordem.
+O banco é um **Postgres no Supabase**. Toda a estrutura está em [`supabase/migrations/`](supabase/migrations): são 58 arquivos SQL aplicados em ordem.
 
 ```mermaid
 erDiagram
