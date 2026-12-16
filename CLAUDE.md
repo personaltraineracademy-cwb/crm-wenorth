@@ -104,7 +104,7 @@ Profissional independente que atende vários clientes. Usa workspaces separados 
 | Backend/API | Next.js API Routes + Server Actions |
 | Banco de Dados + Auth | Supabase (PostgreSQL + RLS + Auth) |
 | Pagamento | Stripe (Checkout + Webhooks + Customer Portal) |
-| E-mail | Só os de conta, pelo Supabase Auth (confirmar cadastro, recuperar senha, trocar e-mail). Sem Resend nem outro serviço. |
+| E-mail | Nenhum por enquanto (decisão de 16/12/2026): cadastro entra direto (Confirm email desligado no Supabase); "Esqueci a senha" e troca de e-mail mandam falar com o suporte. Sem Resend nem outro serviço. |
 | Drag-and-drop | @dnd-kit |
 | Gráficos | Recharts |
 | Linguagem | TypeScript 5 |

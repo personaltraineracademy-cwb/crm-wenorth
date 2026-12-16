@@ -42,7 +42,7 @@ export const workspaceNameSchema = z
 export const RATE_LIMIT_MESSAGE = 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
 export const GENERIC_AUTH_ERROR = 'Não foi possível concluir agora. Tente de novo em instantes.'
 export const INVALID_LINK_MESSAGE =
-  'Este link é inválido, já foi usado ou venceu. Peça um novo link (e abra-o no mesmo navegador em que fez o pedido).'
+  'Este link é inválido, já foi usado ou venceu. Fale com o suporte para receber um novo.'
 
 type AuthErrorLike = { code?: string | null; status?: number | null; message?: string | null } | null | undefined
 

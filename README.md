@@ -67,7 +67,7 @@ O WeNorth CRM é um sistema de vendas na web para pequenas e médias empresas, a
 </tr>
 <tr>
 <td align="center"><b>Página inicial</b>: apresentação, funcionalidades e preços</td>
-<td align="center"><b>Entrada</b>: login, cadastro e recuperação de senha</td>
+<td align="center"><b>Entrada</b>: login e cadastro</td>
 </tr>
 </table>
 
@@ -137,7 +137,6 @@ flowchart LR
     F["🧾 Formulários<br/>site · Typeform · Google · Meta"] -- "webhook" --> N
     M["📣 Meta Ads<br/>Graph API"] -- "campanhas e resultados" --> N
     P["💳 Stripe"] -- "assinatura Pro" --> N
-    S -- "e-mails de conta<br/>(senha, confirmação)" --> U
     C["⏰ Agendador<br/>(pg_cron)"] -- "lembretes e sincronizações" --> N
 ```
 
@@ -246,9 +245,9 @@ O repositório já vem preparado: Node 22 (`package.json`) e funções em Montre
 2. **Importar** o repositório na Vercel (o Next.js é detectado sozinho).
 3. **Variáveis** (Settings → Environment Variables → Production): as da tabela acima. Use o **mesmo** `META_ADS_TOKEN_KEY` de antes, senão o token do Meta Ads já guardado não abre. `NEXT_PUBLIC_APP_URL` só se usar domínio próprio, e depois de mudá-lo faça um novo deploy.
 4. **Depois do primeiro deploy**, com o endereço do site em mãos:
-   - Supabase → Authentication → URL Configuration: **Site URL** = endereço do site e, em **Redirect URLs**, `https://SEU-ENDERECO/**`. Os links dos e-mails usam o Site URL.
-   - Supabase → Authentication → Emails → Templates: cole os modelos em português de `supabase/templates` (Confirm signup = `confirmation.html`, Reset password = `recovery.html`, Change email address = `email_change.html`, Magic link = `magic_link.html`). Com eles o link abre em qualquer aparelho.
-   - E-mails de conta (confirmar cadastro, recuperar senha, trocar e-mail) são enviados pelo próprio Supabase; o CRM não usa outro serviço de e-mail. Sem um SMTP próprio (Authentication → SMTP Settings), o Supabase só entrega para quem é da equipe do projeto e no máximo 2 e-mails por hora, em qualquer plano.
+   - Supabase → Authentication → URL Configuration: **Site URL** = endereço do site e, em **Redirect URLs**, `https://SEU-ENDERECO/**` (hoje está o endereço da prévia).
+   - **E-mail está desligado por enquanto:** o CRM não envia e-mail nenhum. No Supabase, a confirmação de cadastro está desligada (Authentication → Sign In / Providers → Email → *Confirm email*), então a conta é criada e já entra. "Esqueci a senha" e a troca de e-mail mostram um aviso para falar com o suporte.
+   - Para ligar o e-mail no futuro: um SMTP próprio no Supabase (Authentication → SMTP Settings; o Resend, por exemplo, exige domínio próprio), religar *Confirm email* e voltar as telas de senha e troca de e-mail. Os modelos em português de `supabase/templates` já estão instalados no projeto.
    - Tarefas automáticas (lembretes, WhatsApp, Meta Ads): quem dispara é o `pg_cron` do Supabase. Grave no Vault o endereço e o mesmo `CRON_SECRET`:
      ```sql
      select vault.create_secret('https://SEU-ENDERECO', 'app_base_url');

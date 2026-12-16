@@ -7,7 +7,7 @@ import { Lock, Mail, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { updateProfile, updatePassword, updateEmail } from '@/lib/actions/profile'
+import { updateProfile, updatePassword } from '@/lib/actions/profile'
 import { NAME_MAX, PASSWORD_MIN } from '@/app/auth/rules'
 import { useDensity, type Density } from '@/lib/hooks/useDensity'
 import type { Profile } from '@/types/supabase'
@@ -15,10 +15,6 @@ import type { Profile } from '@/types/supabase'
 interface AccountSettingsClientProps {
   profile: Profile | null
   email: string
-  pendingEmail?: string | null
-  emailConfirmed?: boolean
-  /** Voltou de um link de troca de e-mail inválido, usado ou vencido. */
-  emailLinkInvalid?: boolean
 }
 
 const SESSION_EXPIRED = 'Sua sessão expirou. Entre novamente.'
@@ -51,21 +47,10 @@ const DENSITY_OPTIONS: { value: Density; label: string; desc: string }[] = [
   { value: 'spacious', label: 'Espaçoso',  desc: 'Textos e espaçamentos maiores' },
 ]
 
-export function AccountSettingsClient({ profile, email, pendingEmail, emailConfirmed, emailLinkInvalid }: AccountSettingsClientProps) {
+export function AccountSettingsClient({ profile, email }: AccountSettingsClientProps) {
   const router = useRouter()
   const savedName = profile?.full_name ?? ''
   const [fullName, setFullName] = useState(savedName)
-  const [newEmail, setNewEmail] = useState('')
-  const [emailPassword, setEmailPassword] = useState('')
-  const [emailNotice, setEmailNotice] = useState<string | null>(
-    emailLinkInvalid
-      ? 'Este link de confirmação é inválido, já foi usado ou venceu. Confira o e-mail abaixo; se ainda não mudou, peça a troca de novo.'
-      : emailConfirmed
-        ? pendingEmail
-          ? `Confirmação recebida. Para concluir a troca para ${pendingEmail}, abra também o link enviado ao outro endereço.`
-          : `E-mail confirmado. Agora você entra com ${email}.`
-        : null
-  )
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -73,7 +58,6 @@ export function AccountSettingsClient({ profile, email, pendingEmail, emailConfi
 
   const [isProfilePending, startProfileTransition] = useTransition()
   const [isPasswordPending, startPasswordTransition] = useTransition()
-  const [isEmailPending, startEmailTransition] = useTransition()
 
   /** Mostra o erro; se a sessão expirou, leva ao login e volta para cá depois. */
   function handleError(message: string) {
@@ -108,25 +92,6 @@ export function AccountSettingsClient({ profile, email, pendingEmail, emailConfi
           setFullName(trimmedName)
           toast.success('Nome atualizado.')
           router.refresh()
-        }
-      } catch {
-        toast.error(NETWORK_ERROR)
-      }
-    })
-  }
-
-  function saveEmail() {
-    setEmailNotice(null)
-    startEmailTransition(async () => {
-      try {
-        const result = await updateEmail({ newEmail, currentPassword: emailPassword })
-        if (result.error) {
-          handleError(result.error)
-        } else {
-          setEmailNotice(result.notice ?? 'Enviamos um link de confirmação para o novo e-mail.')
-          toast.success('Confirmação enviada.')
-          setNewEmail('')
-          setEmailPassword('')
         }
       } catch {
         toast.error(NETWORK_ERROR)
@@ -217,7 +182,7 @@ export function AccountSettingsClient({ profile, email, pendingEmail, emailConfi
                   className="pl-9 opacity-70"
                 />
               </div>
-              <p className="text-[12px] text-slate/60">Para trocar o e-mail, use a seção “E-mail de acesso” abaixo.</p>
+              <p className="text-[12px] text-slate/60">A troca de e-mail ainda não está disponível por aqui. Para trocar, fale com o suporte.</p>
             </div>
           </div>
         </div>
@@ -225,66 +190,6 @@ export function AccountSettingsClient({ profile, email, pendingEmail, emailConfi
         <div className="mt-5 flex justify-end">
           <Button onClick={saveProfile} disabled={isProfilePending || !nameValid || !nameChanged}>
             {isProfilePending ? 'Salvando...' : 'Salvar alterações'}
-          </Button>
-        </div>
-      </Section>
-
-      {/* E-mail */}
-      <Section
-        title="E-mail de acesso"
-        description="O e-mail que você usa para entrar. A troca só vale depois de confirmada pelo link enviado."
-      >
-        <div className="flex flex-col gap-4 sm:max-w-sm">
-          {pendingEmail && !emailNotice && (
-            <p role="status" className="rounded-md bg-primary/15 px-3 py-2 text-[13px] text-brand-light">
-              Troca pendente para <strong>{pendingEmail}</strong>. Abra o link de confirmação enviado.
-            </p>
-          )}
-          {emailNotice && (
-            <p role="status" className="rounded-md bg-primary/15 px-3 py-2 text-[13px] text-brand-light">
-              {emailNotice}
-            </p>
-          )}
-          <div className="space-y-1.5">
-            <Label htmlFor="new-email">Novo e-mail</Label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate/60" />
-              <Input
-                id="new-email"
-                type="email"
-                value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
-                placeholder="novo@empresa.com"
-                autoComplete="email"
-                className="pl-9"
-                disabled={isEmailPending}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="email-password">Senha atual</Label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate/60" />
-              <Input
-                id="email-password"
-                type="password"
-                value={emailPassword}
-                onChange={(e) => setEmailPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                className="pl-9"
-                disabled={isEmailPending}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-5 flex justify-end sm:max-w-sm">
-          <Button
-            onClick={saveEmail}
-            disabled={isEmailPending || !newEmail.trim() || !emailPassword}
-          >
-            {isEmailPending ? 'Enviando...' : 'Trocar e-mail'}
           </Button>
         </div>
       </Section>

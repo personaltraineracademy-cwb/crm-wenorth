@@ -59,7 +59,7 @@ async function acceptInviteOrExplain(token: string, userId?: string): Promise<vo
  * as instâncias do servidor; sem ele, vale por instância (lib/api/rate-limit).
  */
 const LOGIN_LOCKED_MESSAGE =
-  'Muitas tentativas erradas para este e-mail. Aguarde 15 minutos e tente de novo, ou use "Esqueceu a senha?".'
+  'Muitas tentativas erradas para este e-mail. Aguarde 15 minutos e tente de novo. Se não lembrar da senha, fale com o suporte.'
 
 /** Chave da contagem: e-mail + IP de quem tenta (o primeiro do x-forwarded-for). */
 async function loginAttemptKey(email: string): Promise<string> {
@@ -147,10 +147,10 @@ export async function signUp(
   }
 
   if (error) {
-    // Não dizer se o e-mail já existe: a mesma resposta serve para os dois casos.
+    // Com a confirmação por e-mail desligada, o Supabase avisa que a conta já existe.
     if (error.code === 'user_already_exists' || error.code === 'email_exists') {
       return {
-        error: 'Não foi possível criar a conta com este e-mail. Se você já tem conta, entre ou use "Esqueceu a senha?".',
+        error: 'Já existe uma conta com este e-mail. Entre com a sua senha ou, se não lembrar dela, fale com o suporte.',
       }
     }
     return { error: authErrorMessage(error, GENERIC_AUTH_ERROR) }
@@ -180,27 +180,6 @@ export async function signOut(): Promise<void> {
 }
 
 /**
- * "Esqueci a senha". Responde igual exista ou não a conta (o Supabase também
- * não diz). Só avisa quando é limite de tentativas ou falha do servidor.
- */
-export async function resetPassword(email: string): Promise<{ error: string | null }> {
-  const parsedEmail = emailSchema.safeParse(email)
-  if (!parsedEmail.success) return { error: 'E-mail inválido.' }
-
-  const supabase = await createClient()
-  const { error } = await supabase.auth.resetPasswordForEmail(parsedEmail.data, {
-    redirectTo: `${await getRequestAppUrl()}/auth/callback?next=/reset-password`,
-  })
-
-  if (error) {
-    if (error.code === 'user_not_found') return { error: null }
-    console.error('[auth] resetPasswordForEmail', error.code ?? error.status)
-    return { error: authErrorMessage(error, 'Não foi possível enviar o link agora. Tente de novo em instantes.') }
-  }
-  return { error: null }
-}
-
-/**
  * Define a nova senha depois de abrir o link de recuperação. Só vale para a
  * sessão que acabou de passar pelo link (cookie pf_recovery, gravado pelo
  * /auth/callback), para não virar um jeito de trocar a senha sem a atual.
@@ -220,7 +199,7 @@ export async function completePasswordReset(
 
   if (!user || !recoveryFor || recoveryFor !== user.id) {
     return {
-      error: 'Este link de recuperação venceu ou já foi usado. Peça um novo link em "Esqueceu a senha?".',
+      error: 'Este link de recuperação venceu ou já foi usado. Fale com o suporte para receber um novo.',
     }
   }
 
