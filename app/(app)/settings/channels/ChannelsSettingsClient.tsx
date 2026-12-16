@@ -163,7 +163,7 @@ export function ChannelsSettingsClient({
   const header = (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">Canais de mensagens</h2>
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">Canais de mensagens</h2>
         <p className="mt-0.5 text-sm text-slate">
           Conecte o WeNorth CRM ao WhatsApp e ao Instagram para centralizar a sua comunicação.
         </p>
@@ -182,8 +182,8 @@ export function ChannelsSettingsClient({
         <div
           className="rounded-2xl p-5"
           style={{
-            background: 'rgba(214, 219, 217, 0.04)',
-            border: '1px solid rgba(214,219,217,0.10)',
+            background: 'rgb(var(--pf-line)/0.04)',
+            border: '1px solid rgb(var(--pf-line)/0.10)',
           }}
         >
           <div className="flex items-start gap-3">
@@ -385,8 +385,8 @@ export function ChannelsSettingsClient({
         <div
           className="flex flex-col justify-between gap-4 rounded-2xl p-4 sm:flex-row sm:items-center"
           style={{
-            background: 'rgba(76, 195, 151, 0.04)',
-            border: '1px solid rgba(76, 195, 151, 0.10)',
+            background: 'rgb(var(--pf-brand-light)/0.04)',
+            border: '1px solid rgb(var(--pf-brand-light)/0.10)',
           }}
         >
           <div className="flex items-start gap-3">
@@ -440,8 +440,8 @@ export function ChannelsSettingsClient({
         <div
           className="flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center"
           style={{
-            background: 'rgba(214, 219, 217, 0.04)',
-            border: '1px solid rgba(214,219,217,0.10)',
+            background: 'rgb(var(--pf-line)/0.04)',
+            border: '1px solid rgb(var(--pf-line)/0.10)',
           }}
         >
           <div className="flex items-start gap-3">
@@ -475,8 +475,8 @@ export function ChannelsSettingsClient({
       <div
         className="rounded-2xl p-6"
         style={{
-          background: '#0f1110',
-          border: '1px solid rgba(214,219,217,0.09)',
+          background: 'rgb(var(--pf-surface))',
+          border: '1px solid rgb(var(--pf-line)/0.09)',
         }}
       >
         <h3 className="text-sm font-semibold text-geyser mb-2 flex items-center gap-1.5">

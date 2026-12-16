@@ -15,7 +15,7 @@ import { describeSendFailure, isSessionWindowOpen } from '@/lib/channels/send'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createClient } from '@/lib/supabase/server'
 import { WahaError, sendWahaFile } from '@/lib/waha/client'
-import { WAHA_DISCONNECTED_MESSAGE, describeWahaFailure, wahaChatIdOf } from '@/lib/waha/send'
+import { WAHA_DISCONNECTED_MESSAGE, describeWahaSendFailure, wahaChatIdOf } from '@/lib/waha/send'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -167,7 +167,16 @@ export async function POST(request: NextRequest, { params }: { params: { convers
     } catch (error) {
       await removeUpload()
       console.error('[Conversation Media Send] O WAHA recusou o anexo', error instanceof WahaError ? error.code : 'erro')
-      return jsonError(describeWahaFailure(error, 'Não foi possível enviar o anexo pelo WhatsApp.'), 502)
+      // Prazo esgotado: o anexo pode ter saído. Não devolve erro, senão a tela
+      // devolve o arquivo à caixa e um novo clique manda duas vezes ao cliente.
+      // Se saiu, ele aparece sozinho na conversa pelo eco do WhatsApp.
+      if (error instanceof WahaError && error.timedOut) {
+        return NextResponse.json(
+          { warning: 'O WhatsApp demorou para confirmar o anexo. Espere um minuto: se ele não aparecer na conversa, envie de novo.' },
+          { status: 202, headers: { 'Cache-Control': 'no-store' } }
+        )
+      }
+      return jsonError(describeWahaSendFailure(error, 'Não foi possível enviar o anexo pelo WhatsApp.'), 502)
     }
   } else {
     const { data: signedData } = await service.storage.from(MEDIA_BUCKET).createSignedUrl(storagePath, 60 * 60)
@@ -197,7 +206,8 @@ export async function POST(request: NextRequest, { params }: { params: { convers
   }
 
   // A partir daqui o anexo JÁ foi enviado: não devolvemos erro (o usuário reenviaria em duplicidade).
-  const content = caption || (kind === 'document' ? displayName : mediaPreviewLabel(kind))
+  // Documento: nome do arquivo na 1ª linha e legenda (se houver) embaixo.
+  const content = kind === 'document' ? (caption ? `${displayName}\n${caption}` : displayName) : caption || mediaPreviewLabel(kind)
   const now = new Date().toISOString()
   const outbound = {
     id: messageId,

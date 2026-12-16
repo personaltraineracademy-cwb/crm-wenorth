@@ -113,10 +113,10 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
             {errorMessage && <ErrorNotice message={errorMessage} />}
           </CardHeader>
           <CardFooter className="flex flex-col gap-2">
-            <Link href={`/login?next=${next}`} className={linkPrimary}>
+            <Link href={`/login?next=${next}&email=${encodeURIComponent(invite.email)}`} className={linkPrimary}>
               Já tenho conta: entrar
             </Link>
-            <Link href={`/register?next=${next}`} className={linkSecondary}>
+            <Link href={`/register?next=${next}&email=${encodeURIComponent(invite.email)}`} className={linkSecondary}>
               Criar conta
             </Link>
           </CardFooter>

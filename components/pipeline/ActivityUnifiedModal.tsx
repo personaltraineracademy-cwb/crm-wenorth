@@ -383,7 +383,7 @@ export function ActivityUnifiedModal({
               </span>
             )}
           </div>
-          <button type="button" onClick={handleClose} aria-label="Fechar" className="rounded-lg p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+          <button type="button" onClick={handleClose} aria-label="Fechar" className="rounded-lg p-1 text-muted-foreground hover:bg-ink/5 hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -631,7 +631,7 @@ export function ActivityUnifiedModal({
                 <button onClick={handleDelete} disabled={isPending} className="rounded-lg bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/25">
                   Excluir
                 </button>
-                <button onClick={() => setConfirmDelete(false)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:bg-white/5">
+                <button onClick={() => setConfirmDelete(false)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:bg-ink/5">
                   Cancelar
                 </button>
               </div>
@@ -651,7 +651,7 @@ export function ActivityUnifiedModal({
               type="button"
               onClick={handleClose}
               disabled={isPending}
-              className="rounded-lg border border-border/40 px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+              className="rounded-lg border border-border/40 px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-ink/5 hover:text-foreground"
             >
               Cancelar
             </button>

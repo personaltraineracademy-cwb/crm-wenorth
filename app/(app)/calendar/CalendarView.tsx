@@ -357,7 +357,7 @@ export function CalendarView({
             onClick={() => goTo(navigate(view, selectedDay, -1))}
             aria-label={prevLabel}
             title={prevLabel}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 text-muted-foreground hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 text-muted-foreground hover:bg-ink/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -369,14 +369,14 @@ export function CalendarView({
             onClick={() => goTo(navigate(view, selectedDay, 1))}
             aria-label={nextLabel}
             title={nextLabel}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 text-muted-foreground hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 text-muted-foreground hover:bg-ink/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => goTo(today)}
-            className="ml-1 rounded-lg border border-border/30 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+            className="ml-1 rounded-lg border border-border/30 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
           >
             Hoje
           </button>
@@ -415,7 +415,7 @@ export function CalendarView({
                 aria-pressed={view === v.value}
                 className={cn(
                   'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50 sm:px-3',
-                  view === v.value ? 'bg-white/10 text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  view === v.value ? 'bg-ink/10 text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {v.label}
@@ -455,7 +455,7 @@ export function CalendarView({
             type="button"
             onClick={reload}
             disabled={isFetching}
-            className="mt-4 flex items-center gap-1.5 rounded-lg border border-border/30 px-4 py-2 text-xs font-medium text-foreground hover:bg-white/5 disabled:opacity-50"
+            className="mt-4 flex items-center gap-1.5 rounded-lg border border-border/30 px-4 py-2 text-xs font-medium text-foreground hover:bg-ink/5 disabled:opacity-50"
           >
             <RotateCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} aria-hidden="true" />
             {isFetching ? 'Carregando…' : 'Tentar de novo'}
@@ -487,7 +487,7 @@ export function CalendarView({
                           ? 'border-brand-light/40 bg-brand-light/10'
                           : isTodayDay
                           ? 'border-brand-light/20 bg-brand-light/5'
-                          : 'border-transparent hover:border-border/30 hover:bg-white/3'
+                          : 'border-transparent hover:border-border/30 hover:bg-ink/3'
                       )}
                     >
                       <div className="mb-1 flex items-center justify-between">
@@ -671,7 +671,7 @@ export function CalendarView({
                     type="button"
                     onClick={() => handleToggle(popover.activity.id, !popover.activity.completed_at)}
                     disabled={isPending}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/30 px-3 py-2 text-[11px] font-semibold text-foreground hover:bg-white/5 disabled:opacity-50"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/30 px-3 py-2 text-[11px] font-semibold text-foreground hover:bg-ink/5 disabled:opacity-50"
                   >
                     {popover.activity.completed_at ? 'Reabrir' : 'Concluir'}
                   </button>
@@ -711,6 +711,7 @@ export function CalendarView({
           allDeals={allDeals}
           members={members}
           isAdmin={isAdmin}
+          currentUserId={currentUserId}
           currentUserName={members.find((m) => m.id === currentUserId)?.name ?? null}
           initialActivityId={sheetActivityId}
           onClose={() => { setSheetDeal(null); reload() }}

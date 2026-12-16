@@ -2,7 +2,7 @@
 
 import { requireMember } from '@/lib/auth/guards'
 import { normalizeSearchTerm } from '@/components/leads/lead-rules'
-import { SEARCH_COLUMN, searchPattern } from '@/lib/utils/search'
+import { SEARCH_COLUMN, literalSearchPattern, searchPattern } from '@/lib/utils/search'
 
 export interface SearchResultLead {
   id: string
@@ -47,7 +47,9 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult> {
   if (!guard.ok) return { ...EMPTY, error: guard.error }
   const { supabase, workspaceId } = guard.ctx
   // Compara com search_text (campo calculado no banco, sem acento).
+  // Leads guardam o telefone também só com dígitos; negócios e empresas, não.
   const pattern = searchPattern(safe)
+  const literal = literalSearchPattern(safe)
 
   const [leadsRes, dealsRes, companiesRes] = await Promise.all([
     supabase
@@ -62,7 +64,7 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult> {
       .from('deals')
       .select('id, title, value, pipeline_id, status')
       .eq('workspace_id', workspaceId)
-      .ilike(SEARCH_COLUMN, pattern)
+      .ilike(SEARCH_COLUMN, literal)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(5),
@@ -70,7 +72,7 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult> {
       .from('companies')
       .select('id, name')
       .eq('workspace_id', workspaceId)
-      .ilike(SEARCH_COLUMN, pattern)
+      .ilike(SEARCH_COLUMN, literal)
       .order('name', { ascending: true })
       .order('id')
       .limit(5),

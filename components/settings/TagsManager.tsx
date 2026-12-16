@@ -23,7 +23,7 @@ const PRESET_COLORS: { value: string; label: string }[] = [
   { value: '#f87171', label: 'Vermelho' },
   { value: '#fb923c', label: 'Laranja' },
   { value: '#fbbf24', label: 'Âmbar' },
-  { value: '#4cc397', label: 'Verde-menta' },
+  { value: 'rgb(var(--pf-brand-light))', label: 'Verde-menta' },
   { value: '#4ade80', label: 'Verde' },
   { value: '#34d399', label: 'Esmeralda' },
   { value: '#22d3ee', label: 'Ciano' },
@@ -123,7 +123,7 @@ export function TagsManager({ initialTags, isAdmin }: Props) {
         <p
           role="note"
           className="flex items-start gap-2 rounded-xl px-4 py-3 text-sm text-slate"
-          style={{ background: 'rgba(214,219,217,0.04)', border: '1px solid rgba(214,219,217,0.08)' }}
+          style={{ background: 'rgb(var(--pf-line)/0.04)', border: '1px solid rgb(var(--pf-line)/0.08)' }}
         >
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           Apenas administradores podem criar, editar ou excluir etiquetas. Você pode usá-las nos negócios.
@@ -147,11 +147,11 @@ export function TagsManager({ initialTags, isAdmin }: Props) {
       {tags.length === 0 ? (
         <div
           className="flex flex-col items-center justify-center gap-3 rounded-2xl px-4 py-16"
-          style={{ background: '#0f1110', border: '1px dashed rgba(214,219,217,0.10)' }}
+          style={{ background: 'rgb(var(--pf-surface))', border: '1px dashed rgb(var(--pf-line)/0.10)' }}
         >
           <div
             className="flex h-10 w-10 items-center justify-center rounded-xl"
-            style={{ background: 'rgba(214,219,217,0.05)', border: '1px solid rgba(214,219,217,0.08)' }}
+            style={{ background: 'rgb(var(--pf-line)/0.05)', border: '1px solid rgb(var(--pf-line)/0.08)' }}
           >
             <Tag className="h-5 w-5 text-slate" />
           </div>
@@ -181,7 +181,7 @@ export function TagsManager({ initialTags, isAdmin }: Props) {
                 {tag.usageCount > 0 && (
                   <span
                     className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate"
-                    style={{ background: 'rgba(214,219,217,0.08)' }}
+                    style={{ background: 'rgb(var(--pf-line)/0.08)' }}
                     title={`Usada em ${tag.usageCount} ${tag.usageCount === 1 ? 'negócio' : 'negócios'}`}
                   >
                     {tag.usageCount}

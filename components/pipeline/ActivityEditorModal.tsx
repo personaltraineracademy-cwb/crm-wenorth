@@ -137,7 +137,7 @@ export function ActivityEditorModal({ activity, onClose, onSaved, onDeleted }: A
               </span>
             )}
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-muted-foreground/60 hover:bg-white/5 hover:text-foreground">
+          <button onClick={onClose} className="rounded-lg p-1 text-muted-foreground/60 hover:bg-ink/5 hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -264,7 +264,7 @@ export function ActivityEditorModal({ activity, onClose, onSaved, onDeleted }: A
                 </button>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground/60 hover:bg-white/5"
+                  className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground/60 hover:bg-ink/5"
                 >
                   Cancelar
                 </button>
@@ -284,7 +284,7 @@ export function ActivityEditorModal({ activity, onClose, onSaved, onDeleted }: A
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="rounded-lg border border-border/40 px-4 py-2 text-xs font-medium text-muted-foreground/60 transition-colors hover:bg-white/5 hover:text-foreground"
+              className="rounded-lg border border-border/40 px-4 py-2 text-xs font-medium text-muted-foreground/60 transition-colors hover:bg-ink/5 hover:text-foreground"
             >
               Cancelar
             </button>

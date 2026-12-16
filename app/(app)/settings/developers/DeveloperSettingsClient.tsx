@@ -173,7 +173,7 @@ function SecretBox({ value, warning, hint }: { value: string; warning: string; h
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
       <p className="mb-3 text-xs font-semibold text-amber-600">{warning}</p>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-lg bg-zinc-900 px-3 py-2 font-mono text-xs text-green-400">{value}</code>
+        <code className="dark-hues min-w-0 flex-1 break-all rounded-lg bg-zinc-900 px-3 py-2 font-mono text-xs text-green-400">{value}</code>
         <CopyButton text={value} label="Copiar" />
       </div>
       {hint && <p className="mt-2 text-[11px] text-muted-foreground">{hint}</p>}
@@ -954,7 +954,7 @@ export function DeveloperSettingsClient({
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-1 rounded-xl border border-border/30 p-2 sm:grid-cols-2">
+                <div className="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-border/30 p-2 sm:grid-cols-2">
                   {ALL_SCOPES.map((scope) => (
                     <label key={scope} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 hover:bg-muted/10">
                       <input
@@ -988,6 +988,12 @@ export function DeveloperSettingsClient({
                   Vale até o fim do dia escolhido, no fuso do workspace ({fmt.timezone}). Em branco, não vence.
                 </p>
               </div>
+
+              {(!tokenName.trim() || !selectedScopes.length) && (
+                <p className="text-xs text-muted-foreground">
+                  {!tokenName.trim() ? 'Dê um nome ao token' : 'Marque pelo menos uma permissão'} para poder criar.
+                </p>
+              )}
 
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={tokenSaving} onClick={() => { setTokenOpen(false); resetTokenForm() }}>

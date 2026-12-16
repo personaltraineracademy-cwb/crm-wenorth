@@ -24,6 +24,8 @@ export function MessagesPanel({ leadId, workspaceId, dealId }: MessagesPanelProp
   const [starting, setStarting] = useState(false)
 
   const activeConversation = conversations.find(c => c.id === activeId)
+  // O negócio vem da página (ficha do negócio) ou da própria conversa (página do lead).
+  const contextDealId = dealId ?? activeConversation?.deal_id ?? undefined
   const activeIdRef = useRef(activeId)
 
   useEffect(() => {
@@ -142,11 +144,11 @@ export function MessagesPanel({ leadId, workspaceId, dealId }: MessagesPanelProp
   }
 
   const handleCreateNote = async (content: string) => {
-    if (!dealId) {
+    if (!contextDealId) {
       toast.error('Vincule a conversa a um negócio para criar notas.')
       return
     }
-    const res = await addHistoryNote(dealId, content)
+    const res = await addHistoryNote(contextDealId, content)
     if (res.error) {
       toast.error(res.error)
       throw new Error(res.error)
@@ -155,7 +157,7 @@ export function MessagesPanel({ leadId, workspaceId, dealId }: MessagesPanelProp
   }
 
   const handleCreateTask = async (title: string) => {
-    if (!dealId) {
+    if (!contextDealId) {
       toast.error('Vincule a conversa a um negócio para criar tarefas.')
       return
     }
@@ -165,7 +167,7 @@ export function MessagesPanel({ leadId, workspaceId, dealId }: MessagesPanelProp
     due.setHours(due.getHours() + 1)
     const execIso = due.toISOString()
     const res = await createDealActivity({
-      deal_id: dealId,
+      deal_id: contextDealId,
       title,
       activity_type: 'task',
       day_offset: 0,
@@ -245,7 +247,7 @@ export function MessagesPanel({ leadId, workspaceId, dealId }: MessagesPanelProp
             workspaceId={workspaceId}
             conversation={activeConversation}
             leadId={leadId}
-            dealId={dealId}
+            dealId={contextDealId}
             onSendMessage={handleSendMessage}
             onSendAttachment={handleSendAttachment}
             onCreateNote={handleCreateNote}

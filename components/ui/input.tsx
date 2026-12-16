@@ -13,13 +13,13 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
         className={cn(
           // Base
           "h-11 w-full min-w-0 rounded-xl px-3.5 py-2.5",
-          "text-sm text-[#f4f6f5] outline-none",
-          "bg-[#0a0b0b] border border-[rgba(214,219,217,0.12)]",
+          "text-sm text-[rgb(var(--pf-heading))] outline-none",
+          "bg-[rgb(var(--pf-bg-soft))] border border-[rgb(var(--pf-line)/0.12)]",
           "transition-[color,border-color,box-shadow] duration-200",
           // Placeholder
           "placeholder:text-slate",
           // Hover (Tailwind emite focus depois de hover → foco vence quando ambos ativos)
-          "hover:border-[rgba(214,219,217,0.20)]",
+          "hover:border-[rgb(var(--pf-line)/0.20)]",
           // Focus — anel canary, mesmo padrão do Button
           "focus:border-brand-light focus:ring-4 focus:ring-brand-light/[0.20]",
           // File input

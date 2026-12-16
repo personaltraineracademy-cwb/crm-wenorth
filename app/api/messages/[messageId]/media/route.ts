@@ -10,6 +10,7 @@ import {
   buildCachePath,
   buildLegacyCachePath,
   cleanDisplayFilename,
+  withTypeExtension,
   contentDisposition,
   fetchProviderMedia,
   isAllowedMediaUrl,
@@ -91,7 +92,8 @@ export async function GET(request: NextRequest, { params }: { params: { messageI
   const isWaha = conversation?.provider === 'whatsapp_waha'
   if (!conversation || (!isWaha && !isMediaProvider(conversation.provider))) return jsonError('Mídia não encontrada.', 404)
   const download = request.nextUrl.searchParams.get('download') === '1'
-  const contentText = message.content?.trim() ?? ''
+  // Documento guarda "nome do arquivo" na 1ª linha e a legenda embaixo.
+  const contentText = message.content?.trim().split('\n')[0]?.trim() ?? ''
   const filename = cleanDisplayFilename(
     contentText && !MEDIA_LABELS.has(contentText.toLowerCase()) && message.content_type === 'document' ? contentText : null,
     `${message.content_type}-${message.id.slice(0, 8)}`
@@ -103,7 +105,7 @@ export async function GET(request: NextRequest, { params }: { params: { messageI
     const { contentType, forceDownload } = safeServeType(message.content_type, upstreamType)
     const payload: BodyInit = body instanceof Blob ? body : new Uint8Array(body)
     return new Response(payload, {
-      headers: buildHeaders({ contentType, download: download || forceDownload, filename, length }),
+      headers: buildHeaders({ contentType, download: download || forceDownload, filename: withTypeExtension(filename, contentType), length }),
       status: 200,
     })
   }

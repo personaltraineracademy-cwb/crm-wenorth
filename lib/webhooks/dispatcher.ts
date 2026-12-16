@@ -5,6 +5,7 @@ import type { WebhookEvent } from './events'
 import { deliverOnce, type DeliveryResult } from './delivery'
 import { validateWebhookUrl } from './url-safety'
 import { runInBackground } from '@/lib/utils/background'
+import { notifyAdmins } from '@/lib/notifications/team'
 
 /**
  * Envio dos webhooks de saída.
@@ -69,19 +70,27 @@ async function recordDelivery(
   if (subRes.error) console.error('[webhooks] falha ao atualizar webhook:', subRes.error.message)
 }
 
-/** Desativa o webhook se as últimas N entregas falharam todas. */
+/**
+ * Desativa o webhook se as últimas N entregas falharam todas. A contagem
+ * recomeça depois de uma desativação automática: quem corrigiu o destino e
+ * reativou não perde o webhook de novo na primeira falha.
+ */
 async function disableIfFailingRepeatedly(sub: Subscription): Promise<void> {
   const supabase = createServiceClient()
   const { data: recent, error } = await supabase
     .from('webhook_delivery_logs')
     .select('error_message, event_type')
     .eq('webhook_id', sub.id)
-    .neq('event_type', AUTO_DISABLED_EVENT)
     .order('delivered_at', { ascending: false })
     .limit(AUTO_DISABLE_AFTER_FAILURES)
 
-  if (error || !recent || recent.length < AUTO_DISABLE_AFTER_FAILURES) return
-  if (!recent.every((row) => row.error_message)) return
+  if (error || !recent) return
+  let failuresInARow = 0
+  for (const row of recent) {
+    if (row.event_type === AUTO_DISABLED_EVENT || !row.error_message) break
+    failuresInARow++
+  }
+  if (failuresInARow < AUTO_DISABLE_AFTER_FAILURES) return
 
   const { data: disabled } = await supabase
     .from('webhook_subscriptions')
@@ -99,6 +108,15 @@ async function disableIfFailingRepeatedly(sub: Subscription): Promise<void> {
       error_message: `Desativado automaticamente após ${AUTO_DISABLE_AFTER_FAILURES} entregas seguidas com falha. Corrija o destino e ative de novo.`,
       attempt_count: 0,
     })
+    // Sem aviso, o dono só descobria olhando Configurações → Desenvolvedores.
+    const { data: hook } = await supabase.from('webhook_subscriptions').select('workspace_id, url').eq('id', sub.id).maybeSingle()
+    if (hook) {
+      await notifyAdmins(supabase, hook.workspace_id, {
+        eventType: 'webhook_disabled',
+        title: 'Webhook de saída desativado',
+        body: `As últimas ${AUTO_DISABLE_AFTER_FAILURES} entregas para ${hook.url} falharam. Os eventos não estão sendo enviados: corrija o destino e ative de novo em Configurações → Desenvolvedores.`,
+      })
+    }
   }
 }
 

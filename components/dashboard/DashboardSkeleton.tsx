@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
-const CARD_STYLE = { background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }
+const CARD_STYLE = { background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }
 
 /** Carregamento com o mesmo desenho da tela real (cabeçalho, filtros, 6 cartões e funil). */
 export function DashboardSkeleton() {

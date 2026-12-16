@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto'
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@/lib/supabase/service'
 import { CHANNEL_LIMIT_MESSAGE, canConnectChannel } from '@/lib/channels/limits'
 import { createZApiInstance, getZApiQRCode, setupZApiWebhooks } from '@/lib/zapi/client'
 
@@ -9,7 +10,9 @@ export const dynamic = 'force-dynamic'
 export async function POST() {
   const guard = await requireAdmin('Apenas administradores podem conectar canais.')
   if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: 403 })
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { workspaceId, userId } = guard.ctx
+  // Canal só é gravado pelo servidor (o banco não aceita escrita do usuário).
+  const supabase = createServiceClient()
 
   if (!(await canConnectChannel(workspaceId, { ignoreProvider: 'whatsapp_zapi' }))) {
     return NextResponse.json({ error: CHANNEL_LIMIT_MESSAGE }, { status: 403 })

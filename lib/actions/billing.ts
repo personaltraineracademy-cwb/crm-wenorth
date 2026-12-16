@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireAdmin, requireMember, NOT_AUTHENTICATED } from '@/lib/auth/guards'
-import { createCheckoutSession } from '@/lib/stripe/checkout'
+import { createCheckoutSession, ensureStripeCustomer } from '@/lib/stripe/checkout'
 import { createPortalSession } from '@/lib/stripe/portal'
 import { FREE_LEAD_LIMIT, FREE_MEMBER_LIMIT, getLeadQuota, getMemberQuota } from '@/lib/limits'
 
@@ -79,7 +79,8 @@ export async function startUpgrade(): Promise<void> {
 
   let checkoutUrl: string | null = null
   try {
-    checkoutUrl = await createCheckoutSession(workspaceId, userId, email, workspace.stripe_customer_id)
+    const customerId = await ensureStripeCustomer(workspaceId, email, workspace.stripe_customer_id)
+    checkoutUrl = await createCheckoutSession(workspaceId, userId, customerId)
   } catch (err) {
     console.error('[billing] checkout', err instanceof Error ? err.message : err)
   }

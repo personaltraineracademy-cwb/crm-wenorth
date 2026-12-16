@@ -356,3 +356,28 @@ test('nota: nunca passa do limite e avisa quando corta', () => {
   assert.match(note, /Pergunta 0:/)
   assert.match(note, /mais \d+ resposta/)
 })
+
+test('reconhece nomes comuns de campo (Contact Form 7 e variações)', async () => {
+  const { detectContactFields } = await import('../../lib/services/form-payload.ts')
+  const answers = [
+    { key: 'nome_cliente', label: 'nome_cliente', value: 'Joana Prado' },
+    { key: 'whats', label: 'whats', value: '11977776666' },
+    { key: 'email-456', label: 'email-456', value: 'joana@exemplo.com' },
+    { key: 'your-message', label: 'your-message', value: 'Quero saber o preço' },
+  ]
+  const { fields } = detectContactFields(answers, {})
+  assert.equal(fields.name, 'Joana Prado')
+  assert.equal(fields.phone, '11977776666')
+  assert.equal(fields.email, 'joana@exemplo.com')
+  assert.equal(fields.notes, 'Quero saber o preço')
+  const cf7 = detectContactFields([{ key: 'tel-123', label: 'tel-123', value: '(11) 97777-6666' }], {})
+  assert.equal(cf7.fields.phone, '(11) 97777-6666')
+})
+
+test('telefone com texto junto: fica o primeiro número', async () => {
+  const { cleanFormPhone } = await import('../../lib/services/form-payload.ts')
+  assert.equal(cleanFormPhone('11977776666 (whatsapp)'), '11977776666')
+  assert.equal(cleanFormPhone('11977775555 / 1133334444'), '11977775555')
+  assert.equal(cleanFormPhone('(11) 97777-6666'), '(11) 97777-6666')
+  assert.equal(cleanFormPhone('não tenho'), 'não tenho')
+})

@@ -9,6 +9,9 @@ import { toUserMessage } from '@/lib/utils/errors'
 import type { Database } from '@/types/supabase'
 import { csvLine } from '@/components/leads/csv'
 import { isLeadStatus, normalizeLeadFields, type LeadStatusValue } from '@/components/leads/lead-rules'
+import { phoneKey } from '@/lib/services/inbound-lead-service'
+import { dispatchEvent } from '@/lib/webhooks/dispatcher'
+import { WEBHOOK_EVENTS } from '@/lib/webhooks/events'
 
 type LeadInsert = Database['public']['Tables']['leads']['Insert']
 
@@ -156,19 +159,27 @@ export async function importLeadsCSV(
     return { error: `O arquivo tem ${rows.length} linhas. O máximo é ${MAX_IMPORT_ROWS} leads por importação: divida a planilha e importe em partes.` }
   }
 
-  // E-mails que já existem no workspace inteiro (inclusive leads de outros membros).
+  // E-mails e telefones que já existem no workspace inteiro (inclusive leads de
+  // outros membros). Lead sem e-mail é reconhecido pelo telefone ou WhatsApp,
+  // como no formulário; senão reimportar a mesma planilha duplicava esses leads.
   const service = createServiceClient()
-  const existing = await fetchAllRows<{ id: string; email: string | null }>((from, to) =>
+  const existing = await fetchAllRows<{ id: string; email: string | null; phone: string | null; whatsapp: string | null }>((from, to) =>
     service
       .from('leads')
-      .select('id, email')
+      .select('id, email, phone, whatsapp')
       .eq('workspace_id', workspaceId)
-      .not('email', 'is', null)
       .order('id')
       .range(from, to)
   )
   if (existing.error) return { error: 'Não foi possível conferir os leads que já existem. Tente de novo.' }
   const knownEmails = new Set(existing.data.map((l) => (l.email ?? '').trim().toLowerCase()).filter(Boolean))
+  const usablePhoneKey = (value: string | null | undefined) => {
+    const key = value ? phoneKey(value) : ''
+    return key.length >= 8 ? key : null
+  }
+  const knownPhones = new Set(
+    existing.data.flatMap((l) => [usablePhoneKey(l.phone), usablePhoneKey(l.whatsapp)]).filter((key): key is string => Boolean(key))
+  )
 
   // 1. Valida cada linha (uma linha ruim não derruba as outras).
   const prepared: PreparedRow[] = []
@@ -210,6 +221,21 @@ export async function importLeadsCSV(
         return
       }
       knownEmails.add(email) // repetido mais abaixo no mesmo arquivo também é ignorado
+      // O telefone desta linha também passa a ser conhecido: uma linha mais
+      // abaixo só com esse telefone é a mesma pessoa.
+      ;[usablePhoneKey(fields.value.phone), usablePhoneKey(fields.value.whatsapp)].forEach((key) => {
+        if (key) knownPhones.add(key)
+      })
+    } else {
+      // Sem e-mail: o telefone (ou WhatsApp) identifica a pessoa.
+      const keys = [usablePhoneKey(fields.value.phone), usablePhoneKey(fields.value.whatsapp)].filter((key): key is string => Boolean(key))
+      const shown = fields.value.phone ?? fields.value.whatsapp
+      if (keys.some((key) => knownPhones.has(key))) {
+        result.skipped++
+        result.duplicates.push({ row: line, message: `Já existe um lead com o telefone ${shown}.` })
+        return
+      }
+      keys.forEach((key) => knownPhones.add(key))
     }
 
     const companyName = (row.company ?? '').replace(/\s+/g, ' ').trim()
@@ -298,22 +324,28 @@ export async function importLeadsCSV(
     result.limitMessage = LEAD_LIMIT_MESSAGE
   }
 
+  // Leads gravados, para os webhooks de saída (contact.created), como na tela e na API.
+  const createdLeads: Record<string, unknown>[] = []
+  const EVENT_COLUMNS = 'id, name, email, phone, whatsapp, company, company_id, job_title, origin, status, owner_id, created_at'
+
   for (let i = 0; i < toImport.length; i += INSERT_BATCH) {
     const batch = toImport.slice(i, i + INSERT_BATCH)
     if (limitHit) { batch.forEach(markLimit); continue }
 
-    const { error } = await supabase.from('leads').insert(batch.map((r) => r.insert))
+    const { data: inserted, error } = await supabase.from('leads').insert(batch.map((r) => r.insert)).select(EVENT_COLUMNS)
     if (!error) {
       result.imported += batch.length
+      createdLeads.push(...(inserted ?? []))
       batch.forEach((r) => { if (r.insert.company_id) usedCompanyIds.add(r.insert.company_id) })
       continue
     }
 
     for (const row of batch) {
       if (limitHit) { markLimit(row); continue }
-      const single = await supabase.from('leads').insert(row.insert)
+      const single = await supabase.from('leads').insert(row.insert).select(EVENT_COLUMNS).maybeSingle()
       if (!single.error) {
         result.imported++
+        if (single.data) createdLeads.push(single.data)
         if (row.insert.company_id) usedCompanyIds.add(row.insert.company_id)
       } else if (getPlanLimitKind(single.error) === 'leads') {
         limitHit = true
@@ -330,6 +362,22 @@ export async function importLeadsCSV(
     await supabase.from('companies').delete().eq('workspace_id', workspaceId).in('id', unused.slice(i, i + INSERT_BATCH))
   }
   result.companiesCreated = createdCompanyIds.size - unused.length
+
+  // Webhooks de saída: um evento por lead e por empresa nova (em segundo plano).
+  if (createdLeads.length > 0 || result.companiesCreated > 0) {
+    const { data: hooks } = await service
+      .from('webhook_subscriptions')
+      .select('id')
+      .eq('workspace_id', workspaceId)
+      .eq('is_active', true)
+      .limit(1)
+    if (hooks && hooks.length > 0) {
+      for (const id of Array.from(createdCompanyIds).filter((cid) => usedCompanyIds.has(cid))) {
+        dispatchEvent(workspaceId, WEBHOOK_EVENTS.COMPANY_CREATED, { id, name: companyNameById.get(id) ?? null }).catch(() => {})
+      }
+      for (const lead of createdLeads) dispatchEvent(workspaceId, WEBHOOK_EVENTS.CONTACT_CREATED, lead).catch(() => {})
+    }
+  }
 
   result.errors.sort((a, b) => a.row - b.row)
   result.limitRows.sort((a, b) => a.row - b.row)

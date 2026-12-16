@@ -12,6 +12,8 @@ export interface SyncResult {
   ok: boolean
   rows: number
   error?: string
+  /** Não atualizou porque outra atualização começou há menos de 2 minutos. */
+  skipped?: boolean
 }
 
 /** Uma atualização por vez: outra pedida dentro desse intervalo é ignorada. */
@@ -45,7 +47,7 @@ export async function syncMetaWorkspace(db: MetaDb, workspaceId: string, days: n
 
   const startedAt = conn.last_sync_started_at ? Date.parse(conn.last_sync_started_at) : 0
   if (!force && Date.now() - startedAt < MIN_INTERVAL_MS) {
-    return { ok: true, rows: 0 }
+    return { ok: true, rows: 0, skipped: true }
   }
   await db.from('meta_ads_connections').update({ last_sync_started_at: new Date().toISOString() }).eq('id', conn.id)
 
@@ -65,74 +67,36 @@ export async function syncMetaWorkspace(db: MetaDb, workspaceId: string, days: n
     .eq('workspace_id', workspaceId)
     .eq('selected', true)
 
+  // Cada conta é independente: uma conta sem permissão não impede as outras.
+  // Token vencido vale para todas (para tudo); limite de consultas também
+  // (tenta de novo depois).
+  const stamp = new Date().toISOString()
   let total = 0
-  try {
-    for (const account of accounts ?? []) {
-      const now = new Date()
-      const until = dayInZone(now, account.timezone_name)
-      const since = dayInZone(new Date(now.getTime() - (days - 1) * 86_400_000), account.timezone_name)
-
-      const campaigns = await fetchCampaigns(token, account.account_id)
-      if (campaigns.length) {
-        const { error } = await db.from('meta_ads_campaigns').upsert(
-          campaigns.map((c) => ({
-            workspace_id: workspaceId,
-            account_id: account.account_id,
-            campaign_id: c.campaignId,
-            name: c.name,
-            objective: c.objective,
-            effective_status: c.effectiveStatus,
-            daily_budget: c.dailyBudget,
-            lifetime_budget: c.lifetimeBudget,
-            updated_at: new Date().toISOString(),
-          })),
-          { onConflict: 'workspace_id,campaign_id' },
-        )
-        if (error) throw new Error('campanhas')
+  const failures: Array<{ accountId: string; error: unknown }> = []
+  for (const account of accounts ?? []) {
+    try {
+      total += await syncAccount(db, token, workspaceId, account, days, stamp)
+    } catch (error) {
+      if (error instanceof MetaApiError && error.kind === 'rate_limit') return { ok: false, rows: total, error: error.message }
+      if (error instanceof MetaApiError && error.kind === 'token') return markError(db, conn.id, error.message)
+      if (!(error instanceof MetaApiError)) {
+        console.error('[meta-ads] falha ao gravar os números', error instanceof Error ? error.message : 'erro')
       }
+      failures.push({ accountId: account.account_id, error })
+    }
+  }
 
-      const rows = await fetchDailyInsights(token, account.account_id, since, until)
-      // Troca a janela inteira: um dia que a Meta zerou não pode ficar com o número antigo.
-      const { error: delError } = await db
-        .from('meta_ads_insights_daily')
-        .delete()
-        .eq('workspace_id', workspaceId)
-        .eq('account_id', account.account_id)
-        .gte('day', since)
-        .lte('day', until)
-      if (delError) throw new Error('limpeza')
-      for (let i = 0; i < rows.length; i += 500) {
-        const chunk = rows.slice(i, i + 500).map((r) => ({
-          workspace_id: workspaceId,
-          account_id: account.account_id,
-          campaign_id: r.campaignId,
-          campaign_name: r.campaignName,
-          objective: r.objective,
-          day: r.day,
-          spend: r.spend,
-          impressions: r.impressions,
-          reach: r.reach,
-          clicks: r.clicks,
-          link_clicks: r.linkClicks,
-          leads: r.leads,
-          conversations: r.conversations,
-          purchases: r.purchases,
-          purchase_value: r.purchaseValue,
-          updated_at: new Date().toISOString(),
-        }))
-        const { error } = await db.from('meta_ads_insights_daily').upsert(chunk, { onConflict: 'workspace_id,account_id,campaign_id,day' })
-        if (error) throw new Error('números')
-      }
-      total += rows.length
-    }
-  } catch (error) {
-    if (error instanceof MetaApiError) {
-      // Limite de consultas não é defeito da conexão: só tenta de novo depois.
-      if (error.kind === 'rate_limit') return { ok: false, rows: total, error: error.message }
-      return markError(db, conn.id, error.message)
-    }
-    console.error('[meta-ads] falha ao gravar os números', error instanceof Error ? error.message : 'erro')
-    return { ok: false, rows: total, error: 'Não foi possível gravar os números do Meta Ads.' }
+  if (failures.length > 0) {
+    const first = failures[0].error
+    const base = first instanceof MetaApiError ? first.message : 'Não foi possível gravar os números do Meta Ads.'
+    const allFailed = failures.length === (accounts ?? []).length
+    if (allFailed && first instanceof MetaApiError) return markError(db, conn.id, base)
+    const message = allFailed ? base : `${base} Conta(s) com problema: ${failures.map((f) => f.accountId).join(', ')}. As outras foram atualizadas.`
+    await db
+      .from('meta_ads_connections')
+      .update({ last_error: message, last_sync_at: allFailed ? undefined : new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('id', conn.id)
+    return { ok: false, rows: total, error: message }
   }
 
   await db
@@ -140,6 +104,91 @@ export async function syncMetaWorkspace(db: MetaDb, workspaceId: string, days: n
     .update({ status: 'connected', last_error: null, last_sync_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq('id', conn.id)
   return { ok: true, rows: total }
+}
+
+interface SyncAccount {
+  account_id: string
+  timezone_name: string | null
+}
+
+/** Copia campanhas e números de uma conta. Devolve quantas linhas de números gravou. */
+async function syncAccount(db: MetaDb, token: string, workspaceId: string, account: SyncAccount, days: number, stamp: string): Promise<number> {
+  const now = new Date()
+  const until = dayInZone(now, account.timezone_name)
+  const since = dayInZone(new Date(now.getTime() - (days - 1) * 86_400_000), account.timezone_name)
+
+  const campaigns = await fetchCampaigns(token, account.account_id)
+  if (campaigns.length) {
+    const { error } = await db.from('meta_ads_campaigns').upsert(
+      campaigns.map((c) => ({
+        workspace_id: workspaceId,
+        account_id: account.account_id,
+        campaign_id: c.campaignId,
+        name: c.name,
+        objective: c.objective,
+        effective_status: c.effectiveStatus,
+        daily_budget: c.dailyBudget,
+        lifetime_budget: c.lifetimeBudget,
+        updated_at: stamp,
+      })),
+      { onConflict: 'workspace_id,campaign_id' },
+    )
+    if (error) throw new Error('campanhas')
+  }
+
+  const rows = await fetchDailyInsights(token, account.account_id, since, until)
+  // Grava primeiro e só depois tira da janela o que a Meta não devolveu mais
+  // (dia zerado). Se a gravação falhar no meio, os números antigos continuam.
+  for (let i = 0; i < rows.length; i += 500) {
+    const chunk = rows.slice(i, i + 500).map((r) => ({
+      workspace_id: workspaceId,
+      account_id: account.account_id,
+      campaign_id: r.campaignId,
+      campaign_name: r.campaignName,
+      objective: r.objective,
+      day: r.day,
+      spend: r.spend,
+      impressions: r.impressions,
+      reach: r.reach,
+      clicks: r.clicks,
+      link_clicks: r.linkClicks,
+      leads: r.leads,
+      conversations: r.conversations,
+      purchases: r.purchases,
+      purchase_value: r.purchaseValue,
+      updated_at: stamp,
+    }))
+    const { error } = await db.from('meta_ads_insights_daily').upsert(chunk, { onConflict: 'workspace_id,account_id,campaign_id,day' })
+    if (error) throw new Error('números')
+  }
+  // Tira da janela só os pares campanha + dia que a Meta não devolveu desta
+  // vez. Comparar pelo par (e não pela hora da gravação) não apaga números de
+  // outra atualização que rodou ao mesmo tempo.
+  const returned = new Set(rows.map((r) => `${r.campaignId}|${r.day}`))
+  const { data: existing, error: readError } = await db
+    .from('meta_ads_insights_daily')
+    .select('campaign_id, day')
+    .eq('workspace_id', workspaceId)
+    .eq('account_id', account.account_id)
+    .gte('day', since)
+    .lte('day', until)
+  if (readError) throw new Error('limpeza')
+  const staleByCampaign = new Map<string, string[]>()
+  for (const row of existing ?? []) {
+    if (returned.has(`${row.campaign_id}|${row.day}`)) continue
+    staleByCampaign.set(row.campaign_id, [...(staleByCampaign.get(row.campaign_id) ?? []), row.day])
+  }
+  for (const [campaignId, days] of Array.from(staleByCampaign)) {
+    const { error: delError } = await db
+      .from('meta_ads_insights_daily')
+      .delete()
+      .eq('workspace_id', workspaceId)
+      .eq('account_id', account.account_id)
+      .eq('campaign_id', campaignId)
+      .in('day', days)
+    if (delError) throw new Error('limpeza')
+  }
+  return rows.length
 }
 
 async function markError(db: MetaDb, connectionId: string, message: string): Promise<SyncResult> {

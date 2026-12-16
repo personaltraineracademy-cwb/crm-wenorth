@@ -25,6 +25,7 @@ interface LeadCardProps {
 
 export function getInitials(name: string) {
   const initials = name
+    .replace(/[^A-Za-z0-9À-ÖØ-öø-ÿ\s]/g, ' ')
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -43,8 +44,8 @@ export function LeadCard({ lead, onEdit, onDelete }: LeadCardProps) {
 
   return (
     <TableRow
-      className="group h-16 transition-colors duration-150 hover:bg-[rgba(76,195,151,0.025)]"
-      style={{ borderBottom: '1px solid rgba(214,219,217,0.06)' }}
+      className="group h-16 transition-colors duration-150 hover:bg-[rgb(var(--pf-brand-light)/0.025)]"
+      style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.06)' }}
     >
       {/* Nome / e-mail */}
       <TableCell className="max-w-0 px-4">
@@ -61,7 +62,7 @@ export function LeadCard({ lead, onEdit, onDelete }: LeadCardProps) {
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#f4f6f5] transition-colors group-hover/link:text-brand-light" title={lead.name}>
+            <p className="truncate text-sm font-semibold text-[rgb(var(--pf-heading))] transition-colors group-hover/link:text-brand-light" title={lead.name}>
               {lead.name}
             </p>
             <p className="truncate text-xs text-slate" title={lead.email ?? undefined}>{lead.email ?? '—'}</p>
@@ -91,7 +92,7 @@ export function LeadCard({ lead, onEdit, onDelete }: LeadCardProps) {
       <TableCell className="hidden max-w-0 px-4 md:table-cell">
         <div className="flex min-w-0 items-center gap-2">
           <Avatar className="h-6 w-6 flex-shrink-0">
-            <AvatarFallback className="text-[10px] font-semibold" style={{ background: 'rgba(214,219,217,0.10)', color: '#d6dbd9' }}>
+            <AvatarFallback className="text-[10px] font-semibold" style={{ background: 'rgb(var(--pf-line)/0.10)', color: 'rgb(var(--pf-geyser))' }}>
               {getInitials(ownerName)}
             </AvatarFallback>
           </Avatar>
@@ -112,7 +113,7 @@ export function LeadCard({ lead, onEdit, onDelete }: LeadCardProps) {
             className={cn(
               buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
               'text-slate opacity-100 transition-all duration-150 hover:text-brand-light focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100',
-              'h-9 w-9 rounded-[10px] bg-white/[0.04]',
+              'h-9 w-9 rounded-[10px] bg-ink/[0.04]',
             )}
             title="Abrir conversa no Inbox"
           >
@@ -126,7 +127,7 @@ export function LeadCard({ lead, onEdit, onDelete }: LeadCardProps) {
                 'text-slate opacity-100 transition-all duration-150 hover:text-brand-light focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 aria-expanded:opacity-100',
                 'h-9 w-9 rounded-[10px]',
               )}
-              style={{ background: 'rgba(214,219,217,0.04)' }}
+              style={{ background: 'rgb(var(--pf-line)/0.04)' }}
             >
               <MoreHorizontal className="h-4 w-4" />
               <span className="sr-only">Ações do lead {lead.name}</span>

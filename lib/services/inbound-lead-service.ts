@@ -120,6 +120,29 @@ export interface InboundLeadOptions {
   defaultOwnerId?: string | null
   /** Autor do histórico (admin dono do token). Null no webhook público. */
   actorUserId?: string | null
+  /** Origem do formulário (UTMs e "Formulário"): vai para o lead e o negócio novos. */
+  tracking?: InboundTracking
+}
+
+export interface InboundTracking {
+  utm_source?: string | null
+  utm_medium?: string | null
+  utm_campaign?: string | null
+  utm_term?: string | null
+  utm_content?: string | null
+  /** Texto curto da origem (ex.: "Formulário"). */
+  origin?: string | null
+}
+
+function trackingColumns(tracking: InboundTracking | undefined) {
+  const cut = (value: string | null | undefined, max = 255) => (value?.trim() ? value.trim().slice(0, max) : null)
+  return {
+    utm_source: cut(tracking?.utm_source),
+    utm_medium: cut(tracking?.utm_medium),
+    utm_campaign: cut(tracking?.utm_campaign),
+    utm_term: cut(tracking?.utm_term),
+    utm_content: cut(tracking?.utm_content),
+  }
 }
 
 function fail(status: number, code: ApiErrorCode, message: string): { error: InboundLeadError } {
@@ -134,15 +157,25 @@ export function phoneDigits(phone: string): string {
   return phone.replace(/\D/g, '')
 }
 
-/** Mesmo telefone? Compara só os dígitos; aceita o DDI 55 de um lado só. */
+/**
+ * Chave para comparar telefones do Brasil escritos de jeitos diferentes: tira
+ * 00 / 0 / 55 do começo e o 9º dígito do celular ("0055 11 98888-7777",
+ * "011988887777" e "11 8888-7777" viram "1188887777").
+ */
+export function phoneKey(phone: string): string {
+  let digits = phoneDigits(phone)
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  if (digits.startsWith('0') && (digits.length === 11 || digits.length === 12)) digits = digits.slice(1)
+  if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) digits = digits.slice(2)
+  if (digits.length === 11 && digits[2] === '9') digits = digits.slice(0, 2) + digits.slice(3)
+  return digits
+}
+
+/** Mesmo telefone? Compara pela chave acima (dígitos, sem DDI, prefixo nem 9º dígito). */
 export function samePhone(a: string, b: string): boolean {
-  const x = phoneDigits(a)
-  const y = phoneDigits(b)
-  if (!x || !y) return false
-  if (x === y) return true
-  if (x.length >= 10 && y === `55${x}`) return true
-  if (y.length >= 10 && x === `55${y}`) return true
-  return false
+  const x = phoneKey(a)
+  const y = phoneKey(b)
+  return x.length >= 8 && x === y
 }
 
 async function findContactByEmail(sb: Client, workspaceId: string, email: string): Promise<string | null> {
@@ -162,16 +195,19 @@ async function findContactByPhone(sb: Client, workspaceId: string, phone: string
   if (digits.length < 8) return null
   // Busca larga pelos últimos 8 dígitos (o banco guarda o telefone como foi digitado)
   // e confirma em código comparando só os dígitos.
+  // Telefone ou WhatsApp do lead (quem foi cadastrado só com o WhatsApp também conta).
   const pattern = `%${digits.slice(-8).split('').join('%')}%`
   const { data } = await sb
     .from('leads')
-    .select('id, phone, created_at')
+    .select('id, phone, whatsapp, created_at')
     .eq('workspace_id', workspaceId)
-    .ilike('phone', pattern)
+    .or(`phone.ilike.${pattern},whatsapp.ilike.${pattern}`)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
     .limit(200)
-  const match = (data ?? []).find((row) => row.phone && samePhone(row.phone, phone))
+  const match = (data ?? []).find(
+    (row) => (row.phone && samePhone(row.phone, phone)) || (row.whatsapp && samePhone(row.whatsapp, phone))
+  )
   return match?.id ?? null
 }
 
@@ -396,6 +432,8 @@ export async function processInboundLead(
         job_title: payload.job_title ?? null,
         owner_id: owner.ownerId,
         status: 'new',
+        ...trackingColumns(options.tracking),
+        origin: options.tracking?.origin?.trim().slice(0, 100) || null,
       })
       .select('id')
       .single()
@@ -441,6 +479,8 @@ export async function processInboundLead(
         title: payload.name,
         product_name: payload.product ?? null,
         value: payload.estimated_value ?? null,
+        ...trackingColumns(options.tracking),
+        acquisition_channel: options.tracking?.origin?.trim().slice(0, 255) || null,
       })
       .select('id')
       .single()

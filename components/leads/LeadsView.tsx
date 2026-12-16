@@ -1,8 +1,8 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Building2, Plus, Search, Users } from 'lucide-react'
+import { Building2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -12,7 +12,7 @@ import { LeadList } from './LeadList'
 import { LeadFilters } from './LeadFilters'
 import { LeadForm } from './LeadForm'
 import type { LeadFilters as LeadFilterValues, LeadPageResult, LeadRow } from '@/lib/actions/leads'
-import { createCompany, findDuplicateCompanies, updateCompany, type CompanyWithStats } from '@/lib/actions/companies'
+import { createCompany, deleteCompany, findDuplicateCompanies, updateCompany, type CompanyWithStats } from '@/lib/actions/companies'
 import { DuplicateWarningDialog, type DuplicateItem } from '@/components/ui/DuplicateWarningDialog'
 import type { Quota } from '@/lib/limits'
 import type { Company } from '@/types/supabase'
@@ -36,6 +36,8 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
   const [mode, setMode] = useState<ViewMode>(initialTab)
   const [formOpen, setFormOpen] = useState(false)
   const [companyFormOpen, setCompanyFormOpen] = useState(false)
+  const [editingCompany, setEditingCompany] = useState<CompanyWithStats | null>(null)
+  const [deletingCompany, setDeletingCompany] = useState<CompanyWithStats | null>(null)
   const [selectedLead, setSelectedLead] = useState<LeadRow | null>(null)
   const [startWithDelete, setStartWithDelete] = useState(false)
   const [companySearch, setCompanySearch] = useState(initialTab === 'companies' ? filters.search ?? '' : '')
@@ -91,7 +93,7 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">
             {mode === 'leads' ? 'Leads' : 'Empresas'}
           </h2>
           <p className="mt-0.5 text-sm text-slate">
@@ -109,7 +111,7 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
             className="flex rounded-xl p-1"
             role="tablist"
             aria-label="Ver leads ou empresas"
-            style={{ background: '#0a0b0b', border: '1px solid rgba(214,219,217,0.08)' }}
+            style={{ background: 'rgb(var(--pf-bg-soft))', border: '1px solid rgb(var(--pf-line)/0.08)' }}
           >
             <button
               type="button"
@@ -119,7 +121,7 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={mode === 'leads'
                 ? { background: '#0e5a3c', color: '#ffffff' }
-                : { color: '#8a928f' }}
+                : { color: 'rgb(var(--pf-slate))' }}
             >
               <Users className="h-3.5 w-3.5" />
               Leads
@@ -132,13 +134,13 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={mode === 'companies'
                 ? { background: '#0e5a3c', color: '#ffffff' }
-                : { color: '#8a928f' }}
+                : { color: 'rgb(var(--pf-slate))' }}
             >
               <Building2 className="h-3.5 w-3.5" />
               Empresas
             </button>
           </div>
-          <Button onClick={mode === 'leads' ? openCreate : () => setCompanyFormOpen(true)} className="shrink-0 gap-2">
+          <Button onClick={mode === 'leads' ? openCreate : () => { setEditingCompany(null); setCompanyFormOpen(true) }} className="shrink-0 gap-2">
             <Plus className="h-4 w-4" />
             {mode === 'leads' ? 'Novo lead' : 'Nova empresa'}
           </Button>
@@ -169,7 +171,7 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
         <>
           <div
             className="flex flex-wrap items-center gap-3 rounded-[18px] p-3"
-            style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}
+            style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}
           >
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
@@ -185,7 +187,9 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
           <CompanyList
             companies={filteredCompanies}
             searching={companySearch.trim() !== ''}
-            onCreate={() => setCompanyFormOpen(true)}
+            onCreate={() => { setEditingCompany(null); setCompanyFormOpen(true) }}
+            onEdit={(company) => { setEditingCompany(company); setCompanyFormOpen(true) }}
+            onDelete={setDeletingCompany}
           />
         </>
       )}
@@ -201,10 +205,16 @@ export function LeadsView({ result, companies, quota, isAdmin, owners, filters, 
       <CompanyForm
         open={companyFormOpen}
         onOpenChange={setCompanyFormOpen}
+        company={editingCompany}
         onUseExisting={(name) => {
           setMode('companies')
           setCompanySearch(name)
         }}
+      />
+      <DeleteCompanyDialog
+        company={deletingCompany}
+        isAdmin={isAdmin}
+        onClose={() => setDeletingCompany(null)}
       />
     </div>
   )
@@ -214,20 +224,24 @@ function CompanyList({
   companies,
   searching,
   onCreate,
+  onEdit,
+  onDelete,
 }: {
   companies: CompanyWithStats[]
   searching: boolean
   onCreate: () => void
+  onEdit: (company: CompanyWithStats) => void
+  onDelete: (company: CompanyWithStats) => void
 }) {
   if (companies.length === 0) {
     return (
       <div
         className="flex h-52 flex-col items-center justify-center gap-3 rounded-[20px] px-4 text-center"
-        style={{ background: '#0f1110', border: '1px dashed rgba(214,219,217,0.14)' }}
+        style={{ background: 'rgb(var(--pf-surface))', border: '1px dashed rgb(var(--pf-line)/0.14)' }}
       >
         <div
           className="flex h-12 w-12 items-center justify-center rounded-2xl"
-          style={{ background: 'rgba(214,219,217,0.06)' }}
+          style={{ background: 'rgb(var(--pf-line)/0.06)' }}
         >
           <Building2 className="h-5 w-5 text-slate" />
         </div>
@@ -252,25 +266,26 @@ function CompanyList({
   return (
     <div
       className="overflow-hidden rounded-[20px]"
-      style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}
+      style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] table-fixed">
           <thead>
-            <tr style={{ background: 'rgba(214,219,217,0.025)', borderBottom: '1px solid rgba(214,219,217,0.08)' }}>
-              <th className="w-[34%] py-2.5 pl-4 pr-3 text-left text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">Empresa</th>
+            <tr style={{ background: 'rgb(var(--pf-line)/0.025)', borderBottom: '1px solid rgb(var(--pf-line)/0.08)' }}>
+              <th className="w-[30%] py-2.5 pl-4 pr-3 text-left text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">Empresa</th>
               <th className="w-[20%] px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">Segmento</th>
               <th className="w-[10%] px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">Leads</th>
               <th className="w-[12%] px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">Negócios</th>
-              <th className="w-[24%] px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">Site</th>
+              <th className="w-[20%] px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">Site</th>
+              <th className="sticky right-0 w-[88px] bg-[rgb(var(--pf-surface))] px-3 py-2.5"><span className="sr-only">Ações</span></th>
             </tr>
           </thead>
           <tbody>
             {companies.map((company) => (
               <tr
                 key={company.id}
-                className="transition-colors duration-150 hover:bg-[rgba(76,195,151,0.03)] last:[&>td]:border-0"
-                style={{ borderBottom: '1px solid rgba(214,219,217,0.06)' }}
+                className="transition-colors duration-150 hover:bg-[rgb(var(--pf-brand-light)/0.03)] last:[&>td]:border-0"
+                style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.06)' }}
               >
                 <td className="py-3 pl-4 pr-3">
                   <p className="truncate text-sm font-medium text-geyser" title={company.name}>{company.name}</p>
@@ -280,6 +295,16 @@ function CompanyList({
                 <td className="px-3 py-3 text-right text-sm text-geyser">{company.leads_count}</td>
                 <td className="px-3 py-3 text-right text-sm text-geyser">{company.deals_count}</td>
                 <td className="truncate px-3 py-3 text-sm text-slate" title={company.website ?? undefined}>{company.website ?? '—'}</td>
+                <td className="sticky right-0 bg-[rgb(var(--pf-surface))] px-2 py-2">
+                  <div className="flex items-center justify-end gap-0.5">
+                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ${company.name}`} title="Editar" onClick={() => onEdit(company)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Excluir ${company.name}`} title="Excluir" onClick={() => onDelete(company)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -294,10 +319,12 @@ type CompanyDraft = { name: string; website: string; segment: string }
 function CompanyForm({
   open,
   onOpenChange,
+  company,
   onUseExisting,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  company: CompanyWithStats | null
   onUseExisting: (name: string) => void
 }) {
   const router = useRouter()
@@ -307,6 +334,16 @@ function CompanyForm({
   const [segment, setSegment] = useState('')
   const [duplicates, setDuplicates] = useState<Company[]>([])
   const [pendingData, setPendingData] = useState<CompanyDraft | null>(null)
+
+  const editing = company !== null
+
+  // Ao abrir, preenche com a empresa editada (ou limpa, em "Nova empresa").
+  useEffect(() => {
+    if (!open) return
+    setName(company?.name ?? '')
+    setWebsite(company?.website ?? '')
+    setSegment(company?.segment ?? '')
+  }, [open, company])
 
   function clear() {
     setName('')
@@ -323,6 +360,18 @@ function CompanyForm({
     if (result.error) { toast.error(result.error); return }
     toast.success('Empresa criada.')
     clear()
+    onOpenChange(false)
+    router.refresh()
+  }
+
+  async function doUpdate(target: CompanyWithStats, data: CompanyDraft) {
+    const result = await updateCompany(target.id, {
+      name: data.name,
+      website: data.website || null,
+      segment: data.segment || null,
+    })
+    if (result.error) { toast.error(result.error); return }
+    toast.success('Empresa atualizada.')
     onOpenChange(false)
     router.refresh()
   }
@@ -352,6 +401,11 @@ function CompanyForm({
       return
     }
 
+    if (company) {
+      startTransition(() => doUpdate(company, data))
+      return
+    }
+
     startTransition(async () => {
       const found = await findDuplicateCompanies(data.name)
       if (found.length > 0) {
@@ -370,7 +424,7 @@ function CompanyForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Nova empresa</DialogTitle>
+          <DialogTitle>{editing ? 'Editar empresa' : 'Nova empresa'}</DialogTitle>
         </DialogHeader>
         <form
           noValidate
@@ -391,7 +445,7 @@ function CompanyForm({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>Cancelar</Button>
-            <Button type="submit" disabled={isPending}>{isPending ? 'Salvando…' : 'Criar empresa'}</Button>
+            <Button type="submit" disabled={isPending}>{isPending ? 'Salvando…' : editing ? 'Salvar' : 'Criar empresa'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -423,5 +477,68 @@ function CompanyForm({
       }}
     />
     </>
+  )
+}
+
+function DeleteCompanyDialog({
+  company,
+  isAdmin,
+  onClose,
+}: {
+  company: CompanyWithStats | null
+  isAdmin: boolean
+  onClose: () => void
+}) {
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+  // Guarda o último nome para o texto não piscar enquanto o diálogo fecha.
+  const [shown, setShown] = useState<CompanyWithStats | null>(null)
+  useEffect(() => {
+    if (company) setShown(company)
+  }, [company])
+
+  const target = company ?? shown
+  const leadsCount = target?.leads_count ?? 0
+  const dealsCount = target?.deals_count ?? 0
+  const inUse = leadsCount > 0 || dealsCount > 0
+
+  function handleDelete() {
+    if (!company) return
+    startTransition(async () => {
+      const result = await deleteCompany(company.id)
+      if (result.error) { toast.error(result.error); return }
+      toast.success('Empresa excluída.')
+      onClose()
+      router.refresh()
+    })
+  }
+
+  return (
+    <Dialog open={company !== null} onOpenChange={(open) => { if (!open && !isPending) onClose() }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Excluir empresa</DialogTitle>
+        </DialogHeader>
+        <div className="py-2">
+          <p className="break-words text-sm text-muted-foreground">
+            Tem certeza que deseja excluir{' '}
+            <span className="font-medium text-foreground">{target?.name}</span>? Esta ação não pode ser desfeita.
+          </p>
+          {inUse && (
+            <p className="mt-2 break-words text-sm text-muted-foreground">
+              {isAdmin
+                ? `Esta empresa está ligada a ${leadsCount} ${leadsCount === 1 ? 'lead' : 'leads'} e ${dealsCount} ${dealsCount === 1 ? 'negócio' : 'negócios'}. Eles não são apagados, mas ficam sem empresa vinculada.`
+                : 'Esta empresa está em uso por leads ou negócios. Só um administrador pode excluí-la.'}
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>Cancelar</Button>
+          <Button variant="destructive" onClick={handleDelete} disabled={isPending}>
+            {isPending ? 'Excluindo…' : 'Excluir'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

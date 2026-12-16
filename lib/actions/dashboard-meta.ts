@@ -39,7 +39,14 @@ export interface MetaAdsDashboard {
   status: 'connected' | 'error' | null
   lastError: string | null
   lastSyncAt: string | null
+  /** Moeda das contas de anúncios (investimento, CPC, custo por lead). */
   currency: string
+  /** Moeda do CRM (faturamento dos negócios). */
+  crmCurrency: string
+  /** 'mixed': contas em moedas diferentes; 'different': conta em moeda diferente do CRM. ROAS e custos do CRM ficam vazios. */
+  currencyNote: 'mixed' | 'different' | null
+  /** Membro vê só os próprios negócios: ROAS e custo por venda (que usam o investimento da conta inteira) ficam vazios. */
+  ownDealsOnly: boolean
   range: { fromKey: string; toKey: string }
   previousRange: { fromKey: string; toKey: string }
   summary: MetaSummary
@@ -71,14 +78,18 @@ type DealRow = { id: string; utm_campaign: string | null; status: string; value:
 export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAdsDashboard | { state: 'not_connected' }> {
   const guard = await requireMember()
   if (!guard.ok) throw new Error(guard.error)
-  const { supabase, workspaceId } = guard.ctx
+  const { supabase, workspaceId, isAdmin } = guard.ctx
   const db = createMetaServiceClient()
+  const fail = () => {
+    throw new Error('Não foi possível carregar os números do Meta Ads. Tente de novo.')
+  }
 
-  const { data: conn } = await db
+  const { data: conn, error: connError } = await db
     .from('meta_ads_connections')
     .select('status, last_error, last_sync_at')
     .eq('workspace_id', workspaceId)
     .maybeSingle()
+  if (connError) fail()
   if (!conn) return { state: 'not_connected' }
 
   const locale = await getWorkspaceLocaleById(workspaceId)
@@ -88,7 +99,7 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
   const prevFrom = addDays(prevTo, -(length - 1))
   const prevRange = toDayRange({ fromKey: prevFrom, toKey: prevTo }, locale.timezone)
 
-  const [{ data: accounts }, insightsRes, { data: campaignMeta }] = await Promise.all([
+  const [{ data: accounts, error: accountsError }, insightsRes, { data: campaignRows, error: campaignsError }] = await Promise.all([
     db.from('meta_ads_accounts').select('account_id, currency').eq('workspace_id', workspaceId).eq('selected', true),
     fetchAllRows<MetaInsightDailyRow>((from, to) =>
       db
@@ -101,11 +112,24 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
         .order('campaign_id')
         .range(from, to),
     ),
-    db.from('meta_ads_campaigns').select('campaign_id, name, objective, effective_status').eq('workspace_id', workspaceId),
+    db.from('meta_ads_campaigns').select('account_id, campaign_id, name, objective, effective_status').eq('workspace_id', workspaceId),
   ])
+  // Erro de leitura não pode virar "zero" no painel.
+  if (accountsError || insightsRes.error || campaignsError) fail()
   const selected = new Set((accounts ?? []).map((a) => a.account_id))
   const rows = insightsRes.data.filter((r) => selected.has(r.account_id))
-  const currency = accounts?.[0]?.currency ?? locale.currency ?? 'BRL'
+  // Só campanhas das contas escolhidas recebem vendas do CRM.
+  const campaignMeta = (campaignRows ?? []).filter((c) => selected.has(c.account_id))
+
+  // Moeda: investimento em moedas diferentes não se soma, e ROAS só faz sentido
+  // com investimento e faturamento na mesma moeda.
+  const crmCurrency = locale.currency ?? 'BRL'
+  const adCurrencies = Array.from(new Set((accounts ?? []).map((a) => a.currency).filter((c): c is string => Boolean(c))))
+  const currency = adCurrencies[0] ?? crmCurrency
+  const currencyNote: MetaAdsDashboard['currencyNote'] =
+    adCurrencies.length > 1 ? 'mixed' : adCurrencies.length === 1 && adCurrencies[0] !== crmCurrency ? 'different' : null
+  const ratiosOk = isAdmin && currencyNote === null
+  const crmRatio = (a: number, b: number) => (ratiosOk ? ratio(a, b) : null)
 
   const toNumbers = (r: MetaInsightDailyRow) => ({
     spend: Number(r.spend),
@@ -162,6 +186,7 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
     if (query.pipelineId) q = q.eq('pipeline_id', query.pipelineId)
     return q.order('created_at').order('id').range(from, to)
   })
+  if (dealsRes.error) fail()
   const crmBy = new Map<string, { deals: number; won: number; revenue: number }>()
   const unmatched = new Map<string, number>()
   const inRange = (v: string | null) => !!v && v >= range.gte && v < range.lt
@@ -201,8 +226,8 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
       crmDeals: crm.deals,
       crmWon: crm.won,
       crmRevenue: Math.round(crm.revenue * 100) / 100,
-      roas: ratio(crm.revenue, s.spend),
-      costPerSale: ratio(s.spend, crm.won),
+      roas: crmRatio(crm.revenue, s.spend),
+      costPerSale: crmRatio(s.spend, crm.won),
     }
   }).sort((a, b) => b.spend - a.spend || b.crmRevenue - a.crmRevenue)
 
@@ -210,9 +235,9 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
   const crm = {
     ...crmTotals,
     revenue: Math.round(crmTotals.revenue * 100) / 100,
-    roas: ratio(crmTotals.revenue, summary.spend),
-    costPerDeal: ratio(summary.spend, crmTotals.deals),
-    costPerSale: ratio(summary.spend, crmTotals.won),
+    roas: crmRatio(crmTotals.revenue, summary.spend),
+    costPerDeal: crmRatio(summary.spend, crmTotals.deals),
+    costPerSale: crmRatio(summary.spend, crmTotals.won),
   }
 
   // Comparação do faturamento do CRM com o período anterior.
@@ -228,6 +253,7 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
     if (query.pipelineId) q = q.eq('pipeline_id', query.pipelineId)
     return q.order('closed_at').range(from, to)
   })
+  if (prevDeals.error) fail()
   const prevRevenue = prevDeals.data.filter((d) => campaignKeyForUtm(d.utm_campaign, known)).reduce((s, d) => s + Number(d.value ?? 0), 0)
 
   return {
@@ -236,6 +262,9 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
     lastError: conn.last_error,
     lastSyncAt: conn.last_sync_at,
     currency,
+    crmCurrency,
+    currencyNote,
+    ownDealsOnly: !isAdmin,
     range: { fromKey: range.fromKey, toKey: range.toKey },
     previousRange: { fromKey: prevFrom, toKey: prevTo },
     summary,
@@ -249,7 +278,7 @@ export async function getMetaAdsDashboard(query: OverviewQuery): Promise<MetaAds
       cpc: deltaPercent(summary.cpc, previous.cpc),
       conversations: deltaPercent(summary.conversations, previous.conversations),
       crmRevenue: deltaPercent(crm.revenue, prevRevenue),
-      roas: deltaPercent(crm.roas, ratio(prevRevenue, previous.spend)),
+      roas: crm.roas === null ? null : deltaPercent(crm.roas, ratio(prevRevenue, previous.spend)),
     },
     crm,
     daily,

@@ -23,12 +23,12 @@ export function AttendanceDashboard({ data }: AttendanceDashboardProps) {
 
   return (
     <div className="space-y-6">
-      <div role="note" className="rounded-xl border border-[rgba(214,219,217,0.10)] bg-[#0f1110] px-4 py-3 text-sm text-slate">
+      <div role="note" className="rounded-xl border border-[rgb(var(--pf-line)/0.10)] bg-[rgb(var(--pf-surface))] px-4 py-3 text-sm text-slate">
         Os tempos usam horário corrido, sem descontar horário comercial. O número grande é a mediana (o valor do meio, que não
         se distorce com um caso muito demorado); a média aparece embaixo. Dias e horas seguem o fuso do workspace ({data.timezone}).
       </div>
       {data.truncated && (
-        <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-sm text-amber-200">
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <p>Há mensagens demais neste período para somar de uma vez. Os números podem estar incompletos: escolha um período menor.</p>
         </div>
@@ -95,7 +95,7 @@ export function AttendanceDashboard({ data }: AttendanceDashboardProps) {
           aside={
             waiting.total > 0 ? (
               <div className="shrink-0 text-right">
-                <p className="text-[22px] font-bold leading-6 tracking-[-0.03em] text-amber-200">{fmt.number(waiting.total)}</p>
+                <p className="text-[22px] font-bold leading-6 tracking-[-0.03em] text-amber-700 dark:text-amber-200">{fmt.number(waiting.total)}</p>
                 <p className="text-[11px] text-slate">Mais antiga: {formatDuration(waiting.longestSeconds)}</p>
               </div>
             ) : undefined
@@ -109,13 +109,13 @@ export function AttendanceDashboard({ data }: AttendanceDashboardProps) {
                 <li key={item.conversationId} style={index > 0 ? { borderTop: PANEL_DIVIDER } : undefined}>
                   <Link
                     href={item.leadId ? `/inbox?leadId=${item.leadId}` : '/inbox'}
-                    className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[rgba(214,219,217,0.04)] focus-visible:bg-[rgba(214,219,217,0.04)] focus-visible:outline-none"
+                    className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[rgb(var(--pf-line)/0.04)] focus-visible:bg-[rgb(var(--pf-line)/0.04)] focus-visible:outline-none"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[13.5px] font-semibold text-[#f4f6f5]">{item.contactName}</span>
+                      <span className="block truncate text-[13.5px] font-semibold text-[rgb(var(--pf-heading))]">{item.contactName}</span>
                       <span className="block text-xs text-slate">{item.providerLabel}</span>
                     </span>
-                    <span className="shrink-0 text-[13px] font-semibold tabular-nums text-amber-200">{formatDuration(item.waitingSeconds)}</span>
+                    <span className="shrink-0 text-[13px] font-semibold tabular-nums text-amber-700 dark:text-amber-200">{formatDuration(item.waitingSeconds)}</span>
                   </Link>
                 </li>
               ))}
@@ -150,7 +150,7 @@ export function AttendanceDashboard({ data }: AttendanceDashboardProps) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[13px]">
               <thead>
-                <tr className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate" style={{ background: 'rgba(214,219,217,0.02)', borderBottom: '1px solid rgba(214,219,217,0.06)' }}>
+                <tr className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate" style={{ background: 'rgb(var(--pf-line)/0.02)', borderBottom: '1px solid rgb(var(--pf-line)/0.06)' }}>
                   <th className="px-5 py-2.5 font-semibold">Atendente</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Conversas</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Mensagens enviadas</th>
@@ -158,14 +158,14 @@ export function AttendanceDashboard({ data }: AttendanceDashboardProps) {
                   <th className="px-5 py-2.5 text-right font-semibold">Sem resposta</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(214,219,217,0.06)]">
+              <tbody className="divide-y divide-[rgb(var(--pf-line)/0.06)]">
                 {metrics.byAgent.map((row) => (
                   <tr key={row.userId ?? 'sem-atendente'}>
-                    <td className="max-w-[220px] truncate px-5 py-3 font-semibold text-[#f4f6f5]">{nameOf(row.userId)}</td>
+                    <td className="max-w-[220px] truncate px-5 py-3 font-semibold text-[rgb(var(--pf-heading))]">{nameOf(row.userId)}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-geyser">{fmt.number(row.conversations)}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-geyser">{fmt.number(row.sent)}</td>
                     <td className="px-3 py-3 text-right font-semibold tabular-nums text-brand-light">{formatDuration(row.firstResponseMedianSeconds)}</td>
-                    <td className={`px-5 py-3 text-right tabular-nums ${row.unanswered > 0 ? 'font-semibold text-amber-200' : 'text-geyser'}`}>{fmt.number(row.unanswered)}</td>
+                    <td className={`px-5 py-3 text-right tabular-nums ${row.unanswered > 0 ? 'font-semibold text-amber-700 dark:text-amber-200' : 'text-geyser'}`}>{fmt.number(row.unanswered)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -185,7 +185,7 @@ function ProviderVolume({ rows }: { rows: AttendanceDashboardData['metrics']['by
       {rows.map((row) => (
         <li key={row.provider}>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[13px] font-semibold text-[#f4f6f5]">{row.label}</span>
+            <span className="text-[13px] font-semibold text-[rgb(var(--pf-heading))]">{row.label}</span>
             <span className="text-xs tabular-nums text-slate">{fmt.number(row.conversations)} {row.conversations === 1 ? 'conversa nova' : 'conversas novas'}</span>
           </div>
           <div className="mt-2">
@@ -231,7 +231,7 @@ function HeatRow({ label, counts, max, format }: { label: string; counts: number
           key={hour}
           title={`${label}, ${hour}h: ${format(count)} ${count === 1 ? 'mensagem' : 'mensagens'}`}
           className="aspect-square rounded-[3px]"
-          style={{ background: count === 0 ? 'rgba(214,219,217,0.05)' : `rgba(76,195,151,${(0.18 + 0.82 * (count / max)).toFixed(2)})` }}
+          style={{ background: count === 0 ? 'rgb(var(--pf-line)/0.05)' : `rgba(76,195,151,${(0.18 + 0.82 * (count / max)).toFixed(2)})` }}
         />
       ))}
     </>

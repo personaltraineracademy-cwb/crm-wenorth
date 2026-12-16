@@ -25,7 +25,7 @@ interface LegalPageProps {
 export function LegalPage({ title, updatedAt, children }: LegalPageProps) {
   return (
     <div className="min-h-screen bg-bunker">
-      <header className="border-b border-white/[0.06]">
+      <header className="border-b border-ink/[0.06]">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             href="/"
@@ -43,7 +43,7 @@ export function LegalPage({ title, updatedAt, children }: LegalPageProps) {
           </Link>
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-white/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-ink/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Voltar ao início
@@ -59,8 +59,8 @@ export function LegalPage({ title, updatedAt, children }: LegalPageProps) {
         </div>
       </main>
 
-      <footer className="border-t border-white/[0.06] py-8">
-        <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 px-4 text-xs text-white/60 sm:flex-row sm:px-6">
+      <footer className="border-t border-ink/[0.06] py-8">
+        <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 px-4 text-xs text-ink/60 sm:flex-row sm:px-6">
           <p>© {new Date().getFullYear()} WeNorth CRM. Todos os direitos reservados.</p>
           <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             <Link href="/privacy" className="hover:text-white">Política de Privacidade</Link>

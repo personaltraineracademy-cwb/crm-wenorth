@@ -2,13 +2,14 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireMember } from '@/lib/auth/guards'
+import { createServiceClient } from '@/lib/supabase/service'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { NOT_FOUND_ERROR, toUserMessage } from '@/lib/utils/errors'
 import type { Company, UpdateCompany } from '@/types/supabase'
 import { dispatchEvent } from '@/lib/webhooks/dispatcher'
 import { WEBHOOK_EVENTS } from '@/lib/webhooks/events'
 import { isUuid, normalizeSearchTerm } from '@/components/leads/lead-rules'
-import { SEARCH_COLUMN, searchPattern } from '@/lib/utils/search'
+import { SEARCH_COLUMN, literalSearchPattern } from '@/lib/utils/search'
 
 export async function getCompany(id: string): Promise<Company | null> {
   if (!isUuid(id)) return null
@@ -185,7 +186,7 @@ export async function findDuplicateCompanies(name: string): Promise<Company[]> {
     .from('companies')
     .select('*')
     .eq('workspace_id', workspaceId)
-    .ilike(SEARCH_COLUMN, searchPattern(term))
+    .ilike(SEARCH_COLUMN, literalSearchPattern(term))
     .order('name')
     .limit(5)
   return data ?? []
@@ -211,4 +212,49 @@ export async function createCompany(input: Partial<Company> & { name: string }):
   // O pipeline busca empresas no cliente; só a listagem de /leads vem do servidor.
   revalidatePath('/leads')
   return { data }
+}
+
+/**
+ * Exclui uma empresa. Regra do banco: admin apaga qualquer uma; membro só apaga
+ * empresa sem lead nem negócio. Leads e negócios ligados ficam sem empresa
+ * (`on delete set null`), nada deles é apagado.
+ */
+export async function deleteCompany(id: string): Promise<{ error?: string }> {
+  if (!isUuid(id)) return { error: NOT_FOUND_ERROR }
+  const guard = await requireMember()
+  if (!guard.ok) return { error: guard.error }
+  const { supabase, workspaceId } = guard.ctx
+
+  const { data: deleted, error } = await supabase
+    .from('companies')
+    .delete()
+    .eq('id', id)
+    .eq('workspace_id', workspaceId)
+    .select('id')
+
+  if (error) return { error: toUserMessage(error, 'Não foi possível excluir a empresa.') }
+
+  if (!deleted || deleted.length === 0) {
+    // O banco não apagou nada: descobre se é porque a empresa está em uso.
+    // A contagem usa o cliente de serviço porque o membro não enxerga os itens dos outros.
+    const service = createServiceClient()
+    const [leads, deals] = await Promise.all([
+      service.from('leads').select('id', { count: 'exact', head: true }).eq('company_id', id).eq('workspace_id', workspaceId),
+      service.from('deals').select('id', { count: 'exact', head: true }).eq('company_id', id).eq('workspace_id', workspaceId),
+    ])
+    const leadsCount = leads.count ?? 0
+    const dealsCount = deals.count ?? 0
+    if (leadsCount > 0 || dealsCount > 0) {
+      const parts = [
+        leadsCount > 0 ? `${leadsCount} ${leadsCount === 1 ? 'lead' : 'leads'}` : null,
+        dealsCount > 0 ? `${dealsCount} ${dealsCount === 1 ? 'negócio' : 'negócios'}` : null,
+      ].filter(Boolean)
+      return { error: `Empresa em uso (${parts.join(' e ')}). Só um administrador pode excluí-la.` }
+    }
+    return { error: 'Você não tem permissão para excluir esta empresa, ou ela já foi excluída.' }
+  }
+
+  revalidatePath('/leads')
+  revalidatePath('/pipeline')
+  return {}
 }

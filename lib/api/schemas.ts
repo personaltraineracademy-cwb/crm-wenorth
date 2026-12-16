@@ -9,7 +9,8 @@ import { z } from 'zod'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export const MAX_MONEY = 999_999_999_999.99
+// Mesmo teto do banco: numeric(12,2).
+export const MAX_MONEY = 9_999_999_999.99
 
 export const uuid = z.string().regex(UUID_RE, 'Precisa ser um id (UUID) válido.')
 

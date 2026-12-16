@@ -532,7 +532,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                   type="button"
                   onClick={() => { setOpenDropdown(null); if (p.id !== activePipelineId) router.push(`/pipeline?id=${p.id}`) }}
                   className={cn(
-                    'flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/5',
+                    'flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-ink/5',
                     p.id === activePipelineId ? 'font-semibold text-brand-light' : 'text-foreground'
                   )}
                 >
@@ -561,7 +561,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                   aria-label="Pesquisar responsável"
                   value={ownerSearch}
                   onChange={(e) => setOwnerSearch(e.target.value)}
-                  className="h-8 w-full rounded-lg border border-border/40 bg-[#050606] px-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-light/40"
+                  className="h-8 w-full rounded-lg border border-border/40 bg-[rgb(var(--pf-bunker))] px-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-light/40"
                 />
               </div>
               {!ownerSearch && (
@@ -569,7 +569,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                   <button
                     type="button"
                     onClick={() => { setSelectedOwners([]); setOpenDropdown(null) }}
-                    className={cn('flex w-full items-center gap-2 px-3 py-2 text-[13px] transition-colors hover:bg-white/5', selectedOwners.length === 0 && 'font-semibold text-brand-light')}
+                    className={cn('flex w-full items-center gap-2 px-3 py-2 text-[13px] transition-colors hover:bg-ink/5', selectedOwners.length === 0 && 'font-semibold text-brand-light')}
                   >
                     {selectedOwners.length === 0 && <Check className="h-3.5 w-3.5" />}
                     {selectedOwners.length !== 0 && <span className="w-3.5" />}
@@ -579,7 +579,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                     <button
                       type="button"
                       onClick={selectMyDeals}
-                      className={cn('flex w-full items-center gap-2 px-3 py-2 text-[13px] transition-colors hover:bg-white/5', selectedOwners.length === 1 && selectedOwners[0] === currentUserId && 'font-semibold text-brand-light')}
+                      className={cn('flex w-full items-center gap-2 px-3 py-2 text-[13px] transition-colors hover:bg-ink/5', selectedOwners.length === 1 && selectedOwners[0] === currentUserId && 'font-semibold text-brand-light')}
                     >
                       {selectedOwners.length === 1 && selectedOwners[0] === currentUserId
                         ? <Check className="h-3.5 w-3.5" />
@@ -599,7 +599,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                     key={m.id}
                     type="button"
                     onClick={() => toggleOwner(m.id)}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-white/5"
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-ink/5"
                   >
                     <span
                       className={cn(
@@ -654,7 +654,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                   type="button"
                   onClick={() => { setStatusFilter(opt.value); setOpenDropdown(null) }}
                   className={cn(
-                    'flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/5',
+                    'flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-ink/5',
                     statusFilter === opt.value ? 'font-semibold text-brand-light' : 'text-foreground'
                   )}
                 >
@@ -683,7 +683,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                   type="button"
                   onClick={() => { setSortBy(opt.value); setOpenDropdown(null) }}
                   className={cn(
-                    'flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/5',
+                    'flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-ink/5',
                     sortBy === opt.value ? 'font-semibold text-brand-light' : 'text-foreground'
                   )}
                 >
@@ -908,6 +908,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
           allDeals={pipelineDeals}
           members={initialMembers}
           isAdmin={isAdmin}
+          currentUserId={currentUserId ?? null}
           currentUserName={currentUserName}
           startWithNewActivity={detailStartsWithNewActivity}
           onClose={() => { setDetailDeal(null); setDetailStartsWithNewActivity(false) }}
@@ -963,7 +964,7 @@ function PillDropdown({
 
       {open && (
         <div
-          className="absolute left-0 top-[calc(100%+6px)] z-50 max-w-[calc(100vw-2rem)] rounded-xl border border-border/40 bg-[#080909] shadow-xl shadow-black/40"
+          className="absolute left-0 top-[calc(100%+6px)] z-50 max-w-[calc(100vw-2rem)] rounded-xl border border-border/40 bg-[rgb(var(--pf-bg-soft))] shadow-xl shadow-black/40"
           style={{ backdropFilter: 'blur(12px)' }}
         >
           {children}
@@ -982,7 +983,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         type="button"
         onClick={onRemove}
         aria-label={`Remover filtro ${label}`}
-        className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors"
+        className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-ink/10 text-muted-foreground hover:text-foreground transition-colors"
       >
         <X className="h-2.5 w-2.5" />
       </button>
@@ -1010,6 +1011,8 @@ function TerminalStagePill({
   const isWon = kind === 'won'
   const Icon = isWon ? Trophy : XCircle
   const accent = isWon ? '34,197,94' : '244,63,94'
+  // Texto com cor que muda com o tema (legível no claro e no escuro).
+  const accentText = isWon ? 'text-green-400' : 'text-rose-400'
 
   return (
     <button
@@ -1024,16 +1027,16 @@ function TerminalStagePill({
         boxShadow: isOver ? `inset 0 0 0 2px rgba(${accent},0.45)` : `inset 0 0 0 1px rgba(${accent},0.18)`,
       }}
     >
-      <Icon className="h-4 w-4" style={{ color: `rgba(${accent},0.85)` }} />
+      <Icon className={`h-4 w-4 ${accentText}`} />
       <span className="text-[12px] font-bold text-foreground">{isWon ? 'Ganho' : 'Perdido'}</span>
       <span
-        className="rounded-full px-2 py-0.5 text-[11px] font-bold"
-        style={{ background: `rgba(${accent},0.15)`, color: `rgba(${accent},0.9)` }}
+        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${accentText}`}
+        style={{ background: `rgba(${accent},0.15)` }}
       >
         {count}
       </span>
       {count > 0 && (
-        <span className="text-[10.5px] font-semibold" style={{ color: `rgba(${accent},0.75)` }}>
+        <span className={`text-[10.5px] font-semibold ${accentText}`}>
           {formatValue(value)}
         </span>
       )}

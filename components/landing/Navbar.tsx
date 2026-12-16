@@ -14,7 +14,7 @@ const NAV_LINKS = [
 ] as const
 
 const linkClass =
-  'rounded-md text-sm text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light'
+  'rounded-md text-sm text-ink/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light'
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
@@ -44,7 +44,7 @@ export function Navbar() {
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-300',
         scrolled || mobileOpen
-          ? 'border-b border-white/[0.06] bg-bunker/90 backdrop-blur-xl'
+          ? 'border-b border-ink/[0.06] bg-bunker/90 backdrop-blur-xl'
           : 'bg-transparent'
       )}
     >
@@ -63,11 +63,11 @@ export function Navbar() {
             alt=""
             width={32}
             height={32}
-            className="h-8 w-8 flex-shrink-0 rounded-lg shadow-[0_0_16px_rgba(76,195,151,0.4)]"
+            className="h-8 w-8 flex-shrink-0 rounded-lg shadow-[0_0_16px_rgb(var(--pf-brand-light)/0.4)]"
           />
           <div className="flex items-baseline gap-1">
             <span className="text-sm font-bold tracking-tight text-white">WeNorth</span>
-            <span className="text-[10px] font-medium uppercase tracking-widest text-white/60">crm</span>
+            <span className="text-[10px] font-medium uppercase tracking-widest text-ink/60">crm</span>
           </div>
         </Link>
 
@@ -92,7 +92,7 @@ export function Navbar() {
             href="/login"
             className={cn(
               buttonVariants({ variant: 'ghost', size: 'sm' }),
-              'text-white/70 hover:bg-white/[0.07] hover:text-white'
+              'text-ink/70 hover:bg-ink/[0.07] hover:text-white'
             )}
           >
             Entrar
@@ -101,7 +101,7 @@ export function Navbar() {
             href="/register"
             className={cn(
               buttonVariants({ size: 'sm' }),
-              'px-5 font-semibold shadow-[0_0_20px_rgba(76,195,151,0.3)] transition-all hover:shadow-[0_0_28px_rgba(76,195,151,0.45)]'
+              'px-5 font-semibold shadow-[0_0_20px_rgb(var(--pf-brand-light)/0.3)] transition-all hover:shadow-[0_0_28px_rgb(var(--pf-brand-light)/0.45)]'
             )}
           >
             Começar grátis
@@ -111,7 +111,7 @@ export function Navbar() {
         {/* Botão do menu (celular) */}
         <button
           type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-md text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light md:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-md text-ink/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light md:hidden"
           onClick={() => setMobileOpen((v) => !v)}
           aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
           aria-expanded={mobileOpen}
@@ -125,7 +125,7 @@ export function Navbar() {
       {mobileOpen && (
         <div
           id="landing-mobile-menu"
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/[0.06] bg-bunker/95 px-4 py-4 backdrop-blur-xl md:hidden"
+          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-ink/[0.06] bg-bunker/95 px-4 py-4 backdrop-blur-xl md:hidden"
         >
           <div className="flex flex-col gap-1">
             {NAV_LINKS.map((l) =>
@@ -133,7 +133,7 @@ export function Navbar() {
                 <a
                   key={l.href}
                   href={l.href}
-                  className="flex min-h-11 items-center rounded-md px-2 text-base text-white/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                  className="flex min-h-11 items-center rounded-md px-2 text-base text-ink/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                   onClick={closeMenu}
                 >
                   {l.label}
@@ -142,7 +142,7 @@ export function Navbar() {
                 <Link
                   key={l.href}
                   href={l.href}
-                  className="flex min-h-11 items-center rounded-md px-2 text-base text-white/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                  className="flex min-h-11 items-center rounded-md px-2 text-base text-ink/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                   onClick={closeMenu}
                 >
                   {l.label}

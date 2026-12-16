@@ -96,6 +96,17 @@ async function applySubscription(subscriptionId: string, hintWorkspaceId: string
 
   let update: Partial<Pick<WorkspaceBilling, 'plan' | 'stripe_customer_id' | 'stripe_subscription_id'>> | null = null
 
+  if (isPro && ws.stripe_subscription_id && !isCurrent) {
+    // Já existe outra assinatura registrada. Se ela ainda vale, esta é uma
+    // duplicata (dois checkouts pagos): não troca a do workspace e avisa no log
+    // para o suporte cancelar e estornar a sobra no painel do Stripe.
+    const current = await stripe.subscriptions.retrieve(ws.stripe_subscription_id).catch(() => null)
+    if (current && PRO_STATUSES.has(current.status)) {
+      console.error('[stripe] assinatura duplicada para o workspace; cancelar e estornar no painel', { workspace: ws.id, duplicada: sub.id, atual: current.id })
+      return
+    }
+  }
+
   if (isPro) {
     // Assinatura válida: ela passa a ser a do workspace.
     update = { plan: 'pro', stripe_customer_id: customerId, stripe_subscription_id: sub.id }

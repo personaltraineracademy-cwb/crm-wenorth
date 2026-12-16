@@ -93,8 +93,8 @@ export function LeadFilters({ owners = [] }: LeadFiltersProps) {
     <div
       className="flex flex-wrap items-end gap-3 rounded-[18px] p-3"
       style={{
-        background: '#0f1110',
-        border: '1px solid rgba(214,219,217,0.09)',
+        background: 'rgb(var(--pf-surface))',
+        border: '1px solid rgb(var(--pf-line)/0.09)',
       }}
     >
       {/* Busca */}

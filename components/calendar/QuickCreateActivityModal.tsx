@@ -186,7 +186,7 @@ export function QuickCreateActivityModal({
             onClick={onClose}
             disabled={isPending}
             aria-label="Fechar"
-            className="rounded-lg p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+            className="rounded-lg p-1 text-muted-foreground hover:bg-ink/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -374,7 +374,7 @@ export function QuickCreateActivityModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-lg border border-border/40 px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground disabled:opacity-50"
+            className="rounded-lg border border-border/40 px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-ink/5 hover:text-foreground disabled:opacity-50"
           >
             Cancelar
           </button>

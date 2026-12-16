@@ -57,7 +57,7 @@ function DialogContent({
           // Só opacidade na entrada/saída: o animate-in do Tailwind 3 trocaria o transform que centraliza o diálogo.
           // Cabe em 375 px: padding menor no celular e rolagem interna quando o conteúdo passa da altura da tela.
           "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto overscroll-contain rounded-[24px] p-5 text-sm text-geyser duration-150 outline-none sm:max-w-sm sm:p-8 transition-opacity data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
-          "[background:#0f1110] [border:1px_solid_rgba(214,219,217,0.12)] [box-shadow:0_24px_64px_rgba(0,0,0,0.42)]",
+          "[background:rgb(var(--pf-surface))] [border:1px_solid_rgb(var(--pf-line)/0.12)] [box-shadow:0_24px_64px_rgba(0,0,0,0.42)]",
           className
         )}
         {...props}
@@ -108,7 +108,7 @@ function DialogFooter({
       data-slot="dialog-footer"
       className={cn(
         "-mx-5 -mb-5 flex flex-col-reverse gap-2 rounded-b-[24px] p-5 sm:-mx-8 sm:-mb-8 sm:flex-row sm:justify-end sm:p-6",
-        "[border-top:1px_solid_rgba(214,219,217,0.08)] [background:rgba(5,6,6,0.30)]",
+        "[border-top:1px_solid_rgb(var(--pf-line)/0.08)] [background:rgb(var(--pf-bunker)/0.30)]",
         className
       )}
       {...props}
@@ -128,7 +128,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "text-[20px] leading-[28px] font-bold tracking-[-0.02em] text-[#f4f6f5]",
+        "text-[20px] leading-[28px] font-bold tracking-[-0.02em] text-[rgb(var(--pf-heading))]",
         className
       )}
       {...props}

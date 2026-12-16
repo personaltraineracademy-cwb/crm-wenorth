@@ -10,7 +10,7 @@ const buttonVariants = cva(
     "group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap",
     "border border-transparent bg-clip-padding text-sm font-semibold",
     "transition-all duration-200 ease-out outline-none select-none",
-    // Foco visível pelo teclado: borda e anel no verde claro da marca (9,2:1 sobre #050606).
+    // Foco visível pelo teclado: borda e anel no verde claro da marca (9,2:1 sobre rgb(var(--pf-bunker))).
     "focus-visible:ring-4 focus-visible:ring-brand-light/[0.25] focus-visible:border-brand-light",
     "active:translate-y-px",
     // Desabilitado: 60 % mantém o texto acima de 4,5:1 (50 % ficava em ~3:1).
@@ -30,7 +30,7 @@ const buttonVariants = cva(
           "border-geyser/20 bg-transparent text-geyser hover:bg-surface hover:border-geyser/30 aria-expanded:bg-surface",
         /* Secondary / surface */
         secondary:
-          "bg-surface text-geyser border-[rgba(214,219,217,0.10)] hover:bg-surface-elevated hover:border-[rgba(214,219,217,0.18)] aria-expanded:bg-surface-elevated",
+          "bg-surface text-geyser border-[rgb(var(--pf-line)/0.10)] hover:bg-surface-elevated hover:border-[rgb(var(--pf-line)/0.18)] aria-expanded:bg-surface-elevated",
         /* Ghost */
         ghost:
           "text-slate hover:bg-surface hover:text-geyser aria-expanded:bg-surface aria-expanded:text-geyser",

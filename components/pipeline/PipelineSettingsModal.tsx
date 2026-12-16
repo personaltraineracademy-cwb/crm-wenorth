@@ -324,7 +324,7 @@ export function PipelineSettingsModal({ open, onOpenChange, pipeline, dealCounts
           maxWidth: 'none',
         }}
       >
-        <DialogHeader className="border-b border-white/8 px-5 pb-4 pr-12 pt-6 sm:px-7 sm:pr-14">
+        <DialogHeader className="border-b border-ink/8 px-5 pb-4 pr-12 pt-6 sm:px-7 sm:pr-14">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
               <DialogTitle>{formData.id ? 'Editar Funil' : 'Novo Funil'}</DialogTitle>
@@ -333,9 +333,9 @@ export function PipelineSettingsModal({ open, onOpenChange, pipeline, dealCounts
               </DialogDescription>
             </div>
 
-            {validationMessage ? (
+            {validationMessage || !formData.name.trim() ? (
               <span className="inline-flex w-fit rounded-full border border-warning/20 bg-warning/10 px-3 py-1 text-xs font-semibold text-warning">
-                Ajuste necessário
+                {validationMessage ? 'Ajuste necessário' : 'Dê um nome ao funil'}
               </span>
             ) : (
               <span className="inline-flex w-fit rounded-full border border-success/20 bg-success/10 px-3 py-1 text-xs font-semibold text-success">
@@ -396,11 +396,11 @@ export function PipelineSettingsModal({ open, onOpenChange, pipeline, dealCounts
             {formData.stages.map((stage, index) => (
               <div
                 key={stage.id ?? `new-${index}`}
-                className="rounded-2xl border border-white/10 bg-[rgba(255,255,255,0.025)] p-3 sm:p-4"
+                className="rounded-2xl border border-ink/10 bg-[rgb(var(--pf-ink)/0.025)] p-3 sm:p-4"
               >
                 <div className="grid gap-3 lg:grid-cols-[44px_minmax(180px,1fr)_minmax(330px,420px)_108px] lg:items-end">
                   <div className="flex items-center justify-between lg:block">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-geyser">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink/10 bg-ink/5 text-xs font-bold text-geyser">
                       {index + 1}
                     </span>
                     <div className="flex gap-1 lg:hidden">
@@ -433,7 +433,7 @@ export function PipelineSettingsModal({ open, onOpenChange, pipeline, dealCounts
 
                   <div className="space-y-1.5">
                     <Label className="text-xs text-slate">Tipo da etapa</Label>
-                    <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/8 bg-bunker/70 p-1">
+                    <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-ink/8 bg-bunker/70 p-1">
                       {STATUS_OPTIONS.map((option) => {
                         const Icon = option.icon
                         const active = stage.status_kind === option.value
@@ -474,7 +474,7 @@ export function PipelineSettingsModal({ open, onOpenChange, pipeline, dealCounts
           </div>
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-white/8 bg-[rgba(5,6,6,0.80)] px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-7">
+        <div className="flex flex-col-reverse gap-3 border-t border-ink/8 bg-bunker/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-7">
           {statusChangeWarning && (
             <div role="alertdialog" aria-label="Confirmar mudança de tipo de etapa" className="flex w-full flex-col gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 sm:mr-auto sm:w-auto sm:flex-row sm:items-center">
               <span className="text-xs text-geyser">{statusChangeWarning}</span>
@@ -555,7 +555,7 @@ function SummaryTile({
   return (
     <div
       className={cn(
-        'min-w-0 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5',
+        'min-w-0 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-2.5',
         tone === 'success' && 'border-success/20 bg-success/5',
         tone === 'danger' && 'border-danger/20 bg-danger/5'
       )}

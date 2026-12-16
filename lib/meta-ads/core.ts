@@ -132,7 +132,10 @@ export function describeMetaError(body: unknown): { kind: MetaErrorKind; message
   const error = (body && typeof body === 'object' ? (body as { error?: { code?: unknown } }).error : undefined) ?? undefined
   const code = typeof error?.code === 'number' ? error.code : null
   if (code === 190 || code === 102) {
-    return { kind: 'token', message: 'O token da Meta expirou ou foi revogado. Gere um token novo e conecte de novo.' }
+    return {
+      kind: 'token',
+      message: 'A Meta recusou o token: ele está incompleto, expirou ou foi revogado. Confira se copiou o token inteiro ou gere um novo e conecte de novo.',
+    }
   }
   if (code === 10 || code === 200 || (code !== null && code >= 200 && code < 300) || code === 294) {
     return { kind: 'permission', message: 'O token não tem permissão para ler os anúncios (ads_read) desta conta.' }

@@ -84,7 +84,11 @@ export function authErrorMessage(error: AuthErrorLike, fallback: string = GENERI
       return INVALID_LINK_MESSAGE
     case 'email_address_invalid':
     case 'validation_failed':
-      return 'E-mail inválido.'
+      return 'E-mail inválido. Confira se digitou o endereço certo.'
+    // O servidor de e-mail recusou o endereço (ex.: envio padrão do Supabase,
+    // que só manda para a equipe): o endereço pode estar certo.
+    case 'email_address_not_authorized':
+      return 'Não conseguimos enviar o e-mail para este endereço agora. Tente de novo mais tarde ou fale com o suporte.'
     case 'signup_disabled':
     case 'email_provider_disabled':
       return 'O cadastro está desativado no momento.'

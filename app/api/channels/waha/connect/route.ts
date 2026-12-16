@@ -10,6 +10,7 @@ import {
   getWahaSession,
   restartWahaSession,
   startWahaSession,
+  stopWahaSession,
 } from '@/lib/waha/client'
 import { isWahaConfigured, wahaSessionName } from '@/lib/waha/config'
 import { describeWahaFailure } from '@/lib/waha/send'
@@ -189,7 +190,17 @@ export async function DELETE() {
     // Canal que já esteve conectado e ainda está religando: a sessão fica, para
     // voltar sozinha se o pareamento continuar valendo.
     const stillResuming = session?.status === 'STARTING' && connection.status === 'error' && Boolean(config.phone)
-    if (!stillResuming) await deleteWahaSession(sessionName).catch(() => {})
+    if (stillResuming) {
+      // nada a fazer
+    } else if (config.phone && session) {
+      // Canal que já foi pareado: só para a sessão. Apagar desfaria o pareamento
+      // e o cliente teria de ler o QR code de novo no celular.
+      await stopWahaSession(sessionName).catch(() => {})
+      await patchWahaConfig(connection.id, { sessionName, sessionStatus: 'STOPPED', pairingStartedAt: null, pairingBy: null }, service)
+      return json({ ok: true })
+    } else {
+      await deleteWahaSession(sessionName).catch(() => {})
+    }
   }
 
   await patchWahaConfig(connection.id, { sessionName, sessionStatus: 'MISSING', pairingStartedAt: null, pairingBy: null }, service)

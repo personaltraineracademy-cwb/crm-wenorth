@@ -139,7 +139,7 @@ function TemplateStatusBadge({ status }: { status: string | null }) {
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-[rgba(214,219,217,0.10)] bg-[rgba(214,219,217,0.04)] px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
+    <div className="rounded-2xl border border-[rgb(var(--pf-line)/0.10)] bg-[rgb(var(--pf-line)/0.04)] px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
       <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate">{label}</p>
       <p className="mt-1 text-2xl font-bold text-geyser">{value}</p>
     </div>
@@ -272,7 +272,7 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
         </div>
         <div className="rounded-[28px] border border-amber-500/20 bg-amber-500/10 p-8">
           <div className="flex max-w-2xl items-start gap-4">
-            <AlertCircle className="mt-1 h-6 w-6 shrink-0 text-amber-300" />
+            <AlertCircle className="mt-1 h-6 w-6 shrink-0 text-amber-700 dark:text-amber-300" />
             <div>
               <h1 className="text-2xl font-bold text-geyser">{ERROR_TITLES[errorReason ?? 'load_failed']}</h1>
               <p className="mt-2 text-sm leading-6 text-slate">{error}</p>
@@ -328,8 +328,8 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
         <StatCard label="Em análise" value={counts.pending} />
       </div>
 
-      <section className="overflow-hidden rounded-[28px] border border-[rgba(214,219,217,0.10)] bg-[#0a0b0b] shadow-2xl shadow-black/20">
-        <div className="border-b border-[rgba(214,219,217,0.08)] bg-[rgba(214,219,217,0.03)] px-6 py-4">
+      <section className="overflow-hidden rounded-[28px] border border-[rgb(var(--pf-line)/0.10)] bg-[rgb(var(--pf-bg-soft))] shadow-2xl shadow-black/20">
+        <div className="border-b border-[rgb(var(--pf-line)/0.08)] bg-[rgb(var(--pf-line)/0.03)] px-6 py-4">
           <div className="flex items-center gap-2 text-sm text-slate">
             <span>Modelos de mensagem</span>
             <span>/</span>
@@ -338,7 +338,7 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
         </div>
 
         <div className="grid grid-cols-1 lg:min-h-[680px] lg:grid-cols-[260px_minmax(0,1fr)_330px]">
-          <aside className="border-b border-[rgba(214,219,217,0.08)] bg-[#0f1110] p-5 lg:border-b-0 lg:border-r">
+          <aside className="border-b border-[rgb(var(--pf-line)/0.08)] bg-[rgb(var(--pf-surface))] p-5 lg:border-b-0 lg:border-r">
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-geyser">Nome do modelo</Label>
@@ -413,8 +413,8 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
             </div>
           </aside>
 
-          <div className="bg-[#0a0b0b] p-4 sm:p-6">
-            <div className="mb-5 flex flex-col gap-3 border-b border-[rgba(214,219,217,0.08)] pb-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="bg-[rgb(var(--pf-bg-soft))] p-4 sm:p-6">
+            <div className="mb-5 flex flex-col gap-3 border-b border-[rgb(var(--pf-line)/0.08)] pb-5 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h2 className="break-all text-xl font-bold tracking-[-0.03em] text-geyser sm:text-2xl">
                   {name || 'novo_modelo'} · {selectedLanguage.label}
@@ -517,7 +517,7 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
             </div>
           </div>
 
-          <aside className="border-t border-[rgba(214,219,217,0.08)] bg-[#0f1110] p-5 lg:border-l lg:border-t-0">
+          <aside className="border-t border-[rgb(var(--pf-line)/0.08)] bg-[rgb(var(--pf-surface))] p-5 lg:border-l lg:border-t-0">
             <div className="sticky top-4 space-y-4">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-bold text-geyser">Pré-visualização</p>
@@ -527,19 +527,19 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
                 </Badge>
               </div>
 
-              <div className="rounded-[28px] border border-[rgba(214,219,217,0.10)] bg-[#050606] p-4 shadow-inner">
+              <div className="rounded-[28px] border border-[rgb(var(--pf-line)/0.10)] bg-[rgb(var(--pf-bunker))] p-4 shadow-inner">
                 <div className="rounded-[22px] bg-[#075e54] px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
                     <img src="/brand/wenorth-icon.svg" alt="WeNorth CRM" className="h-8 w-8 rounded-full object-cover" />
                     <div>
                       <p className="text-sm font-bold">WeNorth CRM</p>
-                      <p className="text-[11px] text-white/70">online</p>
+                      <p className="text-[11px] text-ink/70">online</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="min-h-[300px] bg-[radial-gradient(circle_at_1px_1px,rgba(214,219,217,0.10)_1px,transparent_0)] p-4 [background-size:18px_18px]">
-                  <div className="max-w-[92%] rounded-2xl rounded-tl-sm border border-[rgba(214,219,217,0.08)] bg-[#151817] p-3 shadow-sm">
+                <div className="min-h-[300px] bg-[radial-gradient(circle_at_1px_1px,rgb(var(--pf-line)/0.10)_1px,transparent_0)] p-4 [background-size:18px_18px]">
+                  <div className="max-w-[92%] rounded-2xl rounded-tl-sm border border-[rgb(var(--pf-line)/0.08)] bg-[rgb(var(--pf-surface-elevated))] p-3 shadow-sm">
                     {previewHeader && <p className="mb-1 text-sm font-bold text-geyser">{previewHeader}</p>}
                     <p className="whitespace-pre-wrap text-sm leading-5 text-geyser">
                       {previewBody || 'Digite sua mensagem para visualizar o modelo.'}
@@ -549,14 +549,14 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
                   </div>
 
                   {buttonText && (
-                    <div className="mt-2 max-w-[92%] rounded-xl border border-brand-light/15 bg-[#151817] px-3 py-2 text-center text-sm font-semibold text-brand-light shadow-sm">
+                    <div className="mt-2 max-w-[92%] rounded-xl border border-brand-light/15 bg-[rgb(var(--pf-surface-elevated))] px-3 py-2 text-center text-sm font-semibold text-brand-light shadow-sm">
                       {buttonText}
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[rgba(214,219,217,0.10)] bg-[rgba(214,219,217,0.04)] p-4">
+              <div className="rounded-2xl border border-[rgb(var(--pf-line)/0.10)] bg-[rgb(var(--pf-line)/0.04)] p-4">
                 <div className="mb-3 flex items-center gap-2">
                   <Languages className="h-4 w-4 text-slate" />
                   <p className="text-sm font-bold text-geyser">Modelos existentes</p>
@@ -571,7 +571,7 @@ export function WhatsAppTemplatesSettingsClient({ initialError, initialReason, i
                       <div
                         key={`${template.name}-${template.language}`}
                         className={cn(
-                          'rounded-xl border border-[rgba(214,219,217,0.08)] bg-[#0a0b0b] p-3',
+                          'rounded-xl border border-[rgb(var(--pf-line)/0.08)] bg-[rgb(var(--pf-bg-soft))] p-3',
                           template.status === 'APPROVED' && 'border-emerald-500/20 bg-emerald-500/5'
                         )}
                       >

@@ -37,14 +37,14 @@ function Toggle({
       onClick={() => onChange(!checked)}
       className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bunker disabled:cursor-wait disabled:opacity-60"
       style={{
-        background: checked ? '#0e5a3c' : 'rgba(214,219,217,0.12)',
-        border: checked ? '1px solid rgba(76,195,151,0.4)' : '1px solid rgba(214,219,217,0.12)',
+        background: checked ? '#0e5a3c' : 'rgb(var(--pf-line)/0.12)',
+        border: checked ? '1px solid rgb(var(--pf-brand-light)/0.4)' : '1px solid rgb(var(--pf-line)/0.12)',
       }}
     >
       <span
         className="inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-200"
         style={{
-          background: checked ? '#ffffff' : '#8a928f',
+          background: checked ? '#ffffff' : 'rgb(var(--pf-slate))',
           transform: checked ? 'translateX(18px)' : 'translateX(2px)',
         }}
       />
@@ -78,13 +78,13 @@ export function NotificationPreferences({ preferences }: Props) {
       <div
         className="flex items-start gap-4 rounded-2xl p-5"
         style={{
-          background: 'linear-gradient(180deg,#0f1110 0%,#0a0b0b 100%)',
-          border: '1px solid rgba(214,219,217,0.06)',
+          background: 'linear-gradient(180deg,rgb(var(--pf-surface)) 0%,rgb(var(--pf-bg-soft)) 100%)',
+          border: '1px solid rgb(var(--pf-line)/0.06)',
         }}
       >
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-          style={{ background: 'rgba(76,195,151,0.08)', border: '1px solid rgba(76,195,151,0.16)' }}
+          style={{ background: 'rgb(var(--pf-brand-light)/0.08)', border: '1px solid rgb(var(--pf-brand-light)/0.16)' }}
         >
           <Bell className="h-5 w-5 text-brand-light" />
         </div>
@@ -105,10 +105,10 @@ export function NotificationPreferences({ preferences }: Props) {
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate">
                 {group}
               </p>
-              <div className="h-px flex-1" style={{ background: 'rgba(214,219,217,0.06)' }} />
+              <div className="h-px flex-1" style={{ background: 'rgb(var(--pf-line)/0.06)' }} />
             </div>
 
-            <div className="overflow-hidden rounded-2xl" style={{ border: '1px solid rgba(214,219,217,0.06)' }}>
+            <div className="overflow-hidden rounded-2xl" style={{ border: '1px solid rgb(var(--pf-line)/0.06)' }}>
               {events.map((event, idx) => {
                 const switchId = `notif-${event.key}`
                 const isSaving = pending === event.key
@@ -117,14 +117,14 @@ export function NotificationPreferences({ preferences }: Props) {
                     key={event.key}
                     className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5"
                     style={{
-                      background: '#0f1110',
-                      borderTop: idx > 0 ? '1px solid rgba(214,219,217,0.04)' : undefined,
+                      background: 'rgb(var(--pf-surface))',
+                      borderTop: idx > 0 ? '1px solid rgb(var(--pf-line)/0.04)' : undefined,
                     }}
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <div
                         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                        style={{ background: 'rgba(214,219,217,0.05)' }}
+                        style={{ background: 'rgb(var(--pf-line)/0.05)' }}
                       >
                         <Mail className="h-3.5 w-3.5 text-slate" />
                       </div>

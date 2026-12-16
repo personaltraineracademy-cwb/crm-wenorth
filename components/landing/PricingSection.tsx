@@ -50,7 +50,7 @@ const plans = [
 export function PricingSection() {
   return (
     <section id="pricing" className="relative scroll-mt-16 bg-bunker py-20 sm:py-28">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_60%,rgba(76,195,151,0.06),transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_60%,rgb(var(--pf-brand-light)/0.06),transparent_70%)]" />
 
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6">
         {/* Cabeçalho */}
@@ -60,9 +60,9 @@ export function PricingSection() {
           </p>
           <h2 className="text-[clamp(1.8rem,4vw,3rem)] font-extrabold leading-tight tracking-tight text-white">
             Comece grátis.{' '}
-            <span className="text-white/60">Assine quando precisar.</span>
+            <span className="text-ink/60">Assine quando precisar.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-md text-base text-white/70">
+          <p className="mx-auto mt-4 max-w-md text-base text-ink/70">
             Dois planos, sem pegadinha. Você muda para o Pro quando o plano Free ficar pequeno.
           </p>
         </div>
@@ -75,8 +75,8 @@ export function PricingSection() {
               className={cn(
                 'relative flex flex-col overflow-hidden rounded-2xl border p-6 transition-all sm:p-8',
                 plan.highlight
-                  ? 'border-brand-light/40 bg-gradient-to-b from-brand-light/[0.07] to-brand-light/[0.02] shadow-[0_0_40px_rgba(76,195,151,0.12),inset_0_1px_0_rgba(76,195,151,0.2)]'
-                  : 'border-white/[0.1] bg-white/[0.025]'
+                  ? 'border-brand-light/40 bg-gradient-to-b from-brand-light/[0.07] to-brand-light/[0.02] shadow-[0_0_40px_rgb(var(--pf-brand-light)/0.12),inset_0_1px_0_rgb(var(--pf-brand-light)/0.2)]'
+                  : 'border-ink/[0.1] bg-ink/[0.025]'
               )}
             >
               {plan.highlight && (
@@ -86,7 +86,7 @@ export function PricingSection() {
               {/* Cabeçalho do plano */}
               <div className="mb-6">
                 <div className="mb-3 flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-white/80">{plan.name}</h3>
+                  <h3 className="text-sm font-semibold text-ink/80">{plan.name}</h3>
                   {plan.badge && (
                     <Badge variant="outline" className="border-brand-light/40 bg-brand-light/10 text-brand-light">
                       {plan.badge}
@@ -95,9 +95,9 @@ export function PricingSection() {
                 </div>
                 <div className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-4xl font-extrabold tracking-tight text-white">{plan.price}</span>
-                  <span className="text-sm text-white/60">/ {plan.period}</span>
+                  <span className="text-sm text-ink/60">/ {plan.period}</span>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-white/70">{plan.description}</p>
+                <p className="mt-3 text-sm leading-relaxed text-ink/70">{plan.description}</p>
               </div>
 
               {/* Botão */}
@@ -107,8 +107,8 @@ export function PricingSection() {
                   buttonVariants({ variant: plan.highlight ? 'default' : 'ghost', size: 'lg' }),
                   'mb-8 w-full justify-center font-semibold',
                   plan.highlight
-                    ? 'shadow-[0_0_20px_rgba(76,195,151,0.25)] hover:shadow-[0_0_30px_rgba(76,195,151,0.4)]'
-                    : 'border border-white/[0.18] bg-white/[0.06] text-white hover:bg-white/[0.11]'
+                    ? 'shadow-[0_0_20px_rgb(var(--pf-brand-light)/0.25)] hover:shadow-[0_0_30px_rgb(var(--pf-brand-light)/0.4)]'
+                    : 'border border-ink/[0.18] bg-ink/[0.06] text-white hover:bg-ink/[0.11]'
                 )}
               >
                 {plan.highlight && <Zap className="mr-2 h-4 w-4 fill-current" aria-hidden="true" />}
@@ -120,7 +120,7 @@ export function PricingSection() {
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand-light" aria-hidden="true" />
-                    <span className="text-sm text-white/80">{f}</span>
+                    <span className="text-sm text-ink/80">{f}</span>
                   </li>
                 ))}
               </ul>
@@ -128,7 +128,7 @@ export function PricingSection() {
           ))}
         </div>
 
-        <p className="landing-fade-up mt-8 text-center text-xs leading-relaxed text-white/60">
+        <p className="landing-fade-up mt-8 text-center text-xs leading-relaxed text-ink/60">
           Pro cobrado todo mês · Você exporta seus leads em CSV quando quiser
         </p>
       </div>

@@ -126,7 +126,7 @@ export function TemplatePicker({ conversationId, open, onOpenChange, onSent }: T
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : error ? (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
             {error}
           </div>
         ) : selected ? (
@@ -149,7 +149,7 @@ export function TemplatePicker({ conversationId, open, onOpenChange, onSent }: T
             </div>
 
             {selected.category === 'MARKETING' && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-amber-100">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-amber-700 dark:text-amber-100">
                 Este modelo é de Marketing. A Meta pode aceitar o envio e ainda assim bloquear a entrega para alguns contatos. Para reabrir conversas de atendimento, prefira um modelo de Utilidade.
               </div>
             )}
@@ -228,7 +228,7 @@ export function TemplatePicker({ conversationId, open, onOpenChange, onSent }: T
                     {template.bodyText}
                   </p>
                   {template.category === 'MARKETING' && (
-                    <p className="mt-1 text-[10px] leading-4 text-amber-300">
+                    <p className="mt-1 text-[10px] leading-4 text-amber-700 dark:text-amber-300">
                       Marketing pode ser limitado pela Meta para alguns contatos.
                     </p>
                   )}

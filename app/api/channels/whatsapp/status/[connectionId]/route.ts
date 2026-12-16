@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@/lib/supabase/service'
 import { CHANNEL_LIMIT_MESSAGE, canConnectChannel } from '@/lib/channels/limits'
 import { getZApiStatus } from '@/lib/zapi/client'
 
@@ -10,7 +11,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export async function GET(_req: NextRequest, { params }: { params: { connectionId: string } }) {
   const guard = await requireAdmin('Apenas administradores podem consultar canais.')
   if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: 403 })
-  const { supabase, workspaceId } = guard.ctx
+  const { workspaceId } = guard.ctx
+  // Canal só é gravado pelo servidor (o banco não aceita escrita do usuário).
+  const supabase = createServiceClient()
 
   if (!UUID.test(params.connectionId)) return NextResponse.json({ error: 'Conexão não encontrada.' }, { status: 404 })
 

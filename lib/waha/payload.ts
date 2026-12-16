@@ -92,6 +92,9 @@ export function isWahaShortId(value: unknown): value is string {
 
 // ─── Mensagem ─────────────────────────────────────────────────────────────────
 
+/** Prefixo do id de uma mensagem cujo envio o WAHA não confirmou a tempo (ver sendMessage). */
+export const PENDING_SEND_PREFIX = 'pending_'
+
 export type WahaContentKind = 'text' | 'image' | 'audio' | 'video' | 'document'
 
 export type WahaMedia = {
@@ -150,6 +153,22 @@ function kindFromRaw(data: Record<string, unknown> | null): WahaContentKind | nu
   return null
 }
 
+/**
+ * Foto, vídeo ou áudio de "visualização única": o WhatsApp não deixa baixar
+ * fora do celular. Vem dentro de "viewOnceMessage..." ou com a marca viewOnce.
+ */
+function isViewOnce(data: Record<string, unknown> | null): boolean {
+  const message = record(data?.Message) ?? record(data?.message)
+  if (!message) return false
+  return Object.entries(message).some(([key, value]) => {
+    if (key.toLowerCase().startsWith('viewonce')) return true
+    const inner = record(value)
+    return inner?.viewOnce === true || inner?.ViewOnce === true
+  })
+}
+
+const VIEW_ONCE_TEXT = '👁️ Mídia de visualização única. Abra no celular para ver.'
+
 /** Nome que o contato usa no WhatsApp (o campo muda conforme a engine). */
 function pushNameOf(data: Record<string, unknown> | null): string | null {
   const info = record(data?.Info)
@@ -172,6 +191,18 @@ function vcardName(vcard: unknown): string | null {
   if (typeof vcard !== 'string') return null
   const match = /^FN[^:\n]*:(.+)$/im.exec(vcard)
   return match ? text(match[1]) : null
+}
+
+/** "Nome: +55 11 98765-9999" (o telefone do cartão, para o atendente não precisar pedir de novo). */
+function vcardSummary(vcard: unknown): string | null {
+  if (typeof vcard !== 'string') return null
+  const name = vcardName(vcard)
+  const phones = Array.from(vcard.matchAll(/^(?:item\d+\.)?TEL[^:\n]*:(.+)$/gim))
+    .map((m) => text(m[1]?.replace(/[^\d+()\s-]/g, '')))
+    .filter((phone): phone is string => Boolean(phone && /\d{6,}/.test(phone.replace(/\D/g, ''))))
+  const unique = Array.from(new Set(phones)).slice(0, 3)
+  if (!name && unique.length === 0) return null
+  return [name ?? 'Sem nome', unique.join(', ')].filter(Boolean).join(': ')
 }
 
 function locationText(value: unknown): string | null {
@@ -207,7 +238,9 @@ export function extractWahaMessage(payload: unknown): WahaMessage | null {
 
   const raw = record(data._data)
   const mediaRaw = record(data.media)
-  const hasMedia = data.hasMedia === true || mediaRaw !== null
+  // Visualização única não baixa fora do celular: vira um aviso, sem anexo quebrado.
+  const viewOnce = isViewOnce(raw)
+  const hasMedia = !viewOnce && (data.hasMedia === true || mediaRaw !== null)
 
   let media: WahaMedia | null = null
   let kind: WahaContentKind = 'text'
@@ -222,12 +255,13 @@ export function extractWahaMessage(payload: unknown): WahaMessage | null {
     }
   }
 
-  let body = text(data.body)
+  let body = viewOnce ? VIEW_ONCE_TEXT : text(data.body)
   if (!body && !hasMedia) {
     const location = locationText(data.location)
-    const contacts = Array.isArray(data.vCards) ? data.vCards.map(vcardName).filter((name): name is string => Boolean(name)) : []
+    const contacts = Array.isArray(data.vCards) ? data.vCards.map(vcardSummary).filter((name): name is string => Boolean(name)) : []
     if (location) body = location
-    else if (contacts.length > 0) body = `👤 Contato: ${contacts.join(', ')}`
+    else if (contacts.length === 1) body = `👤 Contato: ${contacts[0]}`
+    else if (contacts.length > 1) body = `👤 Contatos:\n${contacts.join('\n')}`
     else if (Array.isArray(data.vCards) && data.vCards.length > 0) body = '👤 Contato'
   }
 

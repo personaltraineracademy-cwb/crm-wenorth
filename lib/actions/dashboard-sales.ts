@@ -46,10 +46,10 @@ const DEAL_COLUMNS =
 async function loadContext(query: OverviewQuery) {
   const guard = await requireMember()
   if (!guard.ok) throw new Error(guard.error)
-  const { supabase, workspaceId } = guard.ctx
+  const { supabase, workspaceId, isAdmin, userId } = guard.ctx
   const locale = await getWorkspaceLocaleById(workspaceId)
   const range = resolveOverviewRange(query, locale.timezone, new Date())
-  return { supabase, workspaceId, range }
+  return { supabase, workspaceId, range, isAdmin, userId }
 }
 
 async function loadDeals(
@@ -87,7 +87,7 @@ async function loadDeals(
 
 /** Indicadores de vendas do período, respeitando o filtro de funil (null = todos que a pessoa vê). */
 export async function getSalesInsights(query: OverviewQuery): Promise<SalesInsightsData> {
-  const { supabase, workspaceId, range } = await loadContext(query)
+  const { supabase, workspaceId, range, isAdmin, userId } = await loadContext(query)
 
   const [pipelinesResult, stagesResult, dealsResult, users] = await Promise.all([
     fetchAllRows<SalesPipeline>((from, to) =>
@@ -126,11 +126,13 @@ export async function getSalesInsights(query: OverviewQuery): Promise<SalesInsig
         .eq('workspace_id', workspaceId).gte('completed_at', range.gte).lt('completed_at', range.lt)
         .order('completed_at', { ascending: true }).order('id', { ascending: true }).range(from, to)
     ),
-    fetchAllRows<{ author_id: string | null; occurred_at: string }>((from, to) =>
-      supabase.from('activities').select('author_id, occurred_at')
+    fetchAllRows<{ author_id: string | null; occurred_at: string }>((from, to) => {
+      let q = supabase.from('activities').select('author_id, occurred_at')
         .eq('workspace_id', workspaceId).gte('occurred_at', range.gte).lt('occurred_at', range.lt)
-        .order('occurred_at', { ascending: true }).order('id', { ascending: true }).range(from, to)
-    ),
+      // Membro vê só os próprios registros (o painel diz que os números do time ficam com os admins).
+      if (!isAdmin) q = q.eq('author_id', userId)
+      return q.order('occurred_at', { ascending: true }).order('id', { ascending: true }).range(from, to)
+    }),
   ])
   const failure = historyResult.error ?? dealActivitiesResult.error ?? activitiesResult.error
   if (failure) {

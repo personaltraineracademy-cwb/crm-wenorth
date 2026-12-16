@@ -17,6 +17,7 @@ import type {
   Json,
 } from '@/types/supabase'
 import { formatMoneyInput, parseMoneyInput } from '@/lib/utils/money'
+import { numberFieldToText, parseNumberField } from '@/lib/utils/number-input'
 import { isDayKey } from '@/lib/utils/locale'
 import { useFormatters } from '@/components/providers/workspace-locale-provider'
 
@@ -63,6 +64,8 @@ function rowType(field: CustomFieldDefinition): FieldRowType {
   if (t === 'checkbox') return 'select'
   if (t === 'select') return selectOptions(field.options).length > 0 ? 'select' : 'text'
   if (t === 'textarea' || t === 'number' || t === 'email' || t === 'url' || t === 'date' || t === 'phone') return t
+  // Antes "data e hora" virava texto livre: agora abre o seletor de data e hora.
+  if (t === 'datetime') return 'datetime'
   return 'text'
 }
 
@@ -168,12 +171,15 @@ export function CustomFieldsInline({
       }
       value = parsed.value === null ? '' : String(parsed.value)
     } else if (field.field_type === 'number' && value) {
-      const normalized = value.replace(/\./g, '').replace(',', '.')
-      if (!/^-?\d+(\.\d+)?$/.test(normalized)) {
-        toast.error('Digite apenas números.')
+      // A caixa de número do navegador entrega "1.125" com ponto decimal. O
+      // servidor lê texto livre no padrão brasileiro ("1.500" = mil e
+      // quinhentos), então a tela envia com vírgula decimal ("1,125").
+      const parsed = parseNumberField(value, 'browser')
+      if (!parsed.ok) {
+        toast.error(parsed.error)
         throw new Error('Número inválido')
       }
-      value = normalized
+      value = parsed.value === null ? '' : numberFieldToText(parsed.value)
     } else if (field.field_type === 'date' && value && !isDayKey(value)) {
       toast.error('Data inválida.')
       throw new Error('Data inválida')
@@ -188,6 +194,10 @@ export function CustomFieldsInline({
     if (!value) return undefined
     if (field.field_type === 'monetary') return fmt.currencyValue(value)
     if (field.field_type === 'date') return fmt.date(value)
+    if (field.field_type === 'datetime' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+      const [day, time] = value.split('T')
+      return `${fmt.date(day)} ${time.slice(0, 5)}`
+    }
     if (field.field_type === 'checkbox') return value === 'true' ? 'Sim' : value === 'false' ? 'Não' : value
     if (field.field_type === 'select') return selectOptions(field.options).find((o) => o.value === value)?.label ?? value
     return undefined
@@ -212,7 +222,12 @@ export function CustomFieldsInline({
                   options={field.field_type === 'checkbox' ? YES_NO_OPTIONS : selectOptions(field.options)}
                   onSave={(next) => saveValue(field, next)}
                   onDelete={canManage ? () => setConfirmDeleteId(field.id) : undefined}
-                  placeholder={field.placeholder || undefined}
+                  placeholder={
+                    field.placeholder ||
+                    (field.field_type === 'multi_select' && selectOptions(field.options).length > 0
+                      ? `Opções: ${selectOptions(field.options).map((o) => o.label).join(', ')} (separe por vírgula)`
+                      : undefined)
+                  }
                   hideIfEmpty={hideEmpty}
                 />
               )
@@ -230,7 +245,7 @@ export function CustomFieldsInline({
               type="button"
               onClick={() => setConfirmDeleteId(null)}
               disabled={deleting}
-              className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-white/5 hover:text-foreground"
+              className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground"
             >
               Cancelar
             </button>

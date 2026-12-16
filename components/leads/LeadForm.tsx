@@ -59,9 +59,6 @@ const leadSchema = z
     if (!email.ok) ctx.addIssue({ code: 'custom', path: ['email'], message: email.error })
     const phone = normalizePhone(data.phone)
     if (!phone.ok) ctx.addIssue({ code: 'custom', path: ['phone'], message: phone.error })
-    if (data.companyId === NEW_COMPANY && !data.company.trim()) {
-      ctx.addIssue({ code: 'custom', path: ['company'], message: 'Informe a empresa.' })
-    }
     const money = parseMoneyInput(data.estimatedValue)
     if (!money.ok) {
       ctx.addIssue({ code: 'custom', path: ['estimatedValue'], message: money.error })
@@ -129,7 +126,7 @@ export function LeadForm({ open, onOpenChange, lead, companies = [], startWithDe
 
   const companyItems = useMemo(
     () => [
-      { value: NEW_COMPANY, label: 'Nova empresa' },
+      { value: NEW_COMPANY, label: 'Sem empresa / nova' },
       ...companies.map((company) => ({ value: company.id, label: company.name })),
     ],
     [companies]
@@ -230,20 +227,34 @@ export function LeadForm({ open, onOpenChange, lead, companies = [], startWithDe
 
     startTransition(async () => {
       if (isEditing && lead) {
+        // E-mail ou telefone trocado para o de outro lead: salva, mas avisa.
+        const emailChanged = (input.email ?? '') !== (lead.email ?? '')
+        const phoneChanged = (input.phone ?? '') !== (lead.phone ?? '')
+        const others = emailChanged || phoneChanged
+          ? (await findDuplicateLeads(
+              '',
+              emailChanged ? input.email ?? undefined : undefined,
+              phoneChanged ? input.phone ?? undefined : undefined
+            )).filter((item) => item.id !== lead.id)
+          : []
         const result = await updateLead(lead.id, input)
         if (result.error) { toast.error(result.error); return }
-        toast.success('Lead atualizado.')
+        if (others.length > 0) {
+          toast.warning(`Lead atualizado. Atenção: ${others.map((item) => item.name).join(', ')} já usa este e-mail ou telefone. Confira se não é a mesma pessoa.`)
+        } else {
+          toast.success('Lead atualizado.')
+        }
         onOpenChange(false)
         router.refresh()
         return
       }
 
-      const found = await findDuplicateLeads(data.name, input.email ?? undefined)
+      const found = await findDuplicateLeads(data.name, input.email ?? undefined, input.phone ?? undefined)
       if (found.length > 0) {
         setDuplicates(found.map((l) => ({
           id: l.id,
           label: l.name,
-          sublabel: [l.email, l.company].filter(Boolean).join(' · ') || undefined,
+          sublabel: [l.email, l.phone, l.company].filter(Boolean).join(' · ') || undefined,
         })))
         setPendingCreate({ input, dealTitle: data.dealTitle })
         return
@@ -332,7 +343,7 @@ export function LeadForm({ open, onOpenChange, lead, companies = [], startWithDe
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Empresa *</Label>
+                  <Label>Empresa</Label>
                   <Select
                     items={companyItems}
                     value={companyId}
@@ -357,8 +368,8 @@ export function LeadForm({ open, onOpenChange, lead, companies = [], startWithDe
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="lf-company">{companyId === NEW_COMPANY ? 'Nome da empresa *' : 'Empresa vinculada'}</Label>
-                  <Input id="lf-company" placeholder="Tech Ltda." maxLength={255} disabled={companyId !== NEW_COMPANY} aria-invalid={!!errors.company} {...register('company')} />
+                  <Label htmlFor="lf-company">{companyId === NEW_COMPANY ? 'Nome da empresa' : 'Empresa vinculada'}</Label>
+                  <Input id="lf-company" placeholder="Opcional" maxLength={255} disabled={companyId !== NEW_COMPANY} aria-invalid={!!errors.company} {...register('company')} />
                   {errors.company && (
                     <p className="text-xs text-destructive">{errors.company.message}</p>
                   )}
@@ -438,7 +449,11 @@ export function LeadForm({ open, onOpenChange, lead, companies = [], startWithDe
               </div>
             </form>
 
-            <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {/* Rodapé preso embaixo: o formulário é longo e os botões sumiam até rolar. */}
+            <DialogFooter
+              className="sticky bottom-0 z-10 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+              style={{ background: 'rgb(var(--pf-surface))' }}
+            >
               {isEditing && (
                 <Button
                   type="button"

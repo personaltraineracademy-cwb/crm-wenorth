@@ -15,8 +15,8 @@ export const LEAD_STATUS_LABELS: Record<DbLeadStatus, string> = {
 
 const STATUS_STYLES: Record<DbLeadStatus, string> = {
   new:         'bg-[rgba(125,211,252,0.12)] text-info   border-[rgba(125,211,252,0.22)]',
-  contacted:   'bg-[rgba(76,195,151,0.12)] text-brand-light border-[rgba(76,195,151,0.28)]',
-  proposal:    'bg-[rgba(214,219,217,0.08)] text-geyser border-[rgba(214,219,217,0.16)]',
+  contacted:   'bg-[rgb(var(--pf-brand-light)/0.12)] text-brand-light border-[rgb(var(--pf-brand-light)/0.28)]',
+  proposal:    'bg-[rgb(var(--pf-line)/0.08)] text-geyser border-[rgb(var(--pf-line)/0.16)]',
   negotiation: 'bg-[rgba(255,209,102,0.12)] text-warning border-[rgba(255,209,102,0.22)]',
   won:         'bg-[rgba(128,237,153,0.12)] text-success border-[rgba(128,237,153,0.22)]',
   lost:        'bg-[rgba(255,107,107,0.12)] text-danger  border-[rgba(255,107,107,0.22)]',

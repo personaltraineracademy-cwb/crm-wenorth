@@ -197,11 +197,14 @@ export function campaignPerformance(
 ): CampaignRow[] {
   const inRange = makeRange(range)
   const map = new Map<string, CampaignRow>()
+  // "Black-Friday" e "black-friday" são a mesma campanha (como no quadro Origem
+  // e na aba Meta Ads); fica a primeira grafia encontrada.
   const row = (campaign: string) => {
-    let r = map.get(campaign)
+    const key = campaign.toLowerCase()
+    let r = map.get(key)
     if (!r) {
       r = { campaign, created: 0, won: 0, revenue: 0 }
-      map.set(campaign, r)
+      map.set(key, r)
     }
     return r
   }

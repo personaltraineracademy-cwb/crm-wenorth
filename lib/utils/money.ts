@@ -6,7 +6,8 @@
  * comum quando o valor é colado de uma planilha.
  */
 
-export const MAX_MONEY_VALUE = 999_999_999_999.99
+// Mesmo teto do banco: deals.value e leads.estimated_value são numeric(12,2).
+export const MAX_MONEY_VALUE = 9_999_999_999.99
 
 export type MoneyParseResult =
   | { ok: true; value: number | null }

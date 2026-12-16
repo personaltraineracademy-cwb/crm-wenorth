@@ -254,7 +254,7 @@ function JourneyMap({ stages, currentStageId, stageEnteredAt, disabled = false, 
                 ? 'bg-primary text-primary-foreground'
                 : isDone
                 ? 'cursor-pointer bg-brand-light/20 text-brand-light hover:bg-brand-light/30'
-                : 'cursor-pointer bg-white/[0.05] text-muted-foreground hover:bg-white/[0.09] hover:text-geyser'
+                : 'cursor-pointer bg-ink/[0.05] text-muted-foreground hover:bg-ink/[0.09] hover:text-geyser'
             )}
           >
             <span className="truncate text-[11px] font-bold tracking-tight">
@@ -377,6 +377,7 @@ interface DealDetailSheetProps {
   allDeals: DealRow[]
   members: { id: string; name: string }[]
   isAdmin?: boolean
+  currentUserId?: string | null
   /** Nome de quem está usando, para trocar [SEU NOME] nos scripts. */
   currentUserName?: string | null
   /** Abre a folha já com uma atividade nova em edição (botão "Criar tarefa" do cartão). */
@@ -388,7 +389,7 @@ interface DealDetailSheetProps {
   onDelete: (dealId: string) => void
 }
 
-export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members, isAdmin = false, currentUserName = null, startWithNewActivity = false, initialActivityId = null, onClose, onUpdate, onDelete }: DealDetailSheetProps) {
+export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members, isAdmin = false, currentUserId = null, currentUserName = null, startWithNewActivity = false, initialActivityId = null, onClose, onUpdate, onDelete }: DealDetailSheetProps) {
   const fmt = useFormatters()
   const [deal, setDeal] = useState(initialDeal)
   // Cópia sempre atual do negócio para atualizações fora do ciclo de render.
@@ -438,6 +439,7 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
   const [savingOwner, setSavingOwner] = useState(false)
 
   const activitiesListRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   const currentStage = pipeline.stages.find((s) => s.id === deal.stage_id)
   const currentDealIdx = allDeals.findIndex((d) => d.id === deal.id)
@@ -703,7 +705,14 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
   useEffect(() => {
     if (overlayOpen) return
     function onKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const target = event.target instanceof Element ? event.target : null
+      // Esc num campo (editando nome, valor, nota...) só cancela o campo.
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      // Esc com um menu aberto (etiquetas, seletores) fecha só o menu.
+      if (target?.closest('[data-popup-open]')) return
+      if (target && !panelRef.current?.contains(target) && target.closest('[role="dialog"], [role="menu"], [role="listbox"]')) return
+      onClose()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -817,7 +826,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
       if (res.error) { toast.error(res.error); return }
       const newOwnerName = members.find((m) => m.id === selectedOwnerId)?.name ?? null
       applyDealPatch({ owner_id: selectedOwnerId, owner_profile: { full_name: newOwnerName } })
-      toast.success('Responsável atualizado.')
+      if (res.warning) toast.warning(res.warning, { duration: 10000 })
+      else toast.success(res.leadMoved ? 'Responsável atualizado. O contato foi junto.' : 'Responsável atualizado.')
       setOwnerDialogOpen(false)
     } catch {
       toast.error('Não foi possível trocar o responsável. Tente de novo.')
@@ -862,6 +872,7 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
 
       {/* Celular: tela inteira. Telas maiores: quase toda a largura. */}
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Negócio: ${displayName}`}
@@ -876,8 +887,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
               {pipeline.name}{currentStage && <> <span className="mx-0.5 text-muted-foreground">/</span> <span className="text-muted-foreground">{currentStage.name}</span></>}
             </p>
             <div className="flex flex-shrink-0 items-center gap-1.5">
-              <button type="button" onClick={() => handleNavigateDeal('previous')} disabled={currentDealIdx <= 0} title="Negócio anterior" aria-label="Negócio anterior" className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 bg-background ui-muted-readable shadow-sm transition-all hover:bg-white/5 hover:text-foreground disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-              <button type="button" onClick={() => handleNavigateDeal('next')} disabled={currentDealIdx < 0 || currentDealIdx >= allDeals.length - 1} title="Próximo negócio" aria-label="Próximo negócio" className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 bg-background ui-muted-readable shadow-sm transition-all hover:bg-white/5 hover:text-foreground disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => handleNavigateDeal('previous')} disabled={currentDealIdx <= 0} title="Negócio anterior" aria-label="Negócio anterior" className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 bg-background ui-muted-readable shadow-sm transition-all hover:bg-ink/5 hover:text-foreground disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" onClick={() => handleNavigateDeal('next')} disabled={currentDealIdx < 0 || currentDealIdx >= allDeals.length - 1} title="Próximo negócio" aria-label="Próximo negócio" className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/30 bg-background ui-muted-readable shadow-sm transition-all hover:bg-ink/5 hover:text-foreground disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
               <div className="mx-1 h-6 w-px bg-border/40" />
               {confirmDelete ? (
                 <div className="flex items-center gap-1.5">
@@ -917,7 +928,7 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
           {/* Linha 2: identidade (esq) · valor como número-âncora + dono (dir) */}
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/55 text-base font-black text-primary-foreground shadow-lg shadow-primary/25 ring-1 ring-white/10">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/55 text-base font-black text-primary-foreground shadow-lg shadow-primary/25 ring-1 ring-ink/10">
                 {initials}
               </div>
               <h1 className="truncate text-[19px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[23px]">{displayName}</h1>
@@ -1200,7 +1211,12 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
 
                   const selectedCompany = companyOptions.find((item) => item.id === id)
                   const syncedCompanyName = companyName ?? selectedCompany?.name
-                  if (deal.lead_id && syncedCompanyName) {
+                  // A troca vale só para este negócio. O contato recebe a empresa só se
+                  // ainda não tinha uma; antes a troca levava o contato e todos os
+                  // outros negócios dele, sem aviso.
+                  const leadHasCompany = Boolean(deal.lead?.company?.trim())
+                  const syncLead = Boolean(deal.lead_id && syncedCompanyName && !leadHasCompany)
+                  if (syncLead && deal.lead_id && syncedCompanyName) {
                     const leadRes = await updateLead(deal.lead_id, {
                       company_id: id,
                       company: syncedCompanyName,
@@ -1213,7 +1229,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
 
                   applyDealPatch({
                     company_id: id,
-                    lead: deal.lead && syncedCompanyName
+                    company_name: id ? (selectedCompany?.name ?? companyName ?? null) : null,
+                    lead: deal.lead && syncedCompanyName && syncLead
                       ? { ...deal.lead, company: syncedCompanyName }
                       : deal.lead,
                   })
@@ -1247,6 +1264,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
                 key={deal.id}
                 dealId={deal.id}
                 history={history}
+                currentUserId={currentUserId}
+                isAdmin={isAdmin}
                 onRefresh={loadData}
               />
             </div>

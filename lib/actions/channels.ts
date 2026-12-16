@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@/lib/supabase/service'
 import { toUserMessage } from '@/lib/utils/errors'
 import { deleteWahaSession, logoutWahaSession } from '@/lib/waha/client'
 import { isWahaConfigured, wahaSessionName } from '@/lib/waha/config'
@@ -73,7 +74,9 @@ export async function deleteChannelConnection(connectionId: string): Promise<{ e
     }
   }
 
-  const { error } = await supabase
+  // Canal só é gravado pelo servidor (o banco não aceita escrita do usuário);
+  // o admin e o workspace já foram conferidos acima.
+  const { error } = await createServiceClient()
     .from('channel_connections')
     .update({
       status: 'disconnected',

@@ -42,6 +42,14 @@ const waitingRowSchema = z.object({
   lead_id: z.string().nullable(),
 })
 
+const edgeRowSchema = z.object({
+  conversation_id: z.string(),
+  direction: z.enum(['inbound', 'outbound']),
+  sender_type: z.string(),
+  sender_id: z.string().nullable(),
+  at: z.string(),
+})
+
 /** A função SQL é nova e ainda não está nos tipos gerados; o resultado é validado aqui. */
 type RpcCaller = {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }>
@@ -85,6 +93,20 @@ export async function getAttendanceDashboard(query: OverviewQuery): Promise<Atte
     loadMemberNames(supabase, workspaceId),
   ])
 
+  // Pontas fora da janela: espera que começou antes e resposta que veio depois.
+  // Sem elas, o tempo de resposta saía curto demais ou a conversa virava "sem resposta".
+  const edgesResult = await (supabase as unknown as RpcCaller).rpc('attendance_edges', {
+    p_workspace_id: workspaceId,
+    p_from: windowStart,
+    p_to: windowEnd,
+  })
+  if (edgesResult.error) {
+    console.error('[dashboard-atendimento] pontas da janela', edgesResult.error)
+    throw new Error('Não foi possível carregar as mensagens do painel.')
+  }
+  const edges = z.array(edgeRowSchema).safeParse(edgesResult.data ?? [])
+  if (!edges.success) throw new Error('Resposta inesperada ao carregar as mensagens do painel.')
+
   if (conversationsResult.error) {
     console.error('[dashboard-atendimento] conversas', conversationsResult.error)
     throw new Error('Não foi possível carregar as conversas do painel.')
@@ -112,6 +134,9 @@ export async function getAttendanceDashboard(query: OverviewQuery): Promise<Atte
     at: m.provider_timestamp,
     deletedAt: m.deleted_at,
   }))
+  for (const edge of edges.data) {
+    messages.push({ conversationId: edge.conversation_id, direction: edge.direction, senderType: edge.sender_type, senderId: edge.sender_id, at: edge.at })
+  }
   const metrics = buildAttendanceMetrics({ conversations, messages, range, timeZone: locale.timezone, now })
 
   const parsed = z.array(waitingRowSchema).safeParse(waitingResult.data ?? [])

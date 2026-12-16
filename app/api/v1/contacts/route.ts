@@ -18,6 +18,7 @@ import { LEAD_STATUSES } from '@/lib/api/schemas'
 import { CONTACT_SORT_FIELDS, CreateContactSchema } from '@/lib/api/contact-schemas'
 import { checkLinks, getWorkspaceOwnerId } from '@/lib/api/references'
 import { canAddLead, LEAD_LIMIT_MESSAGE } from '@/lib/limits'
+import { phoneKey } from '@/lib/services/inbound-lead-service'
 import { dispatchEvent } from '@/lib/webhooks/dispatcher'
 import { WEBHOOK_EVENTS } from '@/lib/webhooks/events'
 
@@ -39,12 +40,30 @@ export async function GET(request: Request) {
   const sort = sortParam(url, CONTACT_SORT_FIELDS, '-created_at')
   if (!sort.ok) return sort.response
   const query = searchParam(url)
+  // Achar um contato pelo e-mail (exato, sem diferenciar maiúsculas) ou pelo
+  // telefone (só os dígitos; com ou sem 55 e 9º dígito). Antes esses filtros
+  // eram ignorados e a lista inteira voltava.
+  const email = searchParam(url, 'email')
+  const phoneRaw = url.searchParams.get('phone')?.replace(/\D/g, '') ?? ''
+  if (url.searchParams.has('phone') && phoneRaw.length < 8) {
+    return apiError('VALIDATION_ERROR', 'phone precisa ter pelo menos 8 dígitos.', 400)
+  }
+  // Com DDD, o DDD também precisa bater ("11 98888-7777" não acha "21 98888-7777").
+  // Sem DDD, vale o final de 8 dígitos.
+  const key = phoneRaw ? phoneKey(phoneRaw) : ''
+  const phonePatterns = !key
+    ? null
+    : key.length === 10
+      ? [`%${key}%`, ...(/[6-9]/.test(key[2]) ? [`%${key.slice(0, 2)}9${key.slice(2)}%`] : [])]
+      : [`%${key.slice(-8)}%`]
   const p = page.value
 
   // Mesma consulta, com os mesmos filtros, para a lista e para a recontagem.
   const filtered = (head: boolean) => {
     let q = supabase.from('leads').select('*', { count: 'exact', head }).eq('workspace_id', workspaceId)
     if (query) q = q.ilike('name', `%${query}%`)
+    if (email) q = q.ilike('email', email)
+    if (phonePatterns) q = q.or(phonePatterns.map((pattern) => `search_text.ilike.${pattern}`).join(','))
     if (status.value) q = q.eq('status', status.value)
     if (ownerId.value) q = q.eq('owner_id', ownerId.value)
     if (companyId.value) q = q.eq('company_id', companyId.value)

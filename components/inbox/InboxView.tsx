@@ -484,7 +484,7 @@ export function InboxView({
   ) : null
 
   return (
-    <div className="relative flex h-full w-full min-w-0 bg-[#050606] text-gray-200">
+    <div className="relative flex h-full w-full min-w-0 bg-[rgb(var(--pf-bunker))] text-geyser">
       {showList && (
         <>
           <ConversationList
@@ -547,12 +547,12 @@ export function InboxView({
           )}
         </div>
       ) : showPendingLead ? (
-        <div className="flex-1 flex items-center justify-center p-6 text-gray-400 bg-[#050606]">
+        <div className="flex-1 flex items-center justify-center p-6 text-slate bg-[rgb(var(--pf-bunker))]">
           <div className="text-center max-w-sm">
-            <div className="w-16 h-16 bg-white/[0.02] border border-white/5 rounded-full flex items-center justify-center mx-auto mb-5">
-              <MessageSquare className="h-7 w-7 text-gray-400" />
+            <div className="w-16 h-16 bg-ink/[0.02] border border-ink/5 rounded-full flex items-center justify-center mx-auto mb-5">
+              <MessageSquare className="h-7 w-7 text-slate" />
             </div>
-            <h3 className="text-lg font-medium text-gray-200 mb-2">Este lead ainda não tem conversa</h3>
+            <h3 className="text-lg font-medium text-geyser mb-2">Este lead ainda não tem conversa</h3>
             <p className="text-sm leading-relaxed">
               {canStartWhatsApp
                 ? 'Inicie uma conversa pelo WhatsApp com o telefone do cadastro do lead.'
@@ -565,7 +565,7 @@ export function InboxView({
                   Iniciar conversa no WhatsApp
                 </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={() => setPendingLeadId(null)} className="text-gray-400">
+              <Button variant="ghost" size="sm" onClick={() => setPendingLeadId(null)} className="text-slate">
                 Ver todas as conversas
               </Button>
             </div>
@@ -573,14 +573,14 @@ export function InboxView({
         </div>
       ) : (
         !isMobile && (
-          <div className="flex-1 flex items-center justify-center p-6 text-gray-400 bg-[#050606]">
+          <div className="flex-1 flex items-center justify-center p-6 text-slate bg-[rgb(var(--pf-bunker))]">
             <div className="text-center max-w-sm">
-              <div className="w-20 h-20 bg-white/[0.02] border border-white/5 rounded-full flex items-center justify-center mx-auto mb-6">
-                <svg className="w-10 h-10 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <div className="w-20 h-20 bg-ink/[0.02] border border-ink/5 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg className="w-10 h-10 text-slate" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-gray-200 mb-2">Sua caixa de entrada</h3>
+              <h3 className="text-lg font-medium text-geyser mb-2">Sua caixa de entrada</h3>
               <p className="text-sm leading-relaxed">
                 Selecione uma conversa ao lado para ver as mensagens e responder aos seus clientes.
               </p>
@@ -595,7 +595,7 @@ export function InboxView({
           <div
             role="dialog"
             aria-label="Lead e negócio da conversa"
-            className={cn('relative h-full w-full max-w-[420px] bg-[#050606] shadow-2xl')}
+            className={cn('relative h-full w-full max-w-[420px] bg-[rgb(var(--pf-bunker))] shadow-2xl')}
             onClick={(e) => e.stopPropagation()}
           >
             <Button
@@ -603,7 +603,7 @@ export function InboxView({
               size="icon"
               onClick={() => setCrmOpen(false)}
               aria-label="Fechar painel"
-              className="absolute right-2 top-2 z-10 h-9 w-9 rounded-full text-gray-300 hover:text-white"
+              className="absolute right-2 top-2 z-10 h-9 w-9 rounded-full text-geyser hover:text-heading"
             >
               <X className="h-5 w-5" />
             </Button>

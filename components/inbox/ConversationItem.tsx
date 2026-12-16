@@ -41,8 +41,8 @@ export function ConversationItem({ conversation, isActive, onClick }: Conversati
       className={cn(
         'relative w-full flex items-start gap-3 sm:gap-4 py-4 px-4 sm:px-5 text-left transition-all duration-150',
         isActive
-          ? 'bg-white/[0.07]'
-          : 'hover:bg-white/[0.03] border-b border-white/[0.05]'
+          ? 'bg-ink/[0.07]'
+          : 'hover:bg-ink/[0.03] border-b border-ink/[0.05]'
       )}
     >
       {/* Left accent bar for active */}
@@ -52,7 +52,7 @@ export function ConversationItem({ conversation, isActive, onClick }: Conversati
 
       {/* Avatar + channel badge */}
       <div className="relative flex-shrink-0">
-        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center overflow-hidden ring-1 ring-white/10">
+        <div className="w-12 h-12 rounded-full bg-surface-strong flex items-center justify-center overflow-hidden ring-1 ring-ink/10">
           {conversation.contact_avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -61,13 +61,13 @@ export function ConversationItem({ conversation, isActive, onClick }: Conversati
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="text-gray-300 font-semibold text-[17px]">
+            <span className="text-geyser font-semibold text-[17px]">
               {initials}
             </span>
           )}
         </div>
         <div className={cn(
-          'absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full flex items-center justify-center border-2 border-[#050606]',
+          'absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full flex items-center justify-center border-2 border-[rgb(var(--pf-bunker))]',
           conversation.provider === 'instagram' ? 'bg-pink-600' : 'bg-emerald-500'
         )}>
           {conversation.provider === 'instagram' ? (
@@ -83,13 +83,13 @@ export function ConversationItem({ conversation, isActive, onClick }: Conversati
         <div className="flex justify-between items-baseline gap-2 mb-1.5">
           <h4 className={cn(
             'font-semibold text-[14.5px] truncate leading-snug',
-            isActive ? 'text-white' : 'text-gray-200'
+            isActive ? 'text-heading' : 'text-geyser'
           )}>
             {conversation.contact_name || conversation.provider_thread_id}
           </h4>
           <span className={cn(
             'text-[12px] flex-shrink-0 font-medium',
-            conversation.unread_count > 0 ? 'text-brand-light' : 'text-gray-400'
+            conversation.unread_count > 0 ? 'text-brand-light' : 'text-slate'
           )}>
             {timeStr}
           </span>
@@ -99,8 +99,8 @@ export function ConversationItem({ conversation, isActive, onClick }: Conversati
           <p className={cn(
             'text-[13px] truncate leading-snug',
             conversation.unread_count > 0
-              ? 'text-gray-200 font-medium'
-              : 'text-gray-400'
+              ? 'text-geyser font-medium'
+              : 'text-slate'
           )}>
             {formatPreview(conversation.last_message_preview)}
           </p>

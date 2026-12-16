@@ -19,7 +19,7 @@ export function CodeBlock({ code, language = 'bash' }: Props) {
   }
 
   return (
-    <div className="group relative">
+    <div className="dark-hues group relative">
       <div className="flex items-center justify-between rounded-t-lg border border-border/20 bg-zinc-900 px-4 py-2">
         <span className="text-[11px] font-medium text-zinc-500">{language}</span>
         <button

@@ -2,11 +2,11 @@ import Link from 'next/link'
 import Image from 'next/image'
 
 const linkClass =
-  'rounded-sm text-xs text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light'
+  'rounded-sm text-xs text-ink/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light'
 
 export function Footer() {
   return (
-    <footer className="relative border-t border-white/[0.06] bg-bunker py-12">
+    <footer className="relative border-t border-ink/[0.06] bg-bunker py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col items-center justify-between gap-8 sm:flex-row sm:items-start">
           {/* Logo e frase */}
@@ -17,14 +17,14 @@ export function Footer() {
                 alt=""
                 width={28}
                 height={28}
-                className="h-7 w-7 flex-shrink-0 rounded-lg shadow-[0_0_12px_rgba(76,195,151,0.3)]"
+                className="h-7 w-7 flex-shrink-0 rounded-lg shadow-[0_0_12px_rgb(var(--pf-brand-light)/0.3)]"
               />
               <div className="flex items-baseline gap-1">
                 <span className="text-sm font-bold tracking-tight text-white">WeNorth</span>
-                <span className="text-[10px] font-medium uppercase tracking-widest text-white/60">crm</span>
+                <span className="text-[10px] font-medium uppercase tracking-widest text-ink/60">crm</span>
               </div>
             </div>
-            <p className="max-w-[240px] text-center text-xs leading-relaxed text-white/60 sm:text-left">
+            <p className="max-w-[240px] text-center text-xs leading-relaxed text-ink/60 sm:text-left">
               Funil de vendas, leads e conversas em um só lugar.
             </p>
           </div>
@@ -40,8 +40,8 @@ export function Footer() {
         </div>
 
         {/* Barra inferior */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/[0.06] pt-6 sm:flex-row">
-          <p className="text-xs text-white/60">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-ink/[0.06] pt-6 sm:flex-row">
+          <p className="text-xs text-ink/60">
             © {new Date().getFullYear()} WeNorth CRM. Todos os direitos reservados.
           </p>
           <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-6 gap-y-2">

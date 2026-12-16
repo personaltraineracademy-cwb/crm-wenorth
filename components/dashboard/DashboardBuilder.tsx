@@ -112,7 +112,7 @@ export function DashboardBuilder({ data, tab = 'comercial', tabContent, salesIns
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-light">Indicadores</p>
-          <h1 className="mt-1 text-[28px] font-bold tracking-[-0.03em] text-[#f4f6f5]">Dashboard</h1>
+          <h1 className="mt-1 text-[28px] font-bold tracking-[-0.03em] text-[rgb(var(--pf-heading))]">Dashboard</h1>
           <p className="mt-1 text-sm text-slate">
             {tab === 'atendimento'
               ? 'Velocidade e volume do atendimento no período escolhido.'
@@ -131,7 +131,7 @@ export function DashboardBuilder({ data, tab = 'comercial', tabContent, salesIns
         )}
       </header>
 
-      <nav aria-label="Abas do painel" className="mb-6 flex gap-1 overflow-x-auto border-b border-[rgba(214,219,217,0.09)]">
+      <nav aria-label="Abas do painel" className="mb-6 flex gap-1 overflow-x-auto border-b border-[rgb(var(--pf-line)/0.09)]">
         {TABS.map((item) => {
           const active = item.value === tab
           return (
@@ -143,7 +143,7 @@ export function DashboardBuilder({ data, tab = 'comercial', tabContent, salesIns
               onClick={() => navigate(query, item.value)}
               className={cn(
                 '-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-[13.5px] font-medium transition-colors',
-                active ? 'border-brand-light text-[#f4f6f5]' : 'border-transparent text-slate hover:text-geyser'
+                active ? 'border-brand-light text-[rgb(var(--pf-heading))]' : 'border-transparent text-slate hover:text-geyser'
               )}
             >
               {item.label}
@@ -155,7 +155,7 @@ export function DashboardBuilder({ data, tab = 'comercial', tabContent, salesIns
       <div className="space-y-6">
         <section className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">Visão geral</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">Visão geral</h2>
             <p className="mt-1 text-sm text-slate">
               De {fmt.date(data.range.fromKey)} a {fmt.date(data.range.toKey)}
               {isPending && (
@@ -302,7 +302,7 @@ function Notice({ children, tone = 'info' }: { children: React.ReactNode; tone?:
       role={tone === 'warning' ? 'alert' : 'note'}
       className={cn(
         'flex items-start gap-2 rounded-xl border px-4 py-3 text-sm',
-        tone === 'warning' ? 'border-amber-400/30 bg-amber-400/5 text-amber-200' : 'border-[rgba(214,219,217,0.10)] bg-[#0f1110] text-slate'
+        tone === 'warning' ? 'border-amber-400/30 bg-amber-400/5 text-amber-700 dark:text-amber-200' : 'border-[rgb(var(--pf-line)/0.10)] bg-[rgb(var(--pf-surface))] text-slate'
       )}
     >
       {tone === 'warning' && <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />}
@@ -349,15 +349,15 @@ function MetricCard({
     <article
       className="card-glow relative min-h-[144px] rounded-[20px] p-5 transition-all duration-200"
       style={{
-        background: 'linear-gradient(180deg, #0f1110 0%, #0a0b0b 100%)',
-        border: '1px solid rgba(214,219,217,0.09)',
+        background: 'linear-gradient(180deg, rgb(var(--pf-surface)) 0%, rgb(var(--pf-bg-soft)) 100%)',
+        border: '1px solid rgb(var(--pf-line)/0.09)',
         boxShadow: '0 12px 32px rgba(0,0,0,0.14)',
       }}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium text-slate">{title}</p>
-          <p className="mt-3 break-words text-[28px] font-bold leading-9 tracking-[-0.04em] text-[#f4f6f5] sm:text-[32px] sm:leading-10">{value}</p>
+          <p className="mt-3 break-words text-[28px] font-bold leading-9 tracking-[-0.04em] text-[rgb(var(--pf-heading))] sm:text-[32px] sm:leading-10">{value}</p>
           <p className="mt-1 text-xs text-slate">{hint}</p>
           {goal !== undefined && (
             hasGoal ? (
@@ -392,8 +392,8 @@ function SemiCircleProgress({ value }: { value: number }) {
   return (
     <div className="flex shrink-0 flex-col items-center" aria-label={`${fmt.number(value)}% da meta`}>
       <svg width="92" height="54" viewBox="0 0 92 54" aria-hidden="true">
-        <path d="M12 46a34 34 0 0 1 68 0" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="10" strokeLinecap="round" />
-        <path d="M12 46a34 34 0 0 1 68 0" fill="none" stroke="#4cc397" strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} />
+        <path d="M12 46a34 34 0 0 1 68 0" fill="none" stroke="rgb(var(--pf-ink)/.1)" strokeWidth="10" strokeLinecap="round" />
+        <path d="M12 46a34 34 0 0 1 68 0" fill="none" stroke="rgb(var(--pf-brand-light))" strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} />
       </svg>
       <span className="-mt-2 text-xs font-semibold text-geyser">{fmt.number(value)}%</span>
     </div>
@@ -419,7 +419,7 @@ function GoalPaceSection({
   const monthPct = Math.round((elapsedDays / goalPeriod.totalDays) * 100)
 
   const cards = [
-    { key: 'sales', label: 'Vendas', target: goal?.sales ?? 0, done: done.sales, format: (v: number) => fmt.number(v, 1), color: '#4cc397', rgb: '76,195,151' },
+    { key: 'sales', label: 'Vendas', target: goal?.sales ?? 0, done: done.sales, format: (v: number) => fmt.number(v, 1), color: 'rgb(var(--pf-brand-light))', rgb: '76,195,151' },
     { key: 'revenue', label: 'Faturamento', target: goal?.revenue ?? 0, done: done.revenue, format: (v: number) => fmt.currencyValue(v), color: '#4FD1C5', rgb: '79,209,197' },
     { key: 'leads', label: 'Novas oportunidades', target: goal?.leads ?? 0, done: done.leads, format: (v: number) => fmt.number(v, 1), color: '#818CF8', rgb: '129,140,248' },
   ]
@@ -439,7 +439,7 @@ function GoalPaceSection({
       </div>
 
       {!hasAnyGoal ? (
-        <div className="flex flex-col items-start gap-3 rounded-[20px] border border-[rgba(214,219,217,0.09)] bg-[#0f1110] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col items-start gap-3 rounded-[20px] border border-[rgb(var(--pf-line)/0.09)] bg-[rgb(var(--pf-surface))] p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <Target className="mt-0.5 h-5 w-5 shrink-0 text-brand-light" aria-hidden />
             <p className="text-sm text-slate">Nenhuma meta definida para {monthLabel.toLowerCase()} neste filtro de funil.</p>
@@ -451,7 +451,7 @@ function GoalPaceSection({
           {cards.map((card) => {
             if (card.target <= 0) {
               return (
-                <article key={card.key} className="rounded-[20px] border border-[rgba(214,219,217,0.09)] bg-[#0f1110] p-6">
+                <article key={card.key} className="rounded-[20px] border border-[rgb(var(--pf-line)/0.09)] bg-[rgb(var(--pf-surface))] p-6">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate">{card.label}</p>
                   <p className="mt-3 text-sm text-slate">Sem meta para este mês.</p>
                 </article>
@@ -491,16 +491,16 @@ function MonthArc({ pct, remainingDays }: { pct: number; remainingDays: number }
   const circ = 2 * Math.PI * r
   const offset = circ - (Math.min(100, Math.max(0, pct)) / 100) * circ
   return (
-    <div className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3.5" style={{ background: 'rgba(214,219,217,0.04)', border: '1px solid rgba(214,219,217,0.08)' }}>
+    <div className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3.5" style={{ background: 'rgb(var(--pf-line)/0.04)', border: '1px solid rgb(var(--pf-line)/0.08)' }}>
       <div className="relative flex items-center justify-center">
         <svg width="44" height="44" viewBox="0 0 44 44" style={{ transform: 'rotate(-90deg)' }} aria-hidden>
-          <circle cx="22" cy="22" r={r} fill="none" stroke="rgba(214,219,217,0.10)" strokeWidth="3.5" />
-          <circle cx="22" cy="22" r={r} fill="none" stroke="#4cc397" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} />
+          <circle cx="22" cy="22" r={r} fill="none" stroke="rgb(var(--pf-line)/0.10)" strokeWidth="3.5" />
+          <circle cx="22" cy="22" r={r} fill="none" stroke="rgb(var(--pf-brand-light))" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} />
         </svg>
         <span className="absolute text-[9px] font-bold text-brand-light">{pct}%</span>
       </div>
       <div>
-        <p className="text-[12px] font-semibold leading-none text-[#f4f6f5]">{remainingDays} {remainingDays === 1 ? 'dia' : 'dias'}</p>
+        <p className="text-[12px] font-semibold leading-none text-[rgb(var(--pf-heading))]">{remainingDays} {remainingDays === 1 ? 'dia' : 'dias'}</p>
         <p className="mt-1 text-[10px] leading-none text-slate">{remainingDays === 1 ? 'restante no mês (hoje)' : 'restantes no mês, contando hoje'}</p>
       </div>
     </div>
@@ -520,19 +520,19 @@ function PaceMetricCard({
   const offset = circ - (normalized / 100) * circ
 
   return (
-    <article className="relative overflow-hidden rounded-[20px] p-6" style={{ background: 'linear-gradient(160deg, #0f1110 0%, #0a0b0b 100%)', border: '1px solid rgba(214,219,217,0.09)' }}>
+    <article className="relative overflow-hidden rounded-[20px] p-6" style={{ background: 'linear-gradient(160deg, rgb(var(--pf-surface)) 0%, rgb(var(--pf-bg-soft)) 100%)', border: '1px solid rgb(var(--pf-line)/0.09)' }}>
       <div className="absolute inset-x-0 top-0 h-[2px]" style={{ background: `rgba(${rgb},0.65)` }} />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate">{label}</p>
           <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
-            <span className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-[#f4f6f5]">{rate}</span>
+            <span className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-[rgb(var(--pf-heading))]">{rate}</span>
             {suffix && <span className="text-[12px] font-medium text-slate">{suffix}</span>}
           </div>
         </div>
         <div className="relative flex flex-shrink-0 items-center justify-center" style={{ width: 64, height: 64 }}>
           <svg width="64" height="64" viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)' }} aria-hidden>
-            <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="5" />
+            <circle cx="32" cy="32" r={r} fill="none" stroke="rgb(var(--pf-ink)/0.06)" strokeWidth="5" />
             <circle cx="32" cy="32" r={r} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1)' }} />
           </svg>
           <span className="absolute text-[13px] font-bold leading-none" style={{ color }}>{fmt.number(progress)}%</span>
@@ -548,7 +548,7 @@ function PaceMetricCard({
           <p className="mt-1 truncate text-[13px] font-semibold leading-none text-geyser">{goalStr}</p>
         </div>
       </div>
-      <div className="relative mt-3 h-2 w-full overflow-hidden rounded-full" style={{ background: 'rgba(214,219,217,0.07)' }}>
+      <div className="relative mt-3 h-2 w-full overflow-hidden rounded-full" style={{ background: 'rgb(var(--pf-line)/0.07)' }}>
         <div className="h-full rounded-full" style={{ width: `${normalized}%`, background: `rgba(${rgb},0.9)`, transition: 'width 0.8s cubic-bezier(.4,0,.2,1)' }} />
       </div>
     </article>
@@ -556,7 +556,7 @@ function PaceMetricCard({
 }
 
 function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const parts = name.replace(/[^A-Za-z0-9À-ÖØ-öø-ÿ\s]/g, ' ').trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return '?'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
@@ -567,9 +567,9 @@ function SellerSection({ sellers }: { sellers: DashboardBuilderData['overview'][
   const hasData = sellers.some((s) => s.sales > 0 || s.opportunities > 0)
 
   return (
-    <section aria-label="Resultado por vendedor" className="overflow-hidden rounded-[20px]" style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}>
-      <div className="px-5 py-4" style={{ borderBottom: '1px solid rgba(214,219,217,0.07)' }}>
-        <p className="text-[14px] font-semibold text-[#f4f6f5]">Resultado por vendedor</p>
+    <section aria-label="Resultado por vendedor" className="overflow-hidden rounded-[20px]" style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}>
+      <div className="px-5 py-4" style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.07)' }}>
+        <p className="text-[14px] font-semibold text-[rgb(var(--pf-heading))]">Resultado por vendedor</p>
         <p className="mt-0.5 text-xs text-slate">Pelo responsável de cada negócio, no período escolhido.</p>
       </div>
 
@@ -577,13 +577,13 @@ function SellerSection({ sellers }: { sellers: DashboardBuilderData['overview'][
         <p className="px-5 py-8 text-center text-sm text-slate">Nenhuma venda ou oportunidade no período.</p>
       ) : (
         <>
-          <div className="hidden grid-cols-[1fr_90px_130px_120px] gap-x-5 px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate sm:grid" style={{ background: 'rgba(214,219,217,0.02)', borderBottom: '1px solid rgba(214,219,217,0.06)' }}>
+          <div className="hidden grid-cols-[1fr_90px_130px_120px] gap-x-5 px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate sm:grid" style={{ background: 'rgb(var(--pf-line)/0.02)', borderBottom: '1px solid rgb(var(--pf-line)/0.06)' }}>
             <span>Vendedor</span>
             <span className="text-right">Vendas</span>
             <span className="text-right">Faturamento</span>
             <span className="text-right">Oportunidades</span>
           </div>
-          <ul className="divide-y divide-[rgba(214,219,217,0.06)]">
+          <ul className="divide-y divide-[rgb(var(--pf-line)/0.06)]">
             {sellers.map((seller, index) => {
               const isLeader = index === 0 && seller.sales > 0 && !seller.isFormer
               return (
@@ -591,11 +591,11 @@ function SellerSection({ sellers }: { sellers: DashboardBuilderData['overview'][
                   <div className="col-span-3 flex min-w-0 items-center gap-3 sm:col-span-1">
                     <div
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
-                      style={isLeader ? { background: 'rgba(76,195,151,0.16)', color: '#4cc397', border: '1px solid rgba(76,195,151,0.32)' } : { background: 'rgba(214,219,217,0.07)', color: 'rgba(214,219,217,0.85)' }}
+                      style={isLeader ? { background: 'rgb(var(--pf-brand-light)/0.16)', color: 'rgb(var(--pf-brand-light))', border: '1px solid rgb(var(--pf-brand-light)/0.32)' } : { background: 'rgb(var(--pf-line)/0.07)', color: 'rgb(var(--pf-line)/0.85)' }}
                     >
                       {seller.isFormer ? '—' : getInitials(seller.name)}
                     </div>
-                    <p className="truncate text-[13.5px] font-semibold text-[#f4f6f5]">
+                    <p className="truncate text-[13.5px] font-semibold text-[rgb(var(--pf-heading))]">
                       {seller.name}
                       {isLeader && <span className="ml-1.5 text-xs font-medium text-brand-light">Líder</span>}
                     </p>
@@ -655,7 +655,7 @@ function FunnelSection({ funnels, hasPipelines, isAdmin }: { funnels: DashboardF
           </p>
         </div>
         {funnels.length > 0 && (
-          <div className="flex rounded-xl p-1" role="group" aria-label="Forma de exibição" style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}>
+          <div className="flex rounded-xl p-1" role="group" aria-label="Forma de exibição" style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}>
             {([
               { key: 'bars', label: 'Barras' },
               { key: 'funnel', label: 'Funil' },
@@ -667,8 +667,8 @@ function FunnelSection({ funnels, hasPipelines, isAdmin }: { funnels: DashboardF
                 aria-pressed={view === option.key}
                 onClick={() => changeView(option.key)}
                 className={cn(
-                  'rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(76,195,151,0.6)]',
-                  view === option.key ? 'bg-primary text-white' : 'text-slate hover:bg-[rgba(214,219,217,0.06)] hover:text-geyser'
+                  'rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--pf-brand-light)/0.6)]',
+                  view === option.key ? 'bg-primary text-white' : 'text-slate hover:bg-[rgb(var(--pf-line)/0.06)] hover:text-geyser'
                 )}
               >
                 {option.label}
@@ -679,7 +679,7 @@ function FunnelSection({ funnels, hasPipelines, isAdmin }: { funnels: DashboardF
       </div>
 
       {funnels.length === 0 ? (
-        <div className="mt-3 rounded-[20px] p-8 text-center text-sm text-slate" style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}>
+        <div className="mt-3 rounded-[20px] p-8 text-center text-sm text-slate" style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}>
           {hasPipelines
             ? 'Nenhum funil para mostrar.'
             : isAdmin
@@ -719,9 +719,9 @@ function FunnelCard({ funnel, view, showName }: { funnel: DashboardFunnel; view:
   const bottleneckId = getBottleneckId(stages)
 
   return (
-    <div className="rounded-[20px] p-4 sm:p-5" style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}>
+    <div className="rounded-[20px] p-4 sm:p-5" style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}>
       {showName && (
-        <p className="mb-3 text-sm font-semibold text-[#f4f6f5]">
+        <p className="mb-3 text-sm font-semibold text-[rgb(var(--pf-heading))]">
           {funnel.pipelineName}
           <span className="ml-2 text-xs font-medium text-slate">{fmt.number(funnel.openTotal)} {funnel.openTotal === 1 ? 'negócio aberto' : 'negócios abertos'}</span>
         </p>
@@ -740,13 +740,14 @@ function FunnelCard({ funnel, view, showName }: { funnel: DashboardFunnel; view:
                   <p className="truncate text-sm font-semibold text-geyser">{stage.name}</p>
                   <p className="text-xs text-slate">{stageCaption(fmt, stage)}</p>
                 </div>
-                <div className="h-8 overflow-hidden rounded-lg" style={{ background: 'rgba(214,219,217,0.05)' }}>
+                <div className="h-8 overflow-hidden rounded-lg" style={{ background: 'rgb(var(--pf-line)/0.05)' }}>
                   <div
                     className="flex h-full items-center justify-end rounded-lg px-3 text-xs font-bold"
                     style={{
                       width: `${width}%`,
-                      background: isBottleneck ? '#FFD166' : stage.kind === 'open' ? '#0e5a3c' : 'rgba(214,219,217,0.18)',
-                      color: isBottleneck ? '#050606' : '#ffffff',
+                      background: isBottleneck ? '#FFD166' : stage.kind === 'open' ? '#0e5a3c' : 'rgb(var(--pf-line)/0.18)',
+                      // Barra cinza (ganho/perdido) com número branco sumia no tema claro.
+                      color: isBottleneck ? '#0f1412' : stage.kind === 'open' ? '#ffffff' : 'rgb(var(--pf-heading))',
                     }}
                   >
                     {fmt.number(stage.count)}
@@ -755,7 +756,7 @@ function FunnelCard({ funnel, view, showName }: { funnel: DashboardFunnel; view:
                 <div className="text-left text-xs text-slate lg:text-right">
                   <span className="font-semibold text-geyser">{fmt.currencyValue(stage.value)}</span>
                   {stage.avgDaysInStage !== null && <span className="ml-2">· {daysLabel(fmt, stage.avgDaysInStage)} na etapa (média)</span>}
-                  {isBottleneck && <span className="ml-2 font-semibold text-amber-300">gargalo</span>}
+                  {isBottleneck && <span className="ml-2 font-semibold text-amber-700 dark:text-amber-300">gargalo</span>}
                 </div>
               </div>
             )
@@ -766,7 +767,7 @@ function FunnelCard({ funnel, view, showName }: { funnel: DashboardFunnel; view:
           {stages.map((stage) => {
             const width = Math.max(55, (stage.count / maxCount) * 100)
             return (
-              <div key={stage.stageId} className="rounded-xl px-4 py-3 text-center text-white" style={{ width: `${width}%`, background: stage.kind === 'open' ? '#0e5a3c' : 'rgba(214,219,217,0.14)' }}>
+              <div key={stage.stageId} className={cn('rounded-xl px-4 py-3 text-center', stage.kind === 'open' ? 'text-white' : 'text-heading')} style={{ width: `${width}%`, background: stage.kind === 'open' ? '#0e5a3c' : 'rgb(var(--pf-line)/0.14)' }}>
                 <p className="truncate text-sm font-bold">{stage.name}</p>
                 <p className="text-xs">{fmt.number(stage.count)} {stage.count === 1 ? 'negócio' : 'negócios'} · {fmt.currencyValue(stage.value)}</p>
               </div>
@@ -781,10 +782,10 @@ function FunnelCard({ funnel, view, showName }: { funnel: DashboardFunnel; view:
                 className="min-w-0 flex-1 rounded-[16px] p-3.5"
                 style={stage.stageId === bottleneckId
                   ? { background: 'rgba(255,209,102,0.08)', border: '1px solid rgba(255,209,102,0.22)' }
-                  : { background: 'rgba(214,219,217,0.04)', border: '1px solid rgba(214,219,217,0.08)' }}
+                  : { background: 'rgb(var(--pf-line)/0.04)', border: '1px solid rgb(var(--pf-line)/0.08)' }}
               >
                 <p className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-slate">{stage.name}</p>
-                <p className="mt-2 text-[22px] font-bold tracking-[-0.04em] text-[#f4f6f5]">{fmt.number(stage.count)}</p>
+                <p className="mt-2 text-[22px] font-bold tracking-[-0.04em] text-[rgb(var(--pf-heading))]">{fmt.number(stage.count)}</p>
                 <p className="mt-1 truncate text-xs text-slate">{fmt.currencyValue(stage.value)}</p>
                 <p className="mt-1 truncate text-[11px] text-slate">{stageCaption(fmt, stage)}</p>
               </div>
@@ -867,8 +868,8 @@ function DatePickerPopover({
       <PopoverTrigger
         disabled={disabled}
         aria-label={`Período: ${label}`}
-        className="flex h-11 w-full items-center gap-2 rounded-xl px-3.5 text-sm text-geyser outline-none transition-all duration-200 hover:border-[rgba(214,219,217,0.20)] focus-visible:border-[rgba(76,195,151,0.60)] focus-visible:ring-4 focus-visible:ring-[rgba(76,195,151,0.12)] disabled:opacity-50 sm:min-w-[210px]"
-        style={{ background: '#0a0b0b', border: '1px solid rgba(214,219,217,0.12)' }}
+        className="flex h-11 w-full items-center gap-2 rounded-xl px-3.5 text-sm text-geyser outline-none transition-all duration-200 hover:border-[rgb(var(--pf-line)/0.20)] focus-visible:border-[rgb(var(--pf-brand-light)/0.60)] focus-visible:ring-4 focus-visible:ring-[rgb(var(--pf-brand-light)/0.12)] disabled:opacity-50 sm:min-w-[210px]"
+        style={{ background: 'rgb(var(--pf-bg-soft))', border: '1px solid rgb(var(--pf-line)/0.12)' }}
       >
         <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-slate" aria-hidden />
         <span className="flex-1 truncate text-left">{label}</span>
@@ -877,12 +878,12 @@ function DatePickerPopover({
       <PopoverContent
         className="w-auto max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[20px] p-0"
         align="end"
-        style={{ background: '#151817', border: '1px solid rgba(214,219,217,0.12)', boxShadow: '0 24px 64px rgba(0,0,0,0.42)' }}
+        style={{ background: 'rgb(var(--pf-surface-elevated))', border: '1px solid rgb(var(--pf-line)/0.12)', boxShadow: '0 24px 64px rgba(0,0,0,0.42)' }}
       >
         <div className="flex max-h-[80vh] flex-col overflow-y-auto md:flex-row">
-          <div className="flex flex-col py-2 md:w-44" role="radiogroup" aria-label="Período" style={{ borderRight: '1px solid rgba(214,219,217,0.08)' }}>
+          <div className="flex flex-col py-2 md:w-44" role="radiogroup" aria-label="Período" style={{ borderRight: '1px solid rgb(var(--pf-line)/0.08)' }}>
             {OVERVIEW_PERIODS.map((value) => (
-              <label key={value} className="flex cursor-pointer items-center gap-2.5 px-4 py-2 text-sm transition-colors" style={preset === value ? { background: 'rgba(76,195,151,0.08)' } : undefined}>
+              <label key={value} className="flex cursor-pointer items-center gap-2.5 px-4 py-2 text-sm transition-colors" style={preset === value ? { background: 'rgb(var(--pf-brand-light)/0.08)' } : undefined}>
                 <input type="radio" name="dashboard-period" checked={preset === value} onChange={() => choosePreset(value)} className="accent-canary" />
                 <span className={cn('select-none', preset === value ? 'font-semibold text-brand-light' : 'text-slate')}>{PERIOD_LABELS[value]}</span>
               </label>
@@ -899,7 +900,7 @@ function DatePickerPopover({
                 className="p-3"
                 locale={ptBR}
               />
-              <div className="flex items-center justify-between gap-2 p-3" style={{ borderTop: '1px solid rgba(214,219,217,0.08)' }}>
+              <div className="flex items-center justify-between gap-2 p-3" style={{ borderTop: '1px solid rgb(var(--pf-line)/0.08)' }}>
                 <p className="text-xs text-slate">{range.from && !range.to ? 'Escolha o dia final.' : !range.from ? 'Escolha o dia inicial.' : ''}</p>
                 <div className="flex gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>Cancelar</Button>
@@ -1065,7 +1066,7 @@ function GoalsModal({
           <DialogDescription>Metas mensais do time. Deixe em branco o que não quiser acompanhar.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex gap-1 rounded-xl p-1" role="tablist" style={{ background: '#0a0b0b', border: '1px solid rgba(214,219,217,0.09)' }}>
+        <div className="flex gap-1 rounded-xl p-1" role="tablist" style={{ background: 'rgb(var(--pf-bg-soft))', border: '1px solid rgb(var(--pf-line)/0.09)' }}>
           {([['edit', 'Configurar'], ['list', 'Todas as metas']] as const).map(([key, label]) => (
             <button
               key={key}
@@ -1074,7 +1075,7 @@ function GoalsModal({
               aria-selected={tab === key}
               onClick={() => changeTab(key)}
               className={cn(
-                'flex-1 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(76,195,151,0.6)]',
+                'flex-1 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--pf-brand-light)/0.6)]',
                 tab === key ? 'bg-primary font-semibold text-white' : 'text-slate hover:text-geyser'
               )}
             >
@@ -1100,7 +1101,6 @@ function GoalsModal({
                 <GoalInput label="Meta de novas oportunidades" inputMode="numeric" value={draft.leads} error={errors.leads} disabled={saving} onChange={(leads) => setDraft({ ...draft, leads })} />
                 <GoalInput label="Meta de vendas" inputMode="numeric" value={draft.sales} error={errors.sales} disabled={saving} onChange={(sales) => setDraft({ ...draft, sales })} />
                 <GoalInput label={`Meta de faturamento do mês (${fmt.currencySymbol})`} inputMode="decimal" value={draft.revenue} error={errors.revenue} disabled={saving} onChange={(revenue) => setDraft({ ...draft, revenue })} />
-                <GoalInput label={`Meta anual de faturamento (${fmt.currencySymbol})`} inputMode="decimal" value={draft.annualRevenue} error={errors.annualRevenue} disabled={saving} onChange={(annualRevenue) => setDraft({ ...draft, annualRevenue })} />
               </div>
             )}
 
@@ -1121,9 +1121,9 @@ function GoalsModal({
             ) : allGoals.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate">Nenhuma meta salva ainda.</p>
             ) : (
-              <div className="max-h-[340px] w-full min-w-0 overflow-auto rounded-[16px]" style={{ border: '1px solid rgba(214,219,217,0.09)' }}>
+              <div className="max-h-[340px] w-full min-w-0 overflow-auto rounded-[16px]" style={{ border: '1px solid rgb(var(--pf-line)/0.09)' }}>
                 <table className="w-full min-w-[440px] text-sm">
-                  <thead className="sticky top-0 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate" style={{ background: '#151817', borderBottom: '1px solid rgba(214,219,217,0.07)' }}>
+                  <thead className="sticky top-0 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate" style={{ background: 'rgb(var(--pf-surface-elevated))', borderBottom: '1px solid rgb(var(--pf-line)/0.07)' }}>
                     <tr>
                       <th className="px-3 py-2.5 text-left">Mês</th>
                       <th className="px-3 py-2.5 text-left">Funil</th>
@@ -1135,8 +1135,8 @@ function GoalsModal({
                   </thead>
                   <tbody>
                     {allGoals.map((entry) => (
-                      <tr key={`${entry.year}-${entry.month}-${entry.pipelineId ?? 'todos'}`} style={{ borderBottom: '1px solid rgba(214,219,217,0.06)' }}>
-                        <td className="whitespace-nowrap px-3 py-3 font-semibold text-[#f4f6f5]">{MONTHS[entry.month - 1]} {entry.year}</td>
+                      <tr key={`${entry.year}-${entry.month}-${entry.pipelineId ?? 'todos'}`} style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.06)' }}>
+                        <td className="whitespace-nowrap px-3 py-3 font-semibold text-[rgb(var(--pf-heading))]">{MONTHS[entry.month - 1]} {entry.year}</td>
                         <td className="max-w-[110px] truncate px-3 py-3 text-slate">{pipelineName(entry.pipelineId)}</td>
                         <td className="px-3 py-3 text-right text-geyser">{entry.leads > 0 ? fmt.number(entry.leads) : '—'}</td>
                         <td className="px-3 py-3 text-right text-geyser">{entry.sales > 0 ? fmt.number(entry.sales) : '—'}</td>
@@ -1144,7 +1144,7 @@ function GoalsModal({
                         <td className="px-3 py-3 text-right">
                           <button
                             type="button"
-                            className="whitespace-nowrap rounded text-xs font-semibold text-brand-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(76,195,151,0.6)]"
+                            className="whitespace-nowrap rounded text-xs font-semibold text-brand-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--pf-brand-light)/0.6)]"
                             onClick={() => {
                               onApply(entry.month, entry.year, entry.pipelineId && pipelines.some((p) => p.id === entry.pipelineId) ? entry.pipelineId : null)
                               onOpenChange(false)
@@ -1186,8 +1186,8 @@ function ModalSelect({
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="text-[12px] font-medium uppercase tracking-[0.08em] text-slate">{label}</span>
       <Select items={items} value={value} disabled={disabled} onValueChange={(v) => { if (typeof v === 'string') onChange(v) }}>
-        <SelectTrigger className="w-full" aria-label={label}>
-          <SelectValue />
+        <SelectTrigger className="w-full min-w-0 overflow-hidden" aria-label={label}>
+          <SelectValue className="min-w-0 overflow-hidden" />
         </SelectTrigger>
         <SelectContent>
           {items.map((item) => (
@@ -1230,8 +1230,8 @@ function GoalInput({
         aria-describedby={error ? `${id}-erro` : undefined}
         onChange={(event) => onChange(event.target.value)}
         className={cn(
-          'h-11 w-full rounded-xl border bg-[#0a0b0b] px-3.5 text-sm text-[#f4f6f5] outline-none transition-all duration-200 placeholder:text-slate focus-visible:border-[rgba(76,195,151,0.60)] focus-visible:ring-4 focus-visible:ring-[rgba(76,195,151,0.12)] disabled:opacity-50',
-          error ? 'border-danger' : 'border-[rgba(214,219,217,0.12)]'
+          'h-11 w-full rounded-xl border bg-[rgb(var(--pf-bg-soft))] px-3.5 text-sm text-[rgb(var(--pf-heading))] outline-none transition-all duration-200 placeholder:text-slate focus-visible:border-[rgb(var(--pf-brand-light)/0.60)] focus-visible:ring-4 focus-visible:ring-[rgb(var(--pf-brand-light)/0.12)] disabled:opacity-50',
+          error ? 'border-danger' : 'border-[rgb(var(--pf-line)/0.12)]'
         )}
       />
       {error && <p id={`${id}-erro`} className="text-xs text-danger">{error}</p>}

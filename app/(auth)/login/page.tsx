@@ -41,6 +41,8 @@ function LoginForm() {
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
+    // Vindo do convite: o e-mail convidado já vem preenchido.
+    defaultValues: searchParams.get('email') ? { email: searchParams.get('email')!.trim().slice(0, 254) } : undefined,
   })
 
   async function onSubmit(data: LoginForm) {
@@ -90,7 +92,7 @@ function LoginForm() {
           <Label htmlFor="password">Senha</Label>
           <Link
             href="/forgot-password"
-            className="text-xs text-muted-foreground transition-colors hover:text-[#4cc397]"
+            className="text-xs text-muted-foreground transition-colors hover:text-[rgb(var(--pf-brand-light))]"
           >
             Esqueceu a senha?
           </Link>
@@ -141,7 +143,7 @@ function RegisterLink() {
   const next = searchParams.get('next')
   const href = next ? `/register?next=${encodeURIComponent(next)}` : '/register'
   return (
-    <Link href={href} className="font-semibold text-[#4cc397] transition-opacity hover:opacity-80">
+    <Link href={href} className="font-semibold text-[rgb(var(--pf-brand-light))] transition-opacity hover:opacity-80">
       Criar conta grátis
     </Link>
   )
@@ -162,9 +164,9 @@ export default function LoginPage() {
       </div>
 
       {/* Card glass com acento verde no topo */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03] p-7 shadow-[0_30px_80px_rgba(0,0,0,0.55),0_0_60px_hsl(158_50%_53%/0.06)] backdrop-blur-xl sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl border border-ink/[0.08] bg-ink/[0.03] p-7 shadow-[0_30px_80px_rgba(0,0,0,0.55),0_0_60px_hsl(158_50%_53%/0.06)] backdrop-blur-xl sm:p-8">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#0e5a3c]/60 to-transparent" />
-        <Suspense fallback={<div className="h-52 animate-pulse rounded-xl bg-white/[0.04]" />}>
+        <Suspense fallback={<div className="h-52 animate-pulse rounded-xl bg-ink/[0.04]" />}>
           <LoginForm />
         </Suspense>
       </div>

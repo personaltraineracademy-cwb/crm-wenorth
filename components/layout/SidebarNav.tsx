@@ -85,15 +85,15 @@ export function SidebarNav({ onItemClick, pipelines = [], inboxUnreadCount = 0, 
           height: 'var(--nav-h)',
           fontSize: 'var(--nav-font)',
           ...(active ? {
-            background: 'rgba(76,195,151,0.10)',
-            border: '1px solid rgba(76,195,151,0.18)',
+            background: 'rgb(var(--pf-brand-light)/0.10)',
+            border: '1px solid rgb(var(--pf-brand-light)/0.18)',
           } : {}),
         }}
       >
         {!active && (
           <span
             className="absolute inset-0 rounded-xl opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-            style={{ background: 'rgba(214,219,217,0.05)' }}
+            style={{ background: 'rgb(var(--pf-line)/0.05)' }}
           />
         )}
         {active && !collapsed && (
@@ -147,15 +147,15 @@ export function SidebarNav({ onItemClick, pipelines = [], inboxUnreadCount = 0, 
             height: 'var(--nav-h)',
             fontSize: 'var(--nav-font)',
             ...(pathname === '/pipeline' ? {
-              background: 'rgba(76,195,151,0.10)',
-              border: '1px solid rgba(76,195,151,0.18)',
+              background: 'rgb(var(--pf-brand-light)/0.10)',
+              border: '1px solid rgb(var(--pf-brand-light)/0.18)',
             } : {}),
           }}
         >
           <Columns3 style={{ width: 'var(--nav-icon)', height: 'var(--nav-icon)' }} />
         </button>
 
-        <div className="mx-auto my-3 h-px w-8" style={{ background: 'rgba(214,219,217,0.10)' }} />
+        <div className="mx-auto my-3 h-px w-8" style={{ background: 'rgb(var(--pf-line)/0.10)' }} />
 
         {settingsNavItems.map(renderLink)}
       </nav>
@@ -190,15 +190,15 @@ export function SidebarNav({ onItemClick, pipelines = [], inboxUnreadCount = 0, 
             height: 'var(--nav-h)',
             fontSize: 'var(--nav-font)',
             ...(pathname === '/pipeline' ? {
-              background: 'rgba(76,195,151,0.10)',
-              border: '1px solid rgba(76,195,151,0.18)',
+              background: 'rgb(var(--pf-brand-light)/0.10)',
+              border: '1px solid rgb(var(--pf-brand-light)/0.18)',
             } : {}),
           }}
         >
           {pathname !== '/pipeline' && (
             <span
               className="absolute inset-0 rounded-xl opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-              style={{ background: 'rgba(214,219,217,0.05)' }}
+              style={{ background: 'rgb(var(--pf-line)/0.05)' }}
             />
           )}
           <div className="relative flex min-w-0 items-center gap-3">
@@ -241,7 +241,7 @@ export function SidebarNav({ onItemClick, pipelines = [], inboxUnreadCount = 0, 
                       ? 'text-geyser'
                       : 'text-slate hover:text-geyser'
                   )}
-                  style={isActivePipeline ? { background: 'rgba(214,219,217,0.07)' } : undefined}
+                  style={isActivePipeline ? { background: 'rgb(var(--pf-line)/0.07)' } : undefined}
                 >
                   {pipeline.name}
                 </Link>

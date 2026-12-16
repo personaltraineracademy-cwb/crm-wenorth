@@ -131,11 +131,23 @@ export async function connectMetaAds(input: unknown): Promise<Result<{ rows: num
     })),
   )
   if (accError) return { ok: false, error: 'Não foi possível salvar as contas de anúncios.' }
+  // Campanhas e números de contas que não estão mais escolhidas (ou de um token
+  // antigo) saem: senão vendas do CRM seriam atribuídas a elas.
+  await removeUnselectedAccountData(db, workspaceId, accountIds)
 
   const sync = await syncMetaWorkspace(db, workspaceId, FIRST_SYNC_DAYS, true)
   revalidatePath('/settings/meta-ads')
   revalidatePath('/dashboard')
   return { ok: true, rows: sync.rows, ...(sync.ok ? {} : { syncError: sync.error }) }
+}
+
+/** Apaga números diários e campanhas das contas fora da lista (ids já validados: act_<dígitos>). */
+async function removeUnselectedAccountData(db: ReturnType<typeof createMetaServiceClient>, workspaceId: string, keep: string[]) {
+  const list = `(${keep.join(',')})`
+  await Promise.all([
+    db.from('meta_ads_insights_daily').delete().eq('workspace_id', workspaceId).not('account_id', 'in', list),
+    db.from('meta_ads_campaigns').delete().eq('workspace_id', workspaceId).not('account_id', 'in', list),
+  ])
 }
 
 export async function updateMetaAdsAccounts(input: unknown): Promise<Result> {
@@ -152,8 +164,8 @@ export async function updateMetaAdsAccounts(input: unknown): Promise<Result> {
   for (const id of Array.from(known)) {
     await db.from('meta_ads_accounts').update({ selected: parsed.data.includes(id) }).eq('workspace_id', workspaceId).eq('account_id', id)
   }
-  // Conta desmarcada sai do painel; conta nova entra com os últimos 90 dias.
-  await db.from('meta_ads_insights_daily').delete().eq('workspace_id', workspaceId).not('account_id', 'in', `(${parsed.data.join(',')})`)
+  // Conta desmarcada sai do painel (números e campanhas); conta nova entra com os últimos 90 dias.
+  await removeUnselectedAccountData(db, workspaceId, parsed.data)
   await syncMetaWorkspace(db, workspaceId, FIRST_SYNC_DAYS, true)
   revalidatePath('/settings/meta-ads')
   revalidatePath('/dashboard')
@@ -161,13 +173,13 @@ export async function updateMetaAdsAccounts(input: unknown): Promise<Result> {
 }
 
 /** Qualquer membro pode pedir atualização; a rotina ignora pedidos seguidos (2 min). */
-export async function refreshMetaAds(): Promise<Result<{ rows: number }>> {
+export async function refreshMetaAds(): Promise<Result<{ rows: number; skipped: boolean }>> {
   const guard = await requireMember()
   if (!guard.ok) return { ok: false, error: guard.error }
   const result = await syncMetaWorkspace(createMetaServiceClient(), guard.ctx.workspaceId, 7)
   revalidatePath('/dashboard')
   if (!result.ok) return { ok: false, error: result.error ?? 'Não foi possível atualizar.' }
-  return { ok: true, rows: result.rows }
+  return { ok: true, rows: result.rows, skipped: result.skipped === true }
 }
 
 /** Apaga token, contas e números deste workspace. */

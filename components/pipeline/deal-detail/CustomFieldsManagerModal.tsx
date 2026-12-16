@@ -11,6 +11,7 @@ import {
 import type { CustomFieldDefinition, CustomFieldEntity, CustomFieldType } from '@/types/supabase'
 import { toast } from 'sonner'
 import { CREATABLE_FIELD_TYPES } from './CustomFieldsInline'
+import { Button } from '@/components/ui/button'
 
 interface CustomFieldsManagerModalProps {
   entityType: CustomFieldEntity
@@ -312,7 +313,7 @@ export function CustomFieldsManagerModal({ entityType, onClose, onUpdated }: Cus
                     <div className="mt-2 flex flex-col gap-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-[12px] text-foreground">Excluir este campo? Todos os dados salvos nele serão perdidos.</span>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => setConfirmDeleteId(null)} disabled={deleting} className="rounded-lg px-3 py-1.5 text-[12px] text-muted-foreground hover:bg-white/5 hover:text-foreground">Cancelar</button>
+                        <button type="button" onClick={() => setConfirmDeleteId(null)} disabled={deleting} className="rounded-lg px-3 py-1.5 text-[12px] text-muted-foreground hover:bg-ink/5 hover:text-foreground">Cancelar</button>
                         <button type="button" onClick={() => handleDeleteField(field.id)} disabled={deleting} className="rounded-lg bg-red-500 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-red-600 disabled:opacity-50">
                           {deleting ? 'Excluindo...' : 'Excluir'}
                         </button>
@@ -336,13 +337,9 @@ export function CustomFieldsManagerModal({ entityType, onClose, onUpdated }: Cus
 
         {/* Footer */}
         <div className="flex justify-end border-t border-border/10 bg-muted/5 px-4 py-4 sm:px-8 sm:py-6">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl bg-foreground px-8 py-3 text-[13px] font-bold text-background shadow-lg transition-all hover:opacity-90"
-          >
+          <Button type="button" onClick={onClose} className="px-8">
             Concluir
-          </button>
+          </Button>
         </div>
       </div>
     </div>

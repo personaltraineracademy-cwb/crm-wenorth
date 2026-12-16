@@ -32,10 +32,10 @@ function Section({ title, description, children }: {
   return (
     <div
       className="overflow-hidden rounded-[20px]"
-      style={{ background: 'linear-gradient(180deg,#0f1110 0%,#0a0b0b 100%)', border: '1px solid rgba(214,219,217,0.09)', boxShadow: '0 12px 32px rgba(0,0,0,0.14)' }}
+      style={{ background: 'linear-gradient(180deg,rgb(var(--pf-surface)) 0%,rgb(var(--pf-bg-soft)) 100%)', border: '1px solid rgb(var(--pf-line)/0.09)', boxShadow: '0 12px 32px rgba(0,0,0,0.14)' }}
     >
-      <div className="px-6 py-5" style={{ borderBottom: '1px solid rgba(214,219,217,0.08)' }}>
-        <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#f4f6f5]">{title}</h3>
+      <div className="px-6 py-5" style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.08)' }}>
+        <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[rgb(var(--pf-heading))]">{title}</h3>
         <p className="mt-0.5 text-[13px] text-slate">{description}</p>
       </div>
       <div className="px-6 py-5">
@@ -164,7 +164,7 @@ export function AccountSettingsClient({ profile, email, pendingEmail, emailConfi
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">Perfil</h2>
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">Perfil</h2>
         <p className="mt-0.5 text-sm text-slate">Gerencie suas informações pessoais e segurança da conta.</p>
       </div>
 
@@ -373,10 +373,10 @@ export function AccountSettingsClient({ profile, email, pendingEmail, emailConfi
                 }}
                 className="flex flex-col gap-1.5 rounded-xl p-4 text-left transition-all"
                 style={{
-                  background: active ? 'rgba(76,195,151,0.08)' : 'rgba(214,219,217,0.03)',
+                  background: active ? 'rgb(var(--pf-brand-light)/0.08)' : 'rgb(var(--pf-line)/0.03)',
                   border: active
-                    ? '1px solid rgba(76,195,151,0.30)'
-                    : '1px solid rgba(214,219,217,0.08)',
+                    ? '1px solid rgb(var(--pf-brand-light)/0.30)'
+                    : '1px solid rgb(var(--pf-line)/0.08)',
                 }}
               >
                 {/* Mini preview */}
@@ -389,7 +389,7 @@ export function AccountSettingsClient({ profile, email, pendingEmail, emailConfi
                     <div
                       key={i}
                       className={`w-full rounded-full ${h}`}
-                      style={{ background: active ? 'rgba(76,195,151,0.5)' : 'rgba(214,219,217,0.2)' }}
+                      style={{ background: active ? 'rgb(var(--pf-brand-light)/0.5)' : 'rgb(var(--pf-line)/0.2)' }}
                     />
                   ))}
                 </div>

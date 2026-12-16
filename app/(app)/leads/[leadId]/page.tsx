@@ -31,7 +31,7 @@ export default async function LeadDetailPage({ params }: LeadDetailPageProps) {
     getActivities(leadId),
     getLeadDealActivities(leadId),
     getCompanies().catch((): CompanyWithStats[] => []),
-    isAdmin ? getLeadOwnerOptions() : Promise.resolve([]),
+    getLeadOwnerOptions(),
   ])
 
   return (
@@ -49,12 +49,13 @@ export default async function LeadDetailPage({ params }: LeadDetailPageProps) {
 
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[288px_minmax(0,1fr)]">
         <LeadDetailClient lead={lead} companies={companies}>
-          <LeadProfile lead={lead} companies={companies} isAdmin={isAdmin} members={members} />
+          <LeadProfile lead={lead} companies={companies} isAdmin={isAdmin} members={isAdmin ? members : []} />
         </LeadDetailClient>
 
         <LeadContentTabs
           activities={activities}
           dealActivities={dealActivities}
+          members={members}
           leadId={leadId}
           workspaceId={lead.workspace_id}
         />

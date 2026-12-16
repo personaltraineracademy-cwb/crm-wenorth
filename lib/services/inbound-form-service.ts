@@ -3,10 +3,13 @@ import type { Database, Json } from '@/types/supabase'
 import type { ApiErrorCode } from '@/lib/api/response'
 import { formatIssues } from '@/lib/api/http'
 import { addHistoryNoteService } from './history-service'
+import { notifyNewLeadOwner } from '@/lib/notifications/team'
+import { warnWorkspaceLeadLimit } from '@/lib/channels/inbound'
 import { InboundFormLeadSchema, processInboundLead } from './inbound-lead-service'
 import { validateFieldValue } from './custom-field-validation'
 import {
   buildAnswersNote,
+  cleanFormPhone,
   detectContactFields,
   extractTracking,
   flattenFormPayload,
@@ -318,7 +321,7 @@ export async function processFormSubmission(input: SubmissionInput): Promise<Sub
     const incomingTags = f.tags ? f.tags.split(',') : []
     const candidate: Record<string, unknown> = {
       email: f.email,
-      phone: f.phone,
+      phone: cleanFormPhone(f.phone),
       company_name: f.company_name,
       job_title: f.job_title,
       estimated_value: f.estimated_value,
@@ -369,10 +372,20 @@ export async function processFormSubmission(input: SubmissionInput): Promise<Sub
       defaultStageId: config.default_stage_id,
       defaultOwnerId: config.default_owner_id,
       actorUserId: null,
+      // UTMs (do corpo ou da URL do webhook) viram campos de origem do lead e do negócio.
+      tracking: {
+        utm_source: tracking.utm_source ?? null,
+        utm_medium: tracking.utm_medium ?? null,
+        utm_campaign: tracking.utm_campaign ?? null,
+        utm_term: tracking.utm_term ?? null,
+        utm_content: tracking.utm_content ?? null,
+        origin: 'Formulário',
+      },
     })
     if (result.error) {
       const status: SubmissionStatus = result.error.code === 'PLAN_LIMIT' ? 'limite_do_plano' : 'erro'
       await finishSubmission(supabase, submissionId, { status, errorMessage: result.error.message })
+      if (status === 'limite_do_plano') await warnWorkspaceLeadLimit(supabase, workspaceId)
       await pruneSubmissions(supabase, config.id)
       return {
         httpStatus: result.error.status,
@@ -394,6 +407,15 @@ export async function processFormSubmission(input: SubmissionInput): Promise<Sub
 
     const status: SubmissionStatus = action === 'contact_created_deal_created' ? 'lead_criado' : 'lead_existente'
     await finishSubmission(supabase, submissionId, { status, contactId, dealId })
+    if (status === 'lead_criado') {
+      await notifyNewLeadOwner(supabase, {
+        workspaceId,
+        dealId,
+        leadId: contactId,
+        title: `Novo lead do formulário: ${name}`,
+        body: `Chegou pelo formulário "${config.name}" e virou negócio no funil, com você como responsável.`,
+      })
+    }
     await pruneSubmissions(supabase, config.id)
     return { httpStatus: status === 'lead_criado' ? 201 : 200, status, submissionId, contactId, dealId }
   } catch (err) {

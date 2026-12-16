@@ -31,6 +31,18 @@ export const WAHA_DISCONNECTED_MESSAGE =
   'O WhatsApp está desconectado. Peça a um administrador para reconectar em Configurações → Canais.'
 
 /** Mensagem em português para uma falha do WAHA, sem expor detalhe técnico. */
+/**
+ * Erro de envio. Se o prazo acabou sem resposta, a mensagem pode ter saído
+ * mesmo assim: pedir "tente de novo" faria o cliente receber duas vezes. Se ela
+ * saiu, aparece sozinha na conversa em instantes (o WAHA avisa o envio).
+ */
+export function describeWahaSendFailure(error: unknown, fallback: string): string {
+  if (error instanceof WahaError && error.timedOut) {
+    return 'O WhatsApp demorou para confirmar o envio e ele pode ter saído. Espere um minuto: se a mensagem aparecer na conversa, não envie de novo.'
+  }
+  return describeWahaFailure(error, fallback)
+}
+
 export function describeWahaFailure(error: unknown, fallback: string): string {
   if (!(error instanceof WahaError)) return fallback
   switch (error.code) {

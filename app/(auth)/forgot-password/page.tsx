@@ -130,7 +130,7 @@ export default function ForgotPasswordPage() {
         </div>
       </div>
 
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-white/[0.04]" />}>
+      <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-ink/[0.04]" />}>
         <ForgotPasswordContent />
       </Suspense>
 

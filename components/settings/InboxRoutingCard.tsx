@@ -117,7 +117,7 @@ export function InboxRoutingCard({ options }: Props) {
   return (
     <section
       className="rounded-2xl p-5 sm:p-6"
-      style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}
+      style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}
       aria-labelledby="novas-conversas-titulo"
     >
       <div className="flex items-start justify-between gap-4">
@@ -142,7 +142,7 @@ export function InboxRoutingCard({ options }: Props) {
           disabled={isSaving}
           onClick={() => setDraft((current) => ({ ...current, autoLeadEnabled: !current.autoLeadEnabled }))}
           className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors outline-none focus-visible:ring-4 focus-visible:ring-brand-light/20 disabled:opacity-60 ${
-            enabled ? 'bg-brand-light' : 'bg-[rgba(214,219,217,0.18)]'
+            enabled ? 'bg-brand-light' : 'bg-[rgb(var(--pf-line)/0.18)]'
           }`}
         >
           <span

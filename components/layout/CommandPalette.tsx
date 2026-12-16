@@ -151,7 +151,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onMouseEnter={() => setHighlighted(index)}
               className={cn(
                 'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors',
-                index === highlighted ? 'bg-white/8 text-foreground' : 'text-muted-foreground hover:bg-white/5'
+                index === highlighted ? 'bg-ink/8 text-foreground' : 'text-muted-foreground hover:bg-ink/5'
               )}
             >
               <span className="min-w-0 truncate font-medium">{item.label}</span>
@@ -194,7 +194,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             placeholder="Buscar leads, negócios ou empresas..."
             className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <kbd className="hidden flex-shrink-0 rounded border border-border/30 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground sm:block">
+          <kbd className="hidden flex-shrink-0 rounded border border-border/30 bg-ink/5 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground sm:block">
             ESC
           </kbd>
         </div>

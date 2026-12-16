@@ -210,7 +210,7 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
         <p
           role="note"
           className="flex items-start gap-2 rounded-xl px-4 py-3 text-sm text-slate"
-          style={{ background: 'rgba(214,219,217,0.04)', border: '1px solid rgba(214,219,217,0.08)' }}
+          style={{ background: 'rgb(var(--pf-line)/0.04)', border: '1px solid rgb(var(--pf-line)/0.08)' }}
         >
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           Apenas administradores podem criar, editar ou remover campos personalizados. Você pode preencher os campos nas fichas.
@@ -222,7 +222,7 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
         role="tablist"
         aria-label="Cadastro"
         className="flex items-center gap-1 rounded-xl p-1"
-        style={{ background: '#0a0b0b', border: '1px solid rgba(214,219,217,0.06)' }}
+        style={{ background: 'rgb(var(--pf-bg-soft))', border: '1px solid rgb(var(--pf-line)/0.06)' }}
       >
         {ENTITY_TABS.map((tab) => {
           const active = activeTab === tab.key
@@ -236,17 +236,17 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
               onClick={() => setActiveTab(tab.key)}
               className="relative flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={active ? {
-                background: 'rgba(76,195,151,0.10)',
-                border: '1px solid rgba(76,195,151,0.16)',
-                color: '#4cc397',
-              } : { color: '#8a928f' }}
+                background: 'rgb(var(--pf-brand-light)/0.10)',
+                border: '1px solid rgb(var(--pf-brand-light)/0.16)',
+                color: 'rgb(var(--pf-brand-light))',
+              } : { color: 'rgb(var(--pf-slate))' }}
             >
               {tab.label}
               <span
                 className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none"
                 style={active
-                  ? { background: 'rgba(76,195,151,0.15)', color: '#4cc397' }
-                  : { background: 'rgba(214,219,217,0.08)', color: '#8a928f' }}
+                  ? { background: 'rgb(var(--pf-brand-light)/0.15)', color: 'rgb(var(--pf-brand-light))' }
+                  : { background: 'rgb(var(--pf-line)/0.08)', color: 'rgb(var(--pf-slate))' }}
               >
                 {count}
               </span>
@@ -275,13 +275,13 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
         <div
           className="flex flex-col items-center justify-center gap-3 rounded-2xl px-4 py-16"
           style={{
-            background: '#0f1110',
-            border: '1px dashed rgba(214,219,217,0.10)',
+            background: 'rgb(var(--pf-surface))',
+            border: '1px dashed rgb(var(--pf-line)/0.10)',
           }}
         >
           <div
             className="flex h-10 w-10 items-center justify-center rounded-xl"
-            style={{ background: 'rgba(214,219,217,0.05)', border: '1px solid rgba(214,219,217,0.08)' }}
+            style={{ background: 'rgb(var(--pf-line)/0.05)', border: '1px solid rgb(var(--pf-line)/0.08)' }}
           >
             <GripVertical className="h-5 w-5 text-slate" />
           </div>
@@ -295,14 +295,16 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
         </div>
       ) : (
         <div
-          className="overflow-x-auto rounded-2xl"
-          style={{ border: '1px solid rgba(214,219,217,0.06)' }}
+          // relative: o texto só para leitor de tela ("Ações", no membro) ficava fora da
+          // rolagem da tabela e alargava a página no celular (521 px em tela de 390).
+          className="relative overflow-x-auto rounded-2xl"
+          style={{ border: '1px solid rgb(var(--pf-line)/0.06)' }}
         >
           <div className="min-w-[520px]">
           {/* Table header */}
           <div
             className="grid grid-cols-[1fr_140px_80px_80px] gap-4 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate"
-            style={{ background: 'rgba(214,219,217,0.025)' }}
+            style={{ background: 'rgb(var(--pf-line)/0.025)' }}
           >
             <span>Nome</span>
             <span>Tipo</span>
@@ -314,8 +316,8 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
               key={field.id}
               className="grid grid-cols-[1fr_140px_80px_80px] items-center gap-4 px-5 py-3.5"
               style={{
-                background: '#0f1110',
-                borderTop: idx > 0 ? '1px solid rgba(214,219,217,0.04)' : undefined,
+                background: 'rgb(var(--pf-surface))',
+                borderTop: idx > 0 ? '1px solid rgb(var(--pf-line)/0.04)' : undefined,
               }}
             >
               <div className="min-w-0">
@@ -326,13 +328,13 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
               </div>
               <span
                 className="w-fit rounded-full px-2.5 py-0.5 text-xs font-medium"
-                style={{ background: 'rgba(214,219,217,0.07)', color: '#8a928f' }}
+                style={{ background: 'rgb(var(--pf-line)/0.07)', color: 'rgb(var(--pf-slate))' }}
               >
                 {FIELD_TYPE_LABELS[field.field_type]}
               </span>
               <span className="text-xs text-slate">
                 {field.is_required ? (
-                  <span style={{ color: '#4cc397' }}>Sim</span>
+                  <span style={{ color: 'rgb(var(--pf-brand-light))' }}>Sim</span>
                 ) : 'Não'}
               </span>
               <div className="flex items-center justify-end gap-1">
@@ -342,7 +344,7 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
                       type="button"
                       onClick={() => openEdit(field)}
                       aria-label={`Editar campo ${field.label}`}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg text-slate transition-colors hover:bg-white/5 hover:text-geyser focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-slate transition-colors hover:bg-ink/5 hover:text-geyser focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -424,8 +426,8 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
                   onChange={(e) => setForm((p) => ({ ...p, options: e.target.value }))}
                   className="w-full resize-none rounded-xl px-3 py-2.5 text-sm text-geyser outline-none placeholder:text-slate focus-visible:ring-2 focus-visible:ring-ring"
                   style={{
-                    background: 'rgba(214,219,217,0.05)',
-                    border: '1px solid rgba(214,219,217,0.10)',
+                    background: 'rgb(var(--pf-line)/0.05)',
+                    border: '1px solid rgb(var(--pf-line)/0.10)',
                   }}
                 />
               </div>
@@ -457,14 +459,14 @@ export function CustomFieldsManager({ fieldsByEntity, isAdmin }: Props) {
                 onClick={() => setForm((p) => ({ ...p, isRequired: !p.isRequired }))}
                 className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 style={{
-                  background: form.isRequired ? '#4cc397' : 'rgba(214,219,217,0.12)',
-                  border: form.isRequired ? '1px solid rgba(76,195,151,0.4)' : '1px solid rgba(214,219,217,0.12)',
+                  background: form.isRequired ? 'rgb(var(--pf-brand-light))' : 'rgb(var(--pf-line)/0.12)',
+                  border: form.isRequired ? '1px solid rgb(var(--pf-brand-light)/0.4)' : '1px solid rgb(var(--pf-line)/0.12)',
                 }}
               >
                 <span
                   className="inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-200"
                   style={{
-                    background: form.isRequired ? '#050606' : '#8a928f',
+                    background: form.isRequired ? 'rgb(var(--pf-bunker))' : 'rgb(var(--pf-slate))',
                     transform: form.isRequired ? 'translateX(18px)' : 'translateX(2px)',
                   }}
                 />

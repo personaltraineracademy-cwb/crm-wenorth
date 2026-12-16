@@ -14,7 +14,7 @@ import {
   routeConversation,
   toProviderTimestamp,
 } from '@/lib/channels/inbound'
-import { MAX_MEDIA_BYTES, MEDIA_BUCKET, buildCachePath, safeServeType } from '@/lib/channels/media'
+import { MAX_MEDIA_BYTES, MEDIA_BUCKET, buildCachePath, extensionForType, safeServeType } from '@/lib/channels/media'
 import { buildBrazilPhoneVariants } from '@/lib/channels/whatsapp-cloud'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { Conversation } from '@/types/supabase'
@@ -26,6 +26,7 @@ import {
   extractWahaMessage,
   isWahaShortId,
   parseWahaMessageId,
+  PENDING_SEND_PREFIX,
   statusesReplaceableBy,
   wahaChatKind,
   type WahaMe,
@@ -253,6 +254,36 @@ export type IngestOptions = {
   service?: ServiceClient
 }
 
+/**
+ * O envio demorou e o CRM desistiu de esperar: a mensagem ficou gravada como
+ * "não confirmada" (com o atendente). O eco que chega depois só confirma essa
+ * linha, em vez de criar outra sem autor.
+ */
+async function confirmPendingSend(conversationId: string, message: WahaMessage, supabase: ServiceClient): Promise<boolean> {
+  const content = message.text?.trim()
+  if (message.kind !== 'text' || !content) return false
+  const { data: pending } = await supabase
+    .from('messages')
+    .select('id')
+    .eq('conversation_id', conversationId)
+    .eq('direction', 'outbound')
+    .like('provider_message_id', `${PENDING_SEND_PREFIX}%`)
+    .eq('content', content)
+    .gte('created_at', new Date(Date.now() - 15 * 60_000).toISOString())
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  if (!pending) return false
+  const { data: confirmed } = await supabase
+    .from('messages')
+    .update({ provider_message_id: message.shortId, status: ackToStatus(message.ack) ?? 'sent', status_error_code: null, status_error_message: null })
+    .eq('id', pending.id)
+    .like('provider_message_id', `${PENDING_SEND_PREFIX}%`)
+    .select('id')
+    .maybeSingle()
+  return Boolean(confirmed)
+}
+
 async function messageExists(conversationId: string, shortId: string, supabase: ServiceClient): Promise<boolean> {
   const { data } = await supabase
     .from('messages')
@@ -361,12 +392,21 @@ export async function ingestWahaMessage(connection: WahaConnection, payload: unk
   if (message.fromMe && message.source === 'api') {
     if (await messageExists(conversation.id, message.shortId, supabase)) return 'duplicate'
     if (options.live) await new Promise((resolve) => setTimeout(resolve, OWN_SEND_ECHO_WAIT_MS))
+    if (await confirmPendingSend(conversation.id, message, supabase)) return 'duplicate'
   }
 
   const timestamp = toProviderTimestamp(message.timestampMs ?? undefined)
   const fallbackLabel = previewFor(message.kind, null)
+  // Documento: nome do arquivo na 1ª linha e legenda (se houver) embaixo.
+  // Sem nome, vai "Documento.pdf" (senão a legenda viraria o nome do arquivo).
+  const documentName =
+    message.kind === 'document'
+      ? message.media?.filename?.split(/\r?\n/)[0]?.trim() || (message.text ? `Documento${typeExtension(message.media?.mimetype)}` : null)
+      : null
   const content =
-    message.kind === 'document' ? (message.media?.filename ?? message.text ?? fallbackLabel) : (message.text ?? fallbackLabel)
+    message.kind === 'document'
+      ? [documentName, message.text].filter((part): part is string => Boolean(part?.trim())).join('\n') || fallbackLabel
+      : (message.text ?? fallbackLabel)
   const messageId = crypto.randomUUID()
 
   const outcome = await insertMessage(
@@ -437,7 +477,12 @@ export async function ingestWahaMessage(connection: WahaConnection, payload: unk
 
 // ─── Entrega, edição e exclusão ───────────────────────────────────────────────
 
-type KnownMessage = { id: string; conversation_id: string; content_type: string; provider_timestamp: string; workspace_id: string }
+type KnownMessage = { id: string; conversation_id: string; content_type: string; content: string | null; provider_timestamp: string; workspace_id: string }
+
+function typeExtension(type: string | null | undefined): string {
+  const ext = extensionForType(type)
+  return ext ? `.${ext}` : ''
+}
 
 /** Mensagens deste canal pelos ids curtos do WhatsApp. */
 async function findMessages(connection: WahaConnection, shortIds: string[], supabase: ServiceClient): Promise<KnownMessage[]> {
@@ -446,7 +491,7 @@ async function findMessages(connection: WahaConnection, shortIds: string[], supa
   const { data, error } = await supabase
     .from('messages')
     // messages tem duas chaves para conversations: sem o nome da chave o PostgREST recusa a consulta.
-    .select('id, conversation_id, content_type, provider_timestamp, workspace_id, conversations!messages_conversation_id_fkey!inner(channel_connection_id)')
+    .select('id, conversation_id, content_type, content, provider_timestamp, workspace_id, conversations!messages_conversation_id_fkey!inner(channel_connection_id)')
     .eq('workspace_id', connection.workspace_id)
     .in('provider_message_id', ids)
     .eq('conversations.channel_connection_id', connection.id)
@@ -456,6 +501,7 @@ async function findMessages(connection: WahaConnection, shortIds: string[], supa
     id: row.id,
     conversation_id: row.conversation_id,
     content_type: row.content_type,
+    content: row.content,
     provider_timestamp: row.provider_timestamp,
     workspace_id: row.workspace_id,
   }))
@@ -533,16 +579,35 @@ export async function applyWahaEdit(
   const body = typeof payload.body === 'string' ? payload.body.trim().slice(0, 65_000) : ''
   if (!isWahaShortId(targetId) || !body) return false
 
+  // Quem editou precisa ser quem escreveu: o contato só mexe no que ele
+  // mandou, a empresa só no que ela mandou. Sem isso, um celular modificado
+  // reescreveria no histórico uma proposta enviada pela empresa.
+  const key = parseWahaMessageId(payload.id)
+  const fromMe = typeof payload.fromMe === 'boolean' ? payload.fromMe : key?.fromMe
+  if (fromMe === undefined) return false
+
   const supabase = service ?? createServiceClient()
-  const chatId = parseWahaMessageId(payload.id)?.chatId ?? null
+  const chatId = key?.chatId ?? null
   const [found] = await findMessagesPatiently(connection, [targetId], { live, chatId }, supabase)
   if (!found) return false
 
+  // Hora da edição (do aviso). Aviso velho repetido depois de uma edição mais
+  // nova não pode voltar o texto ao anterior.
+  const rawTime = typeof payload.timestamp === 'number' && Number.isFinite(payload.timestamp) && payload.timestamp > 0 ? payload.timestamp : null
+  const editedMs = rawTime === null ? Date.now() : Math.min(rawTime > 100_000_000_000 ? rawTime : rawTime * 1000, Date.now())
+  const editedAt = new Date(editedMs).toISOString()
+
+  // Documento: a edição troca só a legenda; o nome do arquivo (1ª linha) fica.
+  const fileName = found.content_type === 'document' ? (found.content ?? '').split('\n')[0]?.trim() : ''
+  const content = fileName && !/^\[documento\]$/i.test(fileName) ? `${fileName}\n${body}` : body
+
   const { data } = await supabase
     .from('messages')
-    .update({ content: body, edited_at: new Date().toISOString() })
+    .update({ content, edited_at: editedAt })
     .eq('id', found.id)
+    .eq('direction', fromMe ? 'outbound' : 'inbound')
     .is('deleted_at', null)
+    .or(`edited_at.is.null,edited_at.lt."${editedAt}"`)
     .select('id')
     .maybeSingle()
   if (!data) return false
@@ -562,8 +627,13 @@ export async function applyWahaRevoke(
   const targetId = isWahaShortId(payload.revokedMessageId) ? payload.revokedMessageId : parseWahaMessageId(after?.id)?.shortId
   if (!targetId) return false
 
+  // Só quem mandou pode apagar "para todos" (mesma regra da edição).
+  const key = parseWahaMessageId(after?.id) ?? parseWahaMessageId(payload.id)
+  const fromMe = typeof after?.fromMe === 'boolean' ? after.fromMe : typeof payload.fromMe === 'boolean' ? payload.fromMe : key?.fromMe
+  if (fromMe === undefined) return false
+
   const supabase = service ?? createServiceClient()
-  const chatId = parseWahaMessageId(after?.id)?.chatId ?? parseWahaMessageId(payload.id)?.chatId ?? null
+  const chatId = key?.chatId ?? null
   const [found] = await findMessagesPatiently(connection, [targetId], { live, chatId }, supabase)
   if (!found) return false
 
@@ -571,6 +641,7 @@ export async function applyWahaRevoke(
     .from('messages')
     .update({ content: null, media_url: null, deleted_at: new Date().toISOString() })
     .eq('id', found.id)
+    .eq('direction', fromMe ? 'outbound' : 'inbound')
     .is('deleted_at', null)
     .select('id')
     .maybeSingle()

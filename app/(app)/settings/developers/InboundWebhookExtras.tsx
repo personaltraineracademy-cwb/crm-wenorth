@@ -56,7 +56,7 @@ function CopyBlock({ title, code }: { title: string; code: string }) {
           {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />} Copiar
         </button>
       </div>
-      <pre className="overflow-x-auto rounded-lg border border-border/20 bg-zinc-900 p-3 font-mono text-[11px] leading-relaxed text-green-400">{code}</pre>
+      <pre className="dark-hues overflow-x-auto rounded-lg border border-border/20 bg-zinc-900 p-3 font-mono text-[11px] leading-relaxed text-green-400">{code}</pre>
     </div>
   )
 }

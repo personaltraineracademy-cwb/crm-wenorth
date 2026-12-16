@@ -53,7 +53,7 @@ export default async function BillingPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">Plano e faturamento</h1>
+        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">Plano e faturamento</h1>
         <p className="mt-0.5 text-sm text-slate">
           Veja o uso do seu workspace e gerencie a assinatura do WeNorth CRM.
         </p>

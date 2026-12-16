@@ -30,6 +30,8 @@ export class WahaError extends Error {
   status: number
   /** Estado da sessão informado pelo WAHA quando ela não está pronta. */
   sessionStatus: WahaSessionStatus | null
+  /** O pedido saiu, mas a resposta não chegou no prazo: o WAHA pode ter feito o pedido assim mesmo. */
+  timedOut = false
 
   constructor(code: WahaErrorCode, message: string, status = 0, sessionStatus: WahaSessionStatus | null = null) {
     super(message)
@@ -113,8 +115,10 @@ async function wahaRequest(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: stri
       redirect: 'error',
       signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     })
-  } catch {
-    throw new WahaError('unreachable', 'O servidor do WhatsApp não respondeu.')
+  } catch (err) {
+    const failure = new WahaError('unreachable', 'O servidor do WhatsApp não respondeu.')
+    failure.timedOut = err instanceof Error && err.name === 'TimeoutError'
+    throw failure
   }
 
   const raw = await response.text().catch(() => '')

@@ -19,6 +19,8 @@
  * - pairingBy       quem pediu o QR code (vira "quem conectou" quando conecta)
  * - limitHold       o canal voltou, mas o plano Free já tem outro canal
  *                   conectado: a sessão fica parada até alguém conectar de novo
+ * - syncStuckId / syncStuckCount  mensagem que falha na conferência periódica e
+ *                   quantas execuções seguidas ela falhou (para não travar a fila)
  *
  * Três lugares gravam no mesmo canal ao mesmo tempo (tela, avisos do WAHA e
  * conferência periódica). Por isso: datas e marcas soltas são gravadas chave a
@@ -29,6 +31,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import type { ChannelConnection, Json } from '@/types/supabase'
 import { displayPhone } from '@/lib/channels/inbound'
 import { CHANNEL_LIMIT_MESSAGE } from '@/lib/channels/limits'
+import { notifyChannelDown } from '@/lib/notifications/team'
 import {
   WahaError,
   deleteWahaSession,
@@ -54,6 +57,8 @@ export type WahaChannelConfig = {
   lastRestartAt: string | null
   pairingBy: string | null
   limitHold: boolean
+  syncStuckId: string | null
+  syncStuckCount: number
 }
 
 export const WAHA_CONNECTION_COLUMNS =
@@ -108,6 +113,8 @@ export function readWahaConfig(value: Json | null | undefined): WahaChannelConfi
     lastRestartAt: isoOrNull(config.lastRestartAt),
     pairingBy: UUID.test(text(config.pairingBy) ?? '') ? text(config.pairingBy) : null,
     limitHold: config.limitHold === true,
+    syncStuckId: text(config.syncStuckId),
+    syncStuckCount: typeof config.syncStuckCount === 'number' && Number.isFinite(config.syncStuckCount) ? config.syncStuckCount : 0,
   }
 }
 
@@ -123,6 +130,8 @@ function toJson(config: WahaChannelConfig): Json {
     lastRestartAt: config.lastRestartAt,
     pairingBy: config.pairingBy,
     limitHold: config.limitHold,
+    syncStuckId: config.syncStuckId,
+    syncStuckCount: config.syncStuckCount,
   }
 }
 
@@ -339,6 +348,12 @@ export async function syncWahaConnection(connection: WahaConnection, options: Sy
     } else if (stopSession) {
       // Perdeu o pareamento: para a sessão, senão o WAHA fica gerando QR code à toa.
       await stopWahaSession(sessionName).catch(() => {})
+    }
+
+    // Caiu agora (estava conectado): avisa a equipe no sino. A gravação acima só
+    // passa para um dos avisos que chegam juntos, então o aviso sai uma vez.
+    if (row.status === 'connected' && saved.status === 'error') {
+      await notifyChannelDown(supabase, { workspaceId: saved.workspace_id, channelLabel: 'WhatsApp', reason: saved.error_message })
     }
 
     return { connection: saved, sessionStatus: seenStatus, refused: null }

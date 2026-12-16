@@ -10,6 +10,7 @@ interface LeadContentTabsProps {
   workspaceId: string
   activities: ActivityRow[]
   dealActivities?: LeadDealActivity[]
+  members?: { id: string; name: string }[]
 }
 
 const TABS = [
@@ -17,7 +18,7 @@ const TABS = [
   { key: 'messages', label: 'Mensagens (Inbox)' },
 ] as const
 
-export function LeadContentTabs({ leadId, workspaceId, activities, dealActivities = [] }: LeadContentTabsProps) {
+export function LeadContentTabs({ leadId, workspaceId, activities, dealActivities = [], members = [] }: LeadContentTabsProps) {
   const [tab, setTab] = useState<'timeline' | 'messages'>('timeline')
 
   return (
@@ -33,7 +34,7 @@ export function LeadContentTabs({ leadId, workspaceId, activities, dealActivitie
             className={`rounded-lg px-4 py-2 text-[13px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               tab === item.key
                 ? 'bg-foreground text-background shadow-md'
-                : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                : 'text-muted-foreground hover:bg-ink/5 hover:text-foreground'
             }`}
           >
             {item.label}
@@ -43,7 +44,7 @@ export function LeadContentTabs({ leadId, workspaceId, activities, dealActivitie
 
       <div className="min-w-0 flex-1">
         {tab === 'timeline' ? (
-          <ActivityTimeline activities={activities} dealActivities={dealActivities} leadId={leadId} />
+          <ActivityTimeline activities={activities} dealActivities={dealActivities} leadId={leadId} members={members} />
         ) : (
           <MessagesPanel leadId={leadId} workspaceId={workspaceId} />
         )}

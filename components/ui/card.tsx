@@ -22,8 +22,8 @@ function Card({
         className
       )}
       style={{
-        background: 'linear-gradient(180deg, #0f1110 0%, #0a0b0b 100%)',
-        border: '1px solid rgba(214,219,217,0.09)',
+        background: 'linear-gradient(180deg, rgb(var(--pf-surface)) 0%, rgb(var(--pf-bg-soft)) 100%)',
+        border: '1px solid rgb(var(--pf-line)/0.09)',
         boxShadow: '0 12px 32px rgba(0,0,0,0.14)',
       }}
       {...props}
@@ -45,7 +45,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
         className
       )}
       style={{
-        ['--border-b-color' as string]: 'rgba(214,219,217,0.08)',
+        ['--border-b-color' as string]: 'rgb(var(--pf-line)/0.08)',
       }}
       {...props}
     />
@@ -57,7 +57,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "text-[15px] leading-snug font-semibold text-[#f4f6f5]",
+        "text-[15px] leading-snug font-semibold text-[rgb(var(--pf-heading))]",
         "group-data-[size=sm]/card:text-sm",
         className
       )}
@@ -107,7 +107,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
         "flex items-center rounded-b-[20px] p-6 group-data-[size=sm]/card:p-4",
         className
       )}
-      style={{ borderTop: '1px solid rgba(214,219,217,0.08)', background: 'rgba(5,6,6,0.30)' }}
+      style={{ borderTop: '1px solid rgb(var(--pf-line)/0.08)', background: 'rgb(var(--pf-bunker) / 0.30)' }}
       {...props}
     />
   )

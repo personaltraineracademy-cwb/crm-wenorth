@@ -20,5 +20,6 @@ export const metadata: Metadata = {
 }
 
 export default function LandingLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
+  // O site público fica sempre escuro, mesmo para quem usa o tema claro no CRM.
+  return <div className="force-dark min-h-screen bg-background text-foreground">{children}</div>
 }

@@ -7,6 +7,21 @@
   :root {
     color-scheme: dark;
 
+    /* ── Cores que mudam com o tema (claro/escuro), em R G B ── */
+    --pf-bunker: 5 6 6;
+    --pf-bg-soft: 10 11 11;
+    --pf-surface: 15 17 16;
+    --pf-surface-elevated: 21 24 23;
+    --pf-surface-strong: 29 33 32;
+    --pf-heading: 244 246 245;
+    --pf-geyser: 214 219 217;
+    --pf-slate: 138 146 143;
+    --pf-brand-light: 76 195 151;
+    --pf-tidal: 168 220 198;
+    --pf-line: 214 219 217;
+    --pf-ink: 255 255 255;
+    --pf-sidebar: 5 6 6;
+
     /* ── Design Tokens ── */
     --color-bunker: #050606;
     --color-ebony: #1d2120;
@@ -134,6 +149,225 @@
     --chart-4: 38 92% 70%;
     --chart-5: 0 86% 70%;
   }
+
+  /* Tons claros (200/300/400) e cores de aviso: pensados para fundo escuro.
+     No tema claro viram o tom escuro da mesma cor, senão o texto some no branco
+     (auditoria de telas 16/12: contraste 1,3 a 2,6). Áreas sempre escuras
+     (.force-dark, balão enviado com .dark-hues) mantêm os tons claros. */
+  :root,
+  .light .force-dark,
+  .light .dark-hues {
+    --tw-red-200: 254 202 202;
+    --tw-red-300: 252 165 165;
+    --tw-red-400: 248 113 113;
+    --tw-orange-200: 254 215 170;
+    --tw-orange-300: 253 186 116;
+    --tw-orange-400: 251 146 60;
+    --tw-amber-200: 253 230 138;
+    --tw-amber-300: 252 211 77;
+    --tw-amber-400: 251 191 36;
+    --tw-yellow-200: 254 240 138;
+    --tw-yellow-300: 253 224 71;
+    --tw-yellow-400: 250 204 21;
+    --tw-lime-200: 217 249 157;
+    --tw-lime-300: 190 242 100;
+    --tw-lime-400: 163 230 53;
+    --tw-green-200: 187 247 208;
+    --tw-green-300: 134 239 172;
+    --tw-green-400: 74 222 128;
+    --tw-emerald-200: 167 243 208;
+    --tw-emerald-300: 110 231 183;
+    --tw-emerald-400: 52 211 153;
+    --tw-teal-200: 153 246 228;
+    --tw-teal-300: 94 234 212;
+    --tw-teal-400: 45 212 191;
+    --tw-cyan-200: 165 243 252;
+    --tw-cyan-300: 103 232 249;
+    --tw-cyan-400: 34 211 238;
+    --tw-sky-200: 186 230 253;
+    --tw-sky-300: 125 211 252;
+    --tw-sky-400: 56 189 248;
+    --tw-blue-200: 191 219 254;
+    --tw-blue-300: 147 197 253;
+    --tw-blue-400: 96 165 250;
+    --tw-indigo-200: 199 210 254;
+    --tw-indigo-300: 165 180 252;
+    --tw-indigo-400: 129 140 248;
+    --tw-violet-200: 221 214 254;
+    --tw-violet-300: 196 181 253;
+    --tw-violet-400: 167 139 250;
+    --tw-purple-200: 233 213 255;
+    --tw-purple-300: 216 180 254;
+    --tw-purple-400: 192 132 252;
+    --tw-fuchsia-200: 245 208 254;
+    --tw-fuchsia-300: 240 171 252;
+    --tw-fuchsia-400: 232 121 249;
+    --tw-pink-200: 251 207 232;
+    --tw-pink-300: 249 168 212;
+    --tw-pink-400: 244 114 182;
+    --tw-rose-200: 254 205 211;
+    --tw-rose-300: 253 164 175;
+    --tw-rose-400: 251 113 133;
+    --pf-success: 128 237 153;
+    --pf-warning: 255 209 102;
+    --pf-danger: 255 107 107;
+    --pf-info: 125 211 252;
+  }
+
+  .light {
+    --tw-red-200: 153 27 27;
+    --tw-red-300: 153 27 27;
+    --tw-red-400: 185 28 28;
+    --tw-orange-200: 154 52 18;
+    --tw-orange-300: 154 52 18;
+    --tw-orange-400: 194 65 12;
+    --tw-amber-200: 146 64 14;
+    --tw-amber-300: 146 64 14;
+    --tw-amber-400: 180 83 9;
+    --tw-yellow-200: 133 77 14;
+    --tw-yellow-300: 133 77 14;
+    --tw-yellow-400: 161 98 7;
+    --tw-lime-200: 63 98 18;
+    --tw-lime-300: 63 98 18;
+    --tw-lime-400: 77 124 15;
+    --tw-green-200: 22 101 52;
+    --tw-green-300: 22 101 52;
+    --tw-green-400: 21 128 61;
+    --tw-emerald-200: 6 95 70;
+    --tw-emerald-300: 6 95 70;
+    --tw-emerald-400: 4 120 87;
+    --tw-teal-200: 17 94 89;
+    --tw-teal-300: 17 94 89;
+    --tw-teal-400: 15 118 110;
+    --tw-cyan-200: 21 94 117;
+    --tw-cyan-300: 21 94 117;
+    --tw-cyan-400: 14 116 144;
+    --tw-sky-200: 7 89 133;
+    --tw-sky-300: 7 89 133;
+    --tw-sky-400: 3 105 161;
+    --tw-blue-200: 30 64 175;
+    --tw-blue-300: 30 64 175;
+    --tw-blue-400: 29 78 216;
+    --tw-indigo-200: 55 48 163;
+    --tw-indigo-300: 55 48 163;
+    --tw-indigo-400: 67 56 202;
+    --tw-violet-200: 91 33 182;
+    --tw-violet-300: 91 33 182;
+    --tw-violet-400: 109 40 217;
+    --tw-purple-200: 107 33 168;
+    --tw-purple-300: 107 33 168;
+    --tw-purple-400: 126 34 206;
+    --tw-fuchsia-200: 134 25 143;
+    --tw-fuchsia-300: 134 25 143;
+    --tw-fuchsia-400: 162 28 175;
+    --tw-pink-200: 157 23 77;
+    --tw-pink-300: 157 23 77;
+    --tw-pink-400: 190 24 93;
+    --tw-rose-200: 159 18 57;
+    --tw-rose-300: 159 18 57;
+    --tw-rose-400: 190 18 60;
+    --pf-success: 21 128 61;
+    --pf-warning: 180 83 9;
+    --pf-danger: 185 28 28;
+    --pf-info: 3 105 161;
+  }
+
+  /* Tema claro (amostra B aprovada em 09/12/2026). */
+  .light {
+    color-scheme: light;
+    --pf-bunker: 244 246 245;
+    --pf-bg-soft: 255 255 255;
+    --pf-surface: 255 255 255;
+    --pf-surface-elevated: 247 249 248;
+    --pf-surface-strong: 238 241 239;
+    --pf-heading: 15 20 18;
+    --pf-geyser: 29 36 33;
+    --pf-slate: 107 117 113;
+    --pf-brand-light: 14 122 79;
+    --pf-tidal: 14 90 60;
+    --pf-line: 15 20 18;
+    --pf-ink: 15 20 18;
+    --pf-sidebar: 255 255 255;
+    --background: 150 9% 96%;
+    --foreground: 150 14% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 150 14% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 150 14% 7%;
+    --primary: 156 73% 20%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 150 10% 93%;
+    --secondary-foreground: 150 12% 15%;
+    --muted: 150 10% 94%;
+    --muted-foreground: 155 5% 41%;
+    --accent: 153 38% 92%;
+    --accent-foreground: 156 73% 20%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 150 8% 89%;
+    --input: 150 8% 85%;
+    --ring: 156 73% 28%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 150 12% 15%;
+    --sidebar-primary: 156 73% 20%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 153 38% 94%;
+    --sidebar-accent-foreground: 156 73% 20%;
+    --sidebar-border: 150 8% 89%;
+    --sidebar-ring: 156 73% 28%;
+    --chart-1: 156 73% 20%;
+    --chart-2: 156 46% 40%;
+  }
+
+  /* Telas que ficam sempre escuras (entrada e site), mesmo no tema claro. */
+  .light .force-dark {
+    color-scheme: dark;
+    --pf-bunker: 5 6 6;
+    --pf-bg-soft: 10 11 11;
+    --pf-surface: 15 17 16;
+    --pf-surface-elevated: 21 24 23;
+    --pf-surface-strong: 29 33 32;
+    --pf-heading: 244 246 245;
+    --pf-geyser: 214 219 217;
+    --pf-slate: 138 146 143;
+    --pf-brand-light: 76 195 151;
+    --pf-tidal: 168 220 198;
+    --pf-line: 214 219 217;
+    --pf-ink: 255 255 255;
+    --pf-sidebar: 5 6 6;
+    --background: 150 9% 2%;
+    --foreground: 150 10% 96%;
+    --card: 150 6% 6%;
+    --card-foreground: 150 10% 96%;
+    --popover: 150 6% 7%;
+    --popover-foreground: 150 10% 96%;
+    --primary: 156 73% 20%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 150 7% 9%;
+    --secondary-foreground: 150 6% 85%;
+    --muted: 150 7% 9%;
+    --muted-foreground: 150 4% 57%;
+    --accent: 156 46% 76%;
+    --accent-foreground: 150 9% 3%;
+    --destructive: 0 86% 70%;
+    --destructive-foreground: 150 9% 3%;
+    --border: 150 6% 11%;
+    --input: 150 6% 13%;
+    --ring: 158 50% 53%;
+    --sidebar-background: 150 9% 2%;
+    --sidebar-foreground: 150 6% 85%;
+    --sidebar-primary: 156 73% 20%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 150 7% 9%;
+    --sidebar-accent-foreground: 150 6% 85%;
+    --sidebar-border: 150 6% 11%;
+    --sidebar-ring: 158 50% 53%;
+    --chart-1: 156 73% 20%;
+    --chart-2: 156 46% 76%;
+    --chart-3: 142 54% 67%;
+    --chart-4: 38 92% 70%;
+    --chart-5: 0 86% 70%;
+  }
 }
 
 @layer base {
@@ -154,7 +388,7 @@
    * outline-none + anel próprio e não são afetados.
    */
   :focus-visible {
-    outline: 2px solid #4cc397;
+    outline: 2px solid rgb(var(--pf-brand-light));
     outline-offset: 2px;
   }
 
@@ -166,16 +400,16 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(214, 219, 217, 0.10);
+    background: rgb(var(--pf-line) / 0.14);
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(214, 219, 217, 0.18);
+    background: rgb(var(--pf-line) / 0.24);
   }
 
   ::selection {
-    background: rgba(76, 195, 151, 0.22);
-    color: #f4f6f5;
+    background: rgb(var(--pf-brand-light) / 0.22);
+    color: rgb(var(--pf-heading));
   }
 
   /*
@@ -185,13 +419,13 @@
    */
   select option,
   select optgroup {
-    background-color: #0f1110;
-    color: #f4f6f5;
+    background-color: rgb(var(--pf-surface));
+    color: rgb(var(--pf-heading));
   }
   select option:checked,
   select option:hover {
-    background-color: #1d2120;
-    color: #f4f6f5;
+    background-color: rgb(var(--pf-surface-strong));
+    color: rgb(var(--pf-heading));
   }
 }
 
@@ -326,12 +560,13 @@ html[data-density="spacious"] {
     color: hsl(var(--primary-foreground));
   }
 
+  /* Cinza do texto no tema atual (claro no escuro, escuro no claro). */
   .ui-muted-readable {
-    color: rgba(214, 219, 217, 0.72);
+    color: rgb(var(--pf-geyser) / 0.72);
   }
 
   .ui-muted-subtle {
-    color: rgba(214, 219, 217, 0.58);
+    color: rgb(var(--pf-geyser) / 0.58);
   }
 }
 

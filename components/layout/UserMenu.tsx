@@ -22,9 +22,11 @@ interface UserMenuProps {
 
 function getInitials(name: string): string {
   return name
+    .replace(/[^A-Za-z0-9À-ÖØ-öø-ÿ\s]/g, ' ')
+    .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((word) => word[0])
+    .map((word) => word[0] ?? '')
     .join('')
     .toUpperCase()
 }
@@ -56,7 +58,7 @@ export function UserMenu({ user, compact = false }: UserMenuProps) {
         </Avatar>
         {!compact && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium text-[#f4f6f5]">{displayName}</p>
+            <p className="truncate text-[13px] font-medium text-[rgb(var(--pf-heading))]">{displayName}</p>
             <p className="truncate text-[11px] text-slate">{displayEmail}</p>
           </div>
         )}

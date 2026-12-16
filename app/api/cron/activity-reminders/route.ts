@@ -4,6 +4,7 @@ import { sendReminderEmail } from '@/lib/resend/reminder'
 import { createServiceClient } from '@/lib/supabase/service'
 import { fetchByIds } from '@/lib/supabase/fetch-all'
 import { normalizeLocale } from '@/lib/utils/locale'
+import { getAppUrl } from '@/lib/app-url'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   const supabase = createServiceClient()
   const nowDate = new Date()
   const now = nowDate.toISOString()
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.pipeflowcrm.com'
+  const appUrl = getAppUrl()
 
   const { data: activities, error } = await supabase
     .from('deal_activities')
@@ -152,6 +153,14 @@ export async function GET(request: Request) {
 
       const leadName = deal.lead_id ? leadMap.get(deal.lead_id) ?? null : null
       const reminderMs = new Date(activity.reminder_at ?? now).getTime()
+
+      // Lembrete vencido há mais de 24 h e nunca avisado (agendamento parado,
+      // por exemplo): avisar agora só gera uma enxurrada de e-mails velhos.
+      // Marca como tratado sem aviso.
+      if (!notifiedAt.has(activity.id) && nowDate.getTime() - reminderMs > GIVE_UP_AFTER_MS) {
+        if (await markSent(activity.id)) skipped++
+        continue
+      }
 
       // 1. Aviso no sino (uma vez só, mesmo se o e-mail precisar de nova tentativa).
       if ((notifiedAt.get(activity.id) ?? 0) < reminderMs) {

@@ -151,7 +151,7 @@ export async function AppShell({ children }: AppShellProps) {
           inboxUnreadCount={inboxUnreadCount}
           isAdmin={isAdmin}
         />
-        <main className="flex-1 overflow-y-auto p-5 lg:p-8" style={{ background: '#050606' }}>{children}</main>
+        <main className="flex-1 overflow-y-auto p-5 lg:p-8" style={{ background: 'rgb(var(--pf-bunker))' }}>{children}</main>
       </div>
     </div>
     </WorkspaceLocaleProvider>

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { getActiveWorkspaceForSync } from '@/lib/actions/collaboration'
+import { TAB_ID, WORKSPACE_CHANNEL, type WorkspaceChangeMessage } from '@/lib/workspace-broadcast'
 
 /**
  * O layout do app (menu, seletor, funis) não é refeito a cada navegação.
@@ -41,8 +43,29 @@ export function WorkspaceSync({ currentWorkspaceId }: { currentWorkspaceId: stri
     function onVisible() {
       if (document.visibilityState === 'visible') void check()
     }
+    // Janelas lado a lado não disparam visibilitychange: confere ao ganhar foco.
+    function onFocus() {
+      void check()
+    }
+    // Troca feita em outra aba: atualiza esta na hora, para não gravar na empresa errada.
+    let channel: BroadcastChannel | null = null
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(WORKSPACE_CHANNEL)
+      channel.onmessage = (event: MessageEvent<Partial<WorkspaceChangeMessage>>) => {
+        if (event.data?.from === TAB_ID) return
+        if (event.data?.workspaceId && event.data.workspaceId !== currentWorkspaceId) {
+          toast.message('Você trocou de workspace em outra aba. Esta tela foi atualizada.')
+          router.refresh()
+        }
+      }
+    }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onFocus)
+      channel?.close()
+    }
   }, [pathname, currentWorkspaceId, router])
 
   return null

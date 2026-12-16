@@ -7,13 +7,14 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { getActiveWorkspaceId } from '@/lib/supabase/workspace'
 import { fetchAllRows, fetchByIds } from '@/lib/supabase/fetch-all'
 import { requireAdmin, requireMember } from '@/lib/auth/guards'
+import type { SessionContext } from '@/lib/auth/guards'
 import { toUserMessage } from '@/lib/utils/errors'
 import { MAX_MONEY_VALUE, roundToCents } from '@/lib/utils/money'
 import { addDays, isDayKey } from '@/lib/utils/locale'
 import type { Database } from '@/types/supabase'
 import { WEBHOOK_EVENTS } from '@/lib/webhooks/events'
 import { addHistoryNoteService, MAX_NOTE_LENGTH, recordDealHistory } from '@/lib/services/history-service'
-import { SEARCH_COLUMN, searchPattern } from '@/lib/utils/search'
+import { SEARCH_COLUMN, literalSearchPattern } from '@/lib/utils/search'
 import { recordDealStageChange, safeDispatchEvent, type DealStageSnapshot } from '@/lib/services/deal-service'
 
 export type DbDealStage = string
@@ -28,6 +29,8 @@ const DEAL_NOT_FOUND = 'Negócio não encontrado, ou você não tem acesso a ele
 export type DealRow = DealTableRow & {
   owner_profile: { full_name: string | null } | null
   lead: { name: string; company: string | null; phone: string | null; email: string | null } | null
+  /** Nome da empresa do próprio negócio (pode ser diferente da do contato). */
+  company_name: string | null
   activities_total: number
   activities_done: number
   /** Data/hora da atividade pendente mais próxima (null = nada planejado). */
@@ -60,11 +63,12 @@ export async function getDeals(pipelineId?: string): Promise<DealRow[]> {
   const ownerIds = rows.map((r) => r.owner_id)
   const leadIds = rows.map((r) => r.lead_id).filter((id): id is string => id !== null)
   const dealIds = rows.map((r) => r.id)
+  const companyIds = Array.from(new Set(rows.map((r) => r.company_id).filter((id): id is string => id !== null)))
 
   type TagJoin = { deal_id: string; tag_id: string; tags: { id: string; name: string; color: string } | null }
 
   // Cruzamentos em lotes: um .in() com centenas de ids estoura a URL (erro 414).
-  const [profilesRes, leadsRes, activitiesRes, tagsRes] = await Promise.all([
+  const [profilesRes, leadsRes, activitiesRes, tagsRes, companiesRes] = await Promise.all([
     fetchByIds(ownerIds, (ids, from, to) =>
       supabase.from('profiles').select('id, full_name').in('id', ids).order('id').range(from, to)
     ),
@@ -90,15 +94,19 @@ export async function getDeals(pipelineId?: string): Promise<DealRow[]> {
         .range(from, to)
         .returns<TagJoin[]>()
     ),
+    fetchByIds(companyIds, (ids, from, to) =>
+      supabase.from('companies').select('id, name').in('id', ids).order('id').range(from, to)
+    ),
   ])
 
-  const failed = [profilesRes, leadsRes, activitiesRes, tagsRes].find((r) => r.error)
+  const failed = [profilesRes, leadsRes, activitiesRes, tagsRes, companiesRes].find((r) => r.error)
   if (failed) {
     console.error('[getDeals] dados complementares:', failed.error)
     throw new Error('Não foi possível carregar os dados dos negócios. Recarregue a página.')
   }
 
   const profileMap = new Map(profilesRes.data.map((p) => [p.id, p.full_name]))
+  const companyMap = new Map(companiesRes.data.map((c) => [c.id, c.name]))
   const leadMap = new Map(
     leadsRes.data.map((l) => [l.id, { name: l.name, company: l.company, phone: l.phone, email: l.email }])
   )
@@ -138,6 +146,7 @@ export async function getDeals(pipelineId?: string): Promise<DealRow[]> {
     ...row,
     owner_profile: { full_name: profileMap.get(row.owner_id) ?? null },
     lead: row.lead_id ? (leadMap.get(row.lead_id) ?? null) : null,
+    company_name: row.company_id ? (companyMap.get(row.company_id) ?? null) : null,
     activities_total: actTotalMap.get(row.id) ?? 0,
     activities_done: actDoneMap.get(row.id) ?? 0,
     next_activity_at: nextActivityMap.get(row.id)?.iso ?? null,
@@ -394,7 +403,7 @@ export async function findDuplicateDeals(title: string, pipelineId: string): Pro
     .eq('workspace_id', workspaceId)
     .eq('pipeline_id', pipelineId)
     // Ignora acento e maiúsculas ("negocio" acha "Negócio"); searchPattern escapa % e _.
-    .ilike(SEARCH_COLUMN, searchPattern(clean))
+    .ilike(SEARCH_COLUMN, literalSearchPattern(clean))
     .limit(5)
   return data ?? []
 }
@@ -620,7 +629,10 @@ export async function updateDeal(
   return {}
 }
 
-export async function reassignDealOwner(id: string, newOwnerId: string): Promise<{ error?: string }> {
+export async function reassignDealOwner(
+  id: string,
+  newOwnerId: string
+): Promise<{ error?: string; warning?: string; leadMoved?: boolean }> {
   const guard = await requireAdmin('Apenas administradores podem trocar o responsável do negócio.')
   if (!guard.ok) return { error: guard.error }
   const { supabase, workspaceId, userId } = guard.ctx
@@ -630,7 +642,7 @@ export async function reassignDealOwner(id: string, newOwnerId: string): Promise
 
   const { data: current } = await supabase
     .from('deals')
-    .select('id, owner_id, pipeline_id')
+    .select('id, owner_id, pipeline_id, lead_id')
     .eq('id', id)
     .eq('workspace_id', workspaceId)
     .maybeSingle()
@@ -699,7 +711,63 @@ export async function reassignDealOwner(id: string, newOwnerId: string): Promise
   })
 
   await safeDispatchEvent(workspaceId, WEBHOOK_EVENTS.DEAL_UPDATED, { ...updated })
+
+  // O contato segue o negócio: membro só vê o lead que é dele, e sem isso
+  // recebia o negócio sem nome, telefone nem e-mail. Só não segue quando o lead
+  // tem outros negócios em aberto com outra pessoa (ela deixaria de vê-lo).
+  if (current.lead_id && target.role !== 'admin') {
+    const contact = await followDealWithLead(supabase, workspaceId, current.lead_id, id, newOwnerId)
+    if (contact === 'moved') {
+      revalidatePath('/leads')
+      return { leadMoved: true }
+    }
+    if (contact === 'kept') {
+      return {
+        warning: `O contato continua com o responsável atual, porque tem outros negócios em aberto com outra pessoa. ${nameOf(newOwnerId)} verá este negócio sem os dados do contato. Para passar tudo, troque o responsável no lead.`,
+      }
+    }
+  }
   return {}
+}
+
+async function followDealWithLead(
+  supabase: SessionContext['supabase'],
+  workspaceId: string,
+  leadId: string,
+  dealId: string,
+  newOwnerId: string
+): Promise<'moved' | 'kept' | 'same' | 'failed'> {
+  const { data: lead } = await supabase
+    .from('leads')
+    .select('id, owner_id')
+    .eq('id', leadId)
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+  if (!lead) return 'failed'
+  if (lead.owner_id === newOwnerId) return 'same'
+
+  const { data: others, error: othersError } = await supabase
+    .from('deals')
+    .select('id')
+    .eq('workspace_id', workspaceId)
+    .eq('lead_id', leadId)
+    .eq('status', 'open')
+    .neq('id', dealId)
+    .neq('owner_id', newOwnerId)
+    .limit(1)
+  if (othersError) return 'failed'
+  if (others && others.length > 0) return 'kept'
+
+  const { error } = await supabase
+    .from('leads')
+    .update({ owner_id: newOwnerId })
+    .eq('id', leadId)
+    .eq('workspace_id', workspaceId)
+  if (error) {
+    console.error(`[reassignDealOwner] lead ${leadId}:`, error.message)
+    return 'failed'
+  }
+  return 'moved'
 }
 
 export async function deleteDeal(id: string): Promise<{ error?: string }> {
@@ -830,7 +898,7 @@ export async function getDealsForSelect(search?: string): Promise<DealForSelect[
     .eq('status', 'open')
 
   const term = typeof search === 'string' ? search.trim() : ''
-  if (term) query = query.ilike(SEARCH_COLUMN, searchPattern(term))
+  if (term) query = query.ilike(SEARCH_COLUMN, literalSearchPattern(term))
 
   const { data: rows, error } = await query
     .order('created_at', { ascending: false })

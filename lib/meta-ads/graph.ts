@@ -48,16 +48,21 @@ async function getJson(url: string, token: string): Promise<Record<string, unkno
 }
 
 /** Segue a paginação da Meta só dentro do mesmo servidor (defesa contra "next" adulterado). */
-async function getAllPages(firstUrl: string, token: string): Promise<unknown[]> {
+async function getAllPages(firstUrl: string, token: string, options: { strict?: boolean; maxPages?: number } = {}): Promise<unknown[]> {
   const origin = new URL(baseUrl()).origin
   const items: unknown[] = []
   let url: string | null = firstUrl
-  for (let page = 0; url && page < MAX_PAGES; page++) {
+  const maxPages = options.maxPages ?? MAX_PAGES
+  for (let page = 0; url && page < maxPages; page++) {
     const body = await getJson(url, token)
     if (Array.isArray(body.data)) items.push(...body.data)
     const next = (body.paging as { next?: unknown } | undefined)?.next
     url = typeof next === 'string' && next.startsWith(origin + '/') ? stripToken(next) : null
   }
+  // Números (strict): parar no teto com dados ainda por vir faria o painel
+  // mostrar valores menores sem aviso. Falha a conta em vez disso. Listas
+  // (campanhas, contas) continuam cortadas no teto, como antes.
+  if (url && options.strict) throw new MetaApiError('other', 'A conta tem dados demais para uma atualização. Avise o suporte.')
   return items
 }
 
@@ -171,7 +176,8 @@ export async function fetchDailyInsights(
     ].join(','),
     limit: '500',
   })
-  const rows = await getAllPages(`${baseUrl()}/${accountId}/insights?${params.toString()}`, token)
+  // Até 200 páginas de 500 linhas (100 mil linhas: a 1ª carga de 90 dias de uma conta grande cabe).
+  const rows = await getAllPages(`${baseUrl()}/${accountId}/insights?${params.toString()}`, token, { strict: true, maxPages: 200 })
   return rows.map(parseInsightRow).filter((r): r is MetaInsightRow => r !== null)
 }
 

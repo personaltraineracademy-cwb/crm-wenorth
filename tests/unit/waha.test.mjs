@@ -281,7 +281,8 @@ test('localização e contato viram texto legível', () => {
     body: '',
     vCards: ['BEGIN:VCARD\nVERSION:3.0\nFN:João da Silva\nTEL;type=CELL:+55 11 99999-8888\nEND:VCARD'],
   })
-  assert.equal(contato.text, '👤 Contato: João da Silva')
+  // Desde 16/12 o telefone do cartão vem junto (antes só o nome; achado da simulação).
+  assert.equal(contato.text, '👤 Contato: João da Silva: +55 11 99999-8888')
 })
 
 test('sem texto e sem mídia não vira mensagem', () => {

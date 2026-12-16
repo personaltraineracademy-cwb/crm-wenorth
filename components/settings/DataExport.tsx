@@ -42,14 +42,14 @@ export function DataExport() {
   return (
     <div
       className="flex flex-col gap-4 rounded-2xl p-5"
-      style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.08)' }}
+      style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.08)' }}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <div
               className="flex h-8 w-8 items-center justify-center rounded-lg"
-              style={{ background: 'rgba(214,219,217,0.06)' }}
+              style={{ background: 'rgb(var(--pf-line)/0.06)' }}
             >
               <FileText className="h-4 w-4 text-slate" />
             </div>
@@ -79,7 +79,7 @@ export function DataExport() {
 
       <div
         className="rounded-lg px-3 py-2 text-xs text-slate"
-        style={{ background: 'rgba(214,219,217,0.04)', border: '1px solid rgba(214,219,217,0.06)' }}
+        style={{ background: 'rgb(var(--pf-line)/0.04)', border: '1px solid rgb(var(--pf-line)/0.06)' }}
       >
         Campos exportados: nome, e-mail, telefone, empresa, cargo, status, anotações, origem, site, Instagram e WhatsApp.
         Textos que começam com =, +, - ou @ ganham um apóstrofo na frente para o Excel não tratá-los como fórmula; a importação daqui remove esse apóstrofo.

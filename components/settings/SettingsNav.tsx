@@ -7,7 +7,6 @@ import {
   Code2,
   CreditCard,
   Database,
-  FileText,
   Lock,
   Megaphone,
   MessageSquare,
@@ -57,7 +56,8 @@ const groups: { label: string; items: NavItem[] }[] = [
     label: 'Integrações',
     items: [
       { href: '/settings/channels', icon: MessageSquare, label: 'Canais de mensagens', access: 'admin' },
-      { href: '/settings/channels/templates', icon: FileText, label: 'Modelos do WhatsApp', access: 'admin' },
+      // "Modelos do WhatsApp" volta quando o WhatsApp oficial sair do "Em breve":
+      // hoje o item levava a uma tela que pede um canal impossível de conectar.
       { href: '/settings/meta-ads', icon: Megaphone, label: 'Meta Ads', access: 'readonly' },
       { href: '/settings/developers', icon: Code2, label: 'Desenvolvedores', access: 'admin' },
     ],
@@ -107,8 +107,8 @@ export function SettingsNav({ isAdmin, variant = 'sidebar' }: SettingsNavProps) 
                     active ? 'text-brand-light' : 'text-slate hover:text-geyser'
                   )}
                   style={active
-                    ? { background: 'rgba(76,195,151,0.10)', border: '1px solid rgba(76,195,151,0.16)' }
-                    : { background: 'rgba(214,219,217,0.04)', border: '1px solid rgba(214,219,217,0.08)' }}
+                    ? { background: 'rgb(var(--pf-brand-light)/0.10)', border: '1px solid rgb(var(--pf-brand-light)/0.16)' }
+                    : { background: 'rgb(var(--pf-line)/0.04)', border: '1px solid rgb(var(--pf-line)/0.08)' }}
                 >
                   <item.icon className="h-4 w-4 shrink-0" aria-hidden />
                   {item.label}
@@ -157,14 +157,14 @@ export function SettingsNav({ isAdmin, variant = 'sidebar' }: SettingsNavProps) 
                   active ? 'text-brand-light' : 'text-slate hover:text-geyser'
                 )}
                 style={active ? {
-                  background: 'rgba(76,195,151,0.10)',
-                  border: '1px solid rgba(76,195,151,0.16)',
+                  background: 'rgb(var(--pf-brand-light)/0.10)',
+                  border: '1px solid rgb(var(--pf-brand-light)/0.16)',
                 } : undefined}
               >
                 {!active && (
                   <span
                     className="absolute inset-0 rounded-xl opacity-0 transition-opacity duration-150 group-hover:opacity-100"
-                    style={{ background: 'rgba(214,219,217,0.05)' }}
+                    style={{ background: 'rgb(var(--pf-line)/0.05)' }}
                   />
                 )}
                 {active && (

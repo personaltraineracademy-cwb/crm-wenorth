@@ -18,19 +18,19 @@ const badgeVariants = cva(
       variant: {
         /* Canary / primary */
         default:
-          "bg-[rgba(76,195,151,0.12)] text-brand-light border-[rgba(76,195,151,0.28)]",
+          "bg-[rgb(var(--pf-brand-light)/0.12)] text-brand-light border-[rgb(var(--pf-brand-light)/0.28)]",
         /* Neutral */
         secondary:
-          "bg-[rgba(214,219,217,0.08)] text-geyser border-[rgba(214,219,217,0.14)]",
+          "bg-[rgb(var(--pf-line)/0.08)] text-geyser border-[rgb(var(--pf-line)/0.14)]",
         /* Danger */
         destructive:
           "bg-[rgba(255,107,107,0.12)] text-danger border-[rgba(255,107,107,0.22)]",
         /* Outline ghost */
         outline:
-          "border-[rgba(214,219,217,0.16)] text-geyser",
+          "border-[rgb(var(--pf-line)/0.16)] text-geyser",
         /* Ghost muted */
         ghost:
-          "text-slate hover:bg-[rgba(214,219,217,0.06)] hover:text-geyser",
+          "text-slate hover:bg-[rgb(var(--pf-line)/0.06)] hover:text-geyser",
         /* Link */
         link: "text-geyser underline-offset-4 hover:text-brand-light hover:underline",
         /* Status variants */

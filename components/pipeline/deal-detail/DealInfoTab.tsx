@@ -7,6 +7,7 @@ import { TabHeader } from './TabHeader'
 import { CollapsibleSection } from './CollapsibleSection'
 import { FieldRow } from './FieldRow'
 import { CustomFieldsInline } from './CustomFieldsInline'
+import { DealTagsField } from './DealTagsField'
 import type { CustomFieldDefinition, CustomFieldValue, Database } from '@/types/supabase'
 import { updateDeal, type CreateDealInput, type DealRow } from '@/lib/actions/deals'
 import { upsertCustomFieldValue } from '@/lib/actions/custom-fields'
@@ -115,6 +116,9 @@ export function DealInfoTab({
       <div className="flex-1 overflow-y-auto scrollbar-none">
         <CollapsibleSection title="Informações Gerais">
           <FieldRow label="Nome do negócio" value={deal.title} onSave={(value) => handleUpdateField('title', value)} hideIfEmpty={hideEmpty} />
+          {!(hideEmpty && deal.tags.length === 0) && (
+            <DealTagsField dealId={dealId} tags={deal.tags} onChange={(tags) => onDealPatch({ tags })} />
+          )}
           <FieldRow
             label="Valor"
             type="money"

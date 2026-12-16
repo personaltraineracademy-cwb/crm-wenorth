@@ -6,6 +6,7 @@ import { fetchByIds } from '@/lib/supabase/fetch-all'
 import { NOT_FOUND_ERROR, toUserMessage } from '@/lib/utils/errors'
 import type { Database } from '@/types/supabase'
 import { escapeLike, isUuid } from '@/components/leads/lead-rules'
+import { addDealHistoryEvent } from '@/lib/services/history-service'
 
 type Tag = Database['public']['Tables']['tags']['Row']
 export type { Tag }
@@ -148,4 +149,49 @@ export async function deleteTag(id: string) {
   revalidatePath('/settings/tags')
   revalidatePath('/pipeline')
   return { error: null }
+}
+
+/**
+ * Põe ou tira uma etiqueta de um negócio. Qualquer membro com acesso ao negócio
+ * pode (o banco confere: RLS de deal_tags exige acesso ao negócio e etiqueta do
+ * mesmo workspace). Registra no histórico do negócio.
+ */
+export async function setDealTag(dealId: string, tagId: string, applied: boolean): Promise<{ error?: string }> {
+  if (!isUuid(dealId) || !isUuid(tagId)) return { error: NOT_FOUND_ERROR }
+  const guard = await requireMember()
+  if (!guard.ok) return { error: guard.error }
+  const { supabase, workspaceId, userId } = guard.ctx
+
+  const [{ data: deal }, { data: tag }] = await Promise.all([
+    supabase.from('deals').select('id').eq('id', dealId).eq('workspace_id', workspaceId).maybeSingle(),
+    supabase.from('tags').select('id, name').eq('id', tagId).eq('workspace_id', workspaceId).maybeSingle(),
+  ])
+  if (!deal) return { error: 'Negócio não encontrado ou você não tem acesso a ele.' }
+  if (!tag) return { error: 'Etiqueta não encontrada.' }
+
+  if (applied) {
+    const { error } = await supabase
+      .from('deal_tags')
+      .upsert({ deal_id: dealId, tag_id: tagId, workspace_id: workspaceId }, { onConflict: 'deal_id,tag_id', ignoreDuplicates: true })
+    if (error) return { error: toUserMessage(error, 'Não foi possível aplicar a etiqueta.') }
+  } else {
+    const { error } = await supabase
+      .from('deal_tags')
+      .delete()
+      .eq('deal_id', dealId)
+      .eq('tag_id', tagId)
+      .eq('workspace_id', workspaceId)
+    if (error) return { error: toUserMessage(error, 'Não foi possível remover a etiqueta.') }
+  }
+
+  await addDealHistoryEvent(
+    dealId,
+    workspaceId,
+    'field_updated',
+    applied ? `Etiqueta "${tag.name}" adicionada` : `Etiqueta "${tag.name}" removida`,
+    userId,
+    supabase
+  )
+  revalidatePath('/pipeline')
+  return {}
 }

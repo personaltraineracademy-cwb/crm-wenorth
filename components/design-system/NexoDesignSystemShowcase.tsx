@@ -34,12 +34,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 
 const colorTokens = [
-  { name: 'Bunker', token: 'bg-primary', hex: '#050606', className: 'bg-bunker' },
-  { name: 'Ebony Clay', token: 'bg-secondary', hex: '#1d2120', className: 'bg-ebony' },
+  { name: 'Bunker', token: 'bg-primary', hex: 'rgb(var(--pf-bunker))', className: 'bg-bunker' },
+  { name: 'Ebony Clay', token: 'bg-secondary', hex: 'rgb(var(--pf-surface-strong))', className: 'bg-ebony' },
   { name: 'Canary', token: 'accent-primary', hex: '#0e5a3c', className: 'bg-canary' },
-  { name: 'Tidal', token: 'accent-secondary', hex: '#a8dcc6', className: 'bg-tidal' },
-  { name: 'Geyser', token: 'text-brand-light', hex: '#d6dbd9', className: 'bg-geyser' },
-  { name: 'Slate Gray', token: 'text-muted', hex: '#8a928f', className: 'bg-slate' },
+  { name: 'Tidal', token: 'accent-secondary', hex: 'rgb(var(--pf-tidal))', className: 'bg-tidal' },
+  { name: 'Geyser', token: 'text-brand-light', hex: 'rgb(var(--pf-geyser))', className: 'bg-geyser' },
+  { name: 'Slate Gray', token: 'text-muted', hex: 'rgb(var(--pf-slate))', className: 'bg-slate' },
 ]
 
 const spacingScale = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128]

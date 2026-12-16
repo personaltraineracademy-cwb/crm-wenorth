@@ -37,6 +37,8 @@ function RegisterForm() {
   const [notice, setNotice] = useState<string | null>(null)
   const searchParams = useSearchParams()
   const next = searchParams.get('next') ?? undefined
+  // Vindo do convite: o e-mail convidado já vem preenchido (outro e-mail não vale o convite).
+  const invitedEmail = searchParams.get('email')?.trim().slice(0, 254) ?? ''
 
   const {
     register,
@@ -44,6 +46,7 @@ function RegisterForm() {
     formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
+    defaultValues: invitedEmail ? { email: invitedEmail } : undefined,
   })
 
   async function onSubmit(data: RegisterForm) {

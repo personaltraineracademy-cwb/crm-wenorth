@@ -16,7 +16,7 @@ export default async function DataSettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">
+        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">
           Importar / Exportar
         </h1>
         <p className="mt-1 text-sm text-slate">

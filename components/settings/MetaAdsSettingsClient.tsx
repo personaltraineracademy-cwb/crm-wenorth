@@ -18,7 +18,7 @@ import {
 
 type VerifiedAccount = { accountId: string; name: string; currency: string | null; accountStatus: number | null }
 
-const panel = { background: 'rgba(214, 219, 217, 0.04)', border: '1px solid rgba(214,219,217,0.10)' }
+const panel = { background: 'rgb(var(--pf-line)/0.04)', border: '1px solid rgb(var(--pf-line)/0.10)' }
 
 const ACCOUNT_STATUS: Record<number, string> = {
   1: 'Ativa',
@@ -52,7 +52,7 @@ export function MetaAdsSettingsClient({ settings, isAdmin }: { settings: MetaAds
 
   const header = (
     <div>
-      <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">Meta Ads</h2>
+      <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">Meta Ads</h2>
       <p className="mt-0.5 text-sm text-slate">
         Conecte as contas de anúncios do Facebook e do Instagram para ver investimento, leads e retorno no painel.
       </p>
@@ -159,7 +159,7 @@ export function MetaAdsSettingsClient({ settings, isAdmin }: { settings: MetaAds
                   Token de {conn.metaUserName ?? 'usuário da Meta'} (termina em {conn.tokenHint ?? '…'}). Última atualização:{' '}
                   {formatDateTime(conn.lastSyncAt)}. Atualiza sozinho a cada hora.
                 </p>
-                {conn.lastError && <p className="text-[13px] text-amber-300">{conn.lastError}</p>}
+                {conn.lastError && <p className="text-[13px] text-amber-700 dark:text-amber-300">{conn.lastError}</p>}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -202,11 +202,11 @@ export function MetaAdsSettingsClient({ settings, isAdmin }: { settings: MetaAds
                     Salvar contas
                   </Button>
                   {!confirmDisconnect ? (
-                    <Button variant="ghost" size="sm" className="gap-1.5 text-red-300 hover:text-red-200" onClick={() => setConfirmDisconnect(true)} disabled={pending}>
+                    <Button variant="ghost" size="sm" className="gap-1.5 text-red-700 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200" onClick={() => setConfirmDisconnect(true)} disabled={pending}>
                       <Unplug className="h-3.5 w-3.5" /> Desconectar
                     </Button>
                   ) : (
-                    <span className="flex flex-wrap items-center gap-2 text-[13px] text-red-200">
+                    <span className="flex flex-wrap items-center gap-2 text-[13px] text-red-700 dark:text-red-200">
                       Apagar o token e todos os números do Meta Ads deste workspace?
                       <Button size="sm" variant="destructive" onClick={disconnect} disabled={pending}>Sim, desconectar</Button>
                       <Button size="sm" variant="ghost" onClick={() => setConfirmDisconnect(false)}>Cancelar</Button>
@@ -275,7 +275,7 @@ export function MetaAdsSettingsClient({ settings, isAdmin }: { settings: MetaAds
               </Button>
             </div>
             {error && (
-              <p role="alert" className="flex items-start gap-2 text-[13px] text-red-300">
+              <p role="alert" className="flex items-start gap-2 text-[13px] text-red-700 dark:text-red-300">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
               </p>
             )}
@@ -283,7 +283,7 @@ export function MetaAdsSettingsClient({ settings, isAdmin }: { settings: MetaAds
 
           {verified && (
             <div className="space-y-3">
-              <p className="flex items-center gap-2 text-[13px] text-emerald-300">
+              <p className="flex items-center gap-2 text-[13px] text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4" /> Token válido de {verified.userName ?? 'usuário da Meta'}. Escolha as contas que entram no painel:
               </p>
               <div className="grid gap-2 sm:grid-cols-2">

@@ -11,7 +11,7 @@ export const metadata = { title: 'Desenvolvedores' }
 function Header() {
   return (
     <div>
-      <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">Desenvolvedores</h1>
+      <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">Desenvolvedores</h1>
       <p className="mt-1 text-sm text-slate">
         Tokens de API, webhooks de saída e webhooks de entrada para integrar o WeNorth CRM a outros sistemas.
       </p>

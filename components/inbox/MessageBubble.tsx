@@ -31,9 +31,22 @@ function getDownloadUrl(message: Message) {
   return message.media_url ? `/api/messages/${message.id}/media?download=1` : null
 }
 
+/**
+ * Documento: a 1ª linha do conteúdo é o nome do arquivo e o resto, a legenda
+ * (gravados assim desde 15/12; antes era só um dos dois).
+ */
+function documentParts(content: string | null): { title: string | null; caption: string | null } {
+  const text = content?.trim()
+  if (!text || MEDIA_FALLBACK_LABELS.has(text.toLowerCase())) return { title: null, caption: null }
+  const [first, ...rest] = text.split('\n')
+  return { title: first.trim() || null, caption: rest.join('\n').trim() || null }
+}
+
 function shouldShowText(message: Message) {
   const content = message.content?.trim()
   if (!content) return false
+  // No documento o nome já aparece no quadro do arquivo: embaixo, só a legenda.
+  if (message.content_type === 'document') return Boolean(documentParts(content).caption)
 
   if (message.content_type !== 'text' && MEDIA_FALLBACK_LABELS.has(content.toLowerCase())) {
     return false
@@ -125,7 +138,7 @@ function StatusIcon({ failedHint, status }: { failedHint: string; status: Messag
 
 function UnsupportedMedia({ type }: { type: Message['content_type'] }) {
   return (
-    <div className="mb-2 flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-300">
+    <div className="mb-2 flex items-center gap-2 rounded-xl border border-ink/10 bg-black/20 px-3 py-2 text-sm text-geyser">
       <AlertCircle className="h-4 w-4 text-amber-300" />
       <span>{mediaLabel(type)} não disponível</span>
     </div>
@@ -147,7 +160,7 @@ function MediaPreview({ message }: { message: Message }) {
         href={mediaUrl}
         target="_blank"
         rel="noreferrer"
-        className="mb-2 block overflow-hidden rounded-2xl border border-white/10 bg-black/20"
+        className="mb-2 block overflow-hidden rounded-2xl border border-ink/10 bg-black/20"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -163,7 +176,7 @@ function MediaPreview({ message }: { message: Message }) {
 
   if (message.content_type === 'video') {
     return (
-      <div className="mb-2 overflow-hidden rounded-2xl border border-white/10 bg-black/20">
+      <div className="mb-2 overflow-hidden rounded-2xl border border-ink/10 bg-black/20">
         <video
           src={mediaUrl}
           controls
@@ -177,8 +190,8 @@ function MediaPreview({ message }: { message: Message }) {
 
   if (message.content_type === 'audio') {
     return (
-      <div className="mb-2 flex min-w-[220px] items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10">
+      <div className="mb-2 flex min-w-[220px] items-center gap-3 rounded-2xl border border-ink/10 bg-black/20 px-3 py-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink/10">
           <Headphones className="h-4 w-4" />
         </div>
         <audio
@@ -196,16 +209,14 @@ function MediaPreview({ message }: { message: Message }) {
     return (
       <a
         href={downloadUrl ?? mediaUrl}
-        className="mb-2 flex min-w-[200px] items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-3 transition hover:bg-white/10"
+        className="mb-2 flex min-w-[200px] items-center gap-3 rounded-2xl border border-ink/10 bg-black/20 px-3 py-3 transition hover:bg-ink/10"
       >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink/10">
           <FileText className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-current">
-            {message.content && !MEDIA_FALLBACK_LABELS.has(message.content.toLowerCase())
-              ? message.content
-              : 'Documento recebido'}
+            {documentParts(message.content).title ?? 'Documento recebido'}
           </p>
           <p className="text-[11px] opacity-60">Toque para baixar</p>
         </div>
@@ -215,7 +226,7 @@ function MediaPreview({ message }: { message: Message }) {
   }
 
   return (
-    <div className="mb-2 flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm">
+    <div className="mb-2 flex items-center gap-2 rounded-xl border border-ink/10 bg-black/20 px-3 py-2 text-sm">
       <ImageIcon className="h-4 w-4" />
       <span>{mediaLabel(message.content_type)}</span>
     </div>
@@ -238,8 +249,8 @@ export function MessageBubble({ message, provider }: MessageBubbleProps) {
           'relative max-w-[88%] rounded-2xl px-3 py-2 text-[15px] leading-relaxed shadow-sm sm:max-w-[72%]',
           isMedia ? 'min-w-[150px]' : '',
           isInbound
-            ? 'rounded-tl-sm border border-gray-800/50 bg-[#181b1a] text-gray-200'
-            : 'rounded-tr-sm border border-[#214D44] bg-[#1A3D36] text-emerald-50'
+            ? 'rounded-tl-sm border border-line/10 bg-[rgb(var(--pf-surface-elevated))] text-geyser'
+            : 'dark-hues rounded-tr-sm border border-[#214D44] bg-[#1A3D36] text-emerald-50'
         )}
       >
         {isMedia && <MediaPreview message={message} />}
@@ -250,7 +261,11 @@ export function MessageBubble({ message, provider }: MessageBubbleProps) {
             Mensagem apagada
           </div>
         ) : (
-          shouldShowText(message) && <div className="whitespace-pre-wrap break-words px-1">{message.content}</div>
+          shouldShowText(message) && (
+            <div className="whitespace-pre-wrap break-words px-1">
+              {message.content_type === 'document' ? documentParts(message.content).caption : message.content}
+            </div>
+          )
         )}
 
         <div

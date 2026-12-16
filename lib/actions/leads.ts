@@ -21,7 +21,8 @@ import {
   orFilterValue,
   type LeadFieldsInput,
 } from '@/components/leads/lead-rules'
-import { SEARCH_COLUMN, searchPattern } from '@/lib/utils/search'
+import { SEARCH_COLUMN, searchPatterns } from '@/lib/utils/search'
+import { reassignDealOwner } from '@/lib/actions/deals'
 
 export type DbLeadStatus = Database['public']['Enums']['lead_status']
 
@@ -94,7 +95,9 @@ async function planLeadFilters(filters: LeadFilters | undefined): Promise<LeadFi
   const search = normalizeSearchTerm(filters?.search)
   if (search) {
     // search_text = nome, empresa, e-mail e telefone sem acento (campo calculado no banco).
-    plan.or = `${SEARCH_COLUMN}.ilike.${orFilterValue(searchPattern(search))}`
+    plan.or = searchPatterns(search)
+      .map((pattern) => `${SEARCH_COLUMN}.ilike.${orFilterValue(pattern)}`)
+      .join(',')
   }
 
   const from = isRealDay(filters?.createdFrom) ? filters.createdFrom : null
@@ -242,24 +245,31 @@ function toFieldsInput(input: Partial<CreateLeadInput>): LeadFieldsInput {
 
 export async function findDuplicateLeads(
   name: string,
-  email?: string
-): Promise<{ id: string; name: string; email: string | null; company: string | null; status: string }[]> {
+  email?: string,
+  phone?: string
+): Promise<{ id: string; name: string; email: string | null; phone: string | null; company: string | null; status: string }[]> {
   const guard = await requireMember()
   if (!guard.ok) return []
   const { supabase, workspaceId } = guard.ctx
 
   const safeName = normalizeSearchTerm(name)
   const safeEmail = (email ?? '').trim().toLowerCase().slice(0, 255)
-  if (!safeName && !safeEmail) return []
+  // Telefone: compara os 8 últimos dígitos com o telefone e o WhatsApp (só
+  // dígitos, no texto de busca). Assim "(11) 99999-1234", "+55 11 99999-1234"
+  // e "1199991234" (sem o 9) contam como o mesmo número.
+  const phoneDigits = (phone ?? '').replace(/\D/g, '')
+  const phoneTail = phoneDigits.length >= 8 ? phoneDigits.slice(-8) : ''
+  if (!safeName && !safeEmail && !phoneTail) return []
 
-  // Mesmo nome (sem diferenciar maiúsculas) ou mesmo e-mail.
+  // Mesmo nome (sem diferenciar maiúsculas), mesmo e-mail ou mesmo telefone.
   const filters: string[] = []
   if (safeName) filters.push(`name.ilike.${orFilterValue(escapeLike(safeName))}`)
   if (safeEmail) filters.push(`email.ilike.${orFilterValue(escapeLike(safeEmail))}`)
+  if (phoneTail) filters.push(`${SEARCH_COLUMN}.ilike.${orFilterValue(`%${phoneTail}%`)}`)
 
   const { data, error } = await supabase
     .from('leads')
-    .select('id, name, email, company, status')
+    .select('id, name, email, phone, company, status')
     .eq('workspace_id', workspaceId)
     .or(filters.join(','))
     .order('created_at', { ascending: false })
@@ -330,6 +340,18 @@ export async function updateLead(id: string, input: Partial<CreateLeadInput>): P
     : null
   if (company?.error) return { error: company.error }
 
+  // Empresa antes da edição: os negócios só acompanham uma troca de verdade.
+  let previousCompanyId: string | null = null
+  if (company) {
+    const { data: before } = await supabase
+      .from('leads')
+      .select('company_id')
+      .eq('id', id)
+      .eq('workspace_id', workspaceId)
+      .maybeSingle()
+    previousCompanyId = before?.company_id ?? null
+  }
+
   const updateData: Database['public']['Tables']['leads']['Update'] = { ...fields.value }
   if (company) {
     updateData.company_id = company.id ?? null
@@ -353,12 +375,19 @@ export async function updateLead(id: string, input: Partial<CreateLeadInput>): P
     return { error: 'Lead não encontrado ou você não tem acesso a ele.' }
   }
 
-  if (company) {
-    const { error: dealsError } = await supabase
+  const newCompanyId = company?.id ?? null
+  if (company && newCompanyId !== previousCompanyId) {
+    // Só os negócios que estavam com a empresa antiga (ou sem empresa) mudam;
+    // um negócio ajustado à mão para outra empresa fica como está.
+    let dealsUpdate = supabase
       .from('deals')
-      .update({ company_id: company.id ?? null })
+      .update({ company_id: newCompanyId })
       .eq('lead_id', id)
       .eq('workspace_id', workspaceId)
+    dealsUpdate = previousCompanyId
+      ? dealsUpdate.or(`company_id.is.null,company_id.eq.${previousCompanyId}`)
+      : dealsUpdate.is('company_id', null)
+    const { error: dealsError } = await dealsUpdate
 
     if (dealsError) {
       return { error: toUserMessage(dealsError, 'O lead foi salvo, mas a empresa dos negócios dele não foi atualizada.') }
@@ -473,7 +502,7 @@ async function resolveLeadCompany(
 }
 
 /** Troca o responsável do lead. Só admin, e só para quem é membro do workspace. */
-export async function reassignLeadOwner(id: string, newOwnerId: string): Promise<{ error?: string }> {
+export async function reassignLeadOwner(id: string, newOwnerId: string): Promise<{ error?: string; warning?: string; movedDeals?: number }> {
   if (!isUuid(id)) return { error: NOT_FOUND_ERROR }
   if (!isUuid(newOwnerId)) return { error: 'Escolha um membro do workspace.' }
 
@@ -499,9 +528,34 @@ export async function reassignLeadOwner(id: string, newOwnerId: string): Promise
   if (error) return { error: toUserMessage(error, 'Não foi possível trocar o responsável.') }
   if (!updated || updated.length === 0) return { error: 'Lead não encontrado ou você não tem acesso a ele.' }
 
+  // Os negócios em aberto do lead vão junto: senão o novo responsável vê a
+  // conversa, mas não o negócio dela (membro só vê negócio que é dele).
+  const { data: openDeals } = await supabase
+    .from('deals')
+    .select('id, owner_id')
+    .eq('workspace_id', workspaceId)
+    .eq('lead_id', id)
+    .eq('status', 'open')
+  let movedDeals = 0
+  const problems: string[] = []
+  for (const deal of openDeals ?? []) {
+    if (deal.owner_id === newOwnerId) continue
+    const moved = await reassignDealOwner(deal.id, newOwnerId)
+    if (moved.error) problems.push(moved.error)
+    else movedDeals++
+  }
+
   revalidatePath('/leads')
   revalidatePath(`/leads/${id}`)
-  return {}
+  revalidatePath('/pipeline')
+  revalidatePath('/inbox')
+  if (problems.length > 0) {
+    return {
+      movedDeals,
+      warning: `O responsável do lead foi trocado, mas ${problems.length === 1 ? 'um negócio aberto continuou' : `${problems.length} negócios abertos continuaram`} com o responsável anterior: ${problems[0]}`,
+    }
+  }
+  return { movedDeals }
 }
 
 export async function deleteLead(id: string): Promise<{ error?: string }> {

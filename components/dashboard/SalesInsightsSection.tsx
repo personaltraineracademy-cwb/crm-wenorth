@@ -34,7 +34,7 @@ export function SalesInsightsSection({ data }: SalesInsightsSectionProps) {
         <p className="mt-1 text-sm text-slate">Funil, ritmo de venda, negócios parados, perdas e origem, no período e no funil escolhidos.</p>
       </div>
       {data.truncated && (
-        <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-sm text-amber-200">
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <p>Há registros demais para somar de uma vez. Os números abaixo podem estar incompletos: escolha um funil ou um período menor.</p>
         </div>
@@ -81,14 +81,14 @@ export function SalesInsightsSection({ data }: SalesInsightsSectionProps) {
         {insights.activityBySeller.length === 0 ? (
           <EmptyState />
         ) : (
-          <ul className="divide-y divide-[rgba(214,219,217,0.06)]">
+          <ul className="divide-y divide-[rgb(var(--pf-line)/0.06)]">
             {insights.activityBySeller.map((seller) => (
               <li key={seller.userId} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-5 px-5 py-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: 'rgba(214,219,217,0.07)', color: 'rgba(214,219,217,0.85)' }}>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: 'rgb(var(--pf-line)/0.07)', color: 'rgb(var(--pf-line)/0.85)' }}>
                     {getInitials(seller.name)}
                   </div>
-                  <p className="truncate text-[13.5px] font-semibold text-[#f4f6f5]">{seller.name}</p>
+                  <p className="truncate text-[13.5px] font-semibold text-[rgb(var(--pf-heading))]">{seller.name}</p>
                 </div>
                 <Metric label="Tarefas concluídas" value={fmt.number(seller.tasksDone)} />
                 <Metric label="Registros de contato" value={fmt.number(seller.contacts)} />
@@ -129,7 +129,8 @@ function FunnelPanel({ funnels }: { funnels: SalesFunnel[] }) {
       subtitle="Dos negócios criados no período, quantos chegaram a cada etapa (todo negócio conta nas etapas por onde passou) e quanto tempo ficam em cada uma."
       aside={
         funnels.length > 1 ? (
-          <div className="flex max-w-[60%] flex-wrap justify-end gap-1" role="group" aria-label="Funil">
+          // No celular os botões descem para a linha de baixo (antes ficavam espremidos).
+          <div className="flex w-full flex-wrap justify-start gap-1 sm:w-auto sm:max-w-[60%] sm:justify-end" role="group" aria-label="Funil">
             {funnels.map((f) => (
               <button
                 key={f.pipelineId}
@@ -137,8 +138,8 @@ function FunnelPanel({ funnels }: { funnels: SalesFunnel[] }) {
                 aria-pressed={f.pipelineId === funnel?.pipelineId}
                 onClick={() => setSelected(f.pipelineId)}
                 className={cn(
-                  'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(76,195,151,0.6)]',
-                  f.pipelineId === funnel?.pipelineId ? 'bg-primary text-white' : 'text-slate hover:bg-[rgba(214,219,217,0.06)] hover:text-geyser'
+                  'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--pf-brand-light)/0.6)]',
+                  f.pipelineId === funnel?.pipelineId ? 'bg-primary text-white' : 'text-slate hover:bg-[rgb(var(--pf-line)/0.06)] hover:text-geyser'
                 )}
               >
                 {f.pipelineName}
@@ -159,17 +160,26 @@ function FunnelPanel({ funnels }: { funnels: SalesFunnel[] }) {
             {funnel.stages.map((stage, index) => (
               <li key={stage.stageId}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="text-[13px] font-semibold text-[#f4f6f5]">{stage.name}</span>
+                  <span className="text-[13px] font-semibold text-[rgb(var(--pf-heading))]">{stage.name}</span>
                   <span className="text-xs tabular-nums text-slate">
                     <strong className="text-[14px] font-bold text-brand-light">{fmt.number(stage.reached)}</strong>
                     <span className="ml-1.5">{stage.reachedPct === null ? '' : `(${fmt.percent(stage.reachedPct, 0)})`}</span>
                   </span>
                 </div>
                 <div className="mt-1.5">
-                  <Bar fraction={stage.reachedPct ?? 0} color={stage.statusKind === 'won' ? '#4cc397' : '#2f8f6b'} />
+                  <Bar fraction={stage.reachedPct ?? 0} color={stage.statusKind === 'won' ? 'rgb(var(--pf-brand-light))' : '#2f8f6b'} />
                 </div>
                 <p className="mt-1 text-xs tabular-nums text-slate">
-                  {index === 0 ? 'Etapa inicial' : stage.dropOffPct === null ? 'Nenhum negócio chegou na etapa anterior' : `Queda de ${fmt.percent(stage.dropOffPct, 0)} em relação à etapa anterior`}
+                  {index === 0
+                    ? 'Etapa inicial'
+                    : stage.dropOffPct === null
+                      ? 'Nenhum negócio chegou na etapa anterior'
+                      : stage.reached > funnel.stages[index - 1].reached
+                        // Negócio que pula etapa conta só onde passou: "queda de 0%" enganava.
+                        ? 'Mais negócios que na etapa anterior (alguns pularam etapas)'
+                        : stage.dropOffPct === 0
+                          ? 'Sem queda em relação à etapa anterior'
+                          : `Queda de ${fmt.percent(stage.dropOffPct, 0)} em relação à etapa anterior`}
                   {stage.statusKind === 'open' && ` · tempo médio na etapa: ${days(fmt, stage.avgDays)}`}
                 </p>
               </li>
@@ -189,7 +199,7 @@ function StalledPanel({ stalled }: { stalled: SalesInsightsData['insights']['sta
     <Panel
       title="Negócios parados"
       subtitle={`Abertos há mais de ${STALLED_AFTER_DAYS} dias na mesma etapa. Não depende do período.`}
-      aside={stalled.count > 0 ? <p className="shrink-0 text-[22px] font-bold leading-6 tracking-[-0.03em] text-amber-200">{fmt.number(stalled.count)}</p> : undefined}
+      aside={stalled.count > 0 ? <p className="shrink-0 text-[22px] font-bold leading-6 tracking-[-0.03em] text-amber-700 dark:text-amber-200">{fmt.number(stalled.count)}</p> : undefined}
     >
       {stalled.count === 0 ? (
         <EmptyState>Nenhum negócio parado.</EmptyState>
@@ -197,12 +207,12 @@ function StalledPanel({ stalled }: { stalled: SalesInsightsData['insights']['sta
         <ul>
           {stalled.items.map((deal, index) => (
             <li key={deal.id} style={index > 0 ? { borderTop: PANEL_DIVIDER } : undefined}>
-              <Link href={`/pipeline?deal=${deal.id}`} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[rgba(214,219,217,0.04)] focus-visible:bg-[rgba(214,219,217,0.04)] focus-visible:outline-none">
+              <Link href={`/pipeline?deal=${deal.id}`} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[rgb(var(--pf-line)/0.04)] focus-visible:bg-[rgb(var(--pf-line)/0.04)] focus-visible:outline-none">
                 <span className="min-w-0">
-                  <span className="block truncate text-[13.5px] font-semibold text-[#f4f6f5]">{deal.title}</span>
+                  <span className="block truncate text-[13.5px] font-semibold text-[rgb(var(--pf-heading))]">{deal.title}</span>
                   <span className="block truncate text-xs text-slate">{deal.stageName} · {deal.ownerName}{deal.value !== null ? ` · ${fmt.currencyValue(deal.value)}` : ''}</span>
                 </span>
-                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-amber-200">{fmt.number(deal.days)} dias</span>
+                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-amber-700 dark:text-amber-200">{fmt.number(deal.days)} dias</span>
               </Link>
             </li>
           ))}
@@ -230,7 +240,7 @@ function LostReasonsPanel({ rows, lost }: { rows: SalesInsightsData['insights'][
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 truncate text-[13px] font-medium text-geyser">{row.reason}</span>
                 <span className="shrink-0 text-xs tabular-nums text-slate">
-                  <strong className="text-[13px] font-bold text-[#f4f6f5]">{fmt.number(row.count)}</strong> · {fmt.percent(row.pct, 0)}
+                  <strong className="text-[13px] font-bold text-[rgb(var(--pf-heading))]">{fmt.number(row.count)}</strong> · {fmt.percent(row.pct, 0)}
                 </span>
               </div>
               <div className="mt-1.5">
@@ -254,17 +264,17 @@ function SourcesPanel({ title, subtitle, rows }: { title: string; subtitle: stri
         <div className="overflow-x-auto">
           <table className="w-full min-w-[360px] text-left text-[13px]">
             <thead>
-              <tr className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate" style={{ background: 'rgba(214,219,217,0.02)', borderBottom: '1px solid rgba(214,219,217,0.06)' }}>
+              <tr className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate" style={{ background: 'rgb(var(--pf-line)/0.02)', borderBottom: '1px solid rgb(var(--pf-line)/0.06)' }}>
                 <th className="px-5 py-2.5 font-semibold">Origem</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Criados</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Ganhos</th>
                 <th className="px-5 py-2.5 text-right font-semibold">Faturamento</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[rgba(214,219,217,0.06)]">
+            <tbody className="divide-y divide-[rgb(var(--pf-line)/0.06)]">
               {rows.map((row) => (
                 <tr key={row.key}>
-                  <td className="max-w-[200px] truncate px-5 py-3 font-semibold text-[#f4f6f5]" title={row.label}>{row.label}</td>
+                  <td className="max-w-[200px] truncate px-5 py-3 font-semibold text-[rgb(var(--pf-heading))]" title={row.label}>{row.label}</td>
                   <td className="px-3 py-3 text-right tabular-nums text-geyser">{fmt.number(row.created)}</td>
                   <td className="px-3 py-3 text-right tabular-nums text-geyser">{fmt.number(row.won)}</td>
                   <td className="px-5 py-3 text-right font-semibold tabular-nums text-brand-light">{fmt.currencyValue(row.revenue)}</td>

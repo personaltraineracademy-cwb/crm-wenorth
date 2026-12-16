@@ -27,7 +27,7 @@ interface LeadListProps {
 }
 
 const HEAD_CLASS = 'h-11 px-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate'
-const HEAD_STYLE = { background: 'rgba(214,219,217,0.025)' }
+const HEAD_STYLE = { background: 'rgb(var(--pf-line)/0.025)' }
 
 export function LeadList({ leads, total, page, pageSize, filtersActive, onCreate, onEdit, onDelete }: LeadListProps) {
   const pathname = usePathname()
@@ -37,16 +37,16 @@ export function LeadList({ leads, total, page, pageSize, filtersActive, onCreate
     return (
       <div
         className="flex h-64 flex-col items-center justify-center gap-4 rounded-[20px] border border-dashed px-4 text-center"
-        style={{ borderColor: 'rgba(214,219,217,0.12)', background: '#0f1110' }}
+        style={{ borderColor: 'rgb(var(--pf-line)/0.12)', background: 'rgb(var(--pf-surface))' }}
       >
         <div
           className="flex h-14 w-14 items-center justify-center rounded-2xl"
-          style={{ background: 'rgba(214,219,217,0.06)' }}
+          style={{ background: 'rgb(var(--pf-line)/0.06)' }}
         >
           <Users className="h-6 w-6 text-slate" />
         </div>
         <div>
-          <p className="text-[15px] font-semibold text-[#f4f6f5]">
+          <p className="text-[15px] font-semibold text-[rgb(var(--pf-heading))]">
             {filtersActive ? 'Nenhum lead encontrado com esses filtros' : 'Nenhum lead cadastrado ainda'}
           </p>
           <p className="mt-1 text-sm text-slate">
@@ -79,8 +79,8 @@ export function LeadList({ leads, total, page, pageSize, filtersActive, onCreate
     <div
       className="overflow-hidden rounded-[20px]"
       style={{
-        background: '#0f1110',
-        border: '1px solid rgba(214,219,217,0.09)',
+        background: 'rgb(var(--pf-surface))',
+        border: '1px solid rgb(var(--pf-line)/0.09)',
       }}
     >
       {/* A tabela rola na horizontal em telas estreitas; colunas secundárias somem antes. */}
@@ -88,7 +88,7 @@ export function LeadList({ leads, total, page, pageSize, filtersActive, onCreate
           <TableHeader>
             <TableRow
               className="hover:bg-transparent"
-              style={{ borderBottom: '1px solid rgba(214,219,217,0.07)' }}
+              style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.07)' }}
             >
               <TableHead className={cn(HEAD_CLASS, 'w-[40%] md:w-[28%]')} style={HEAD_STYLE}>Nome</TableHead>
               <TableHead className={cn(HEAD_CLASS, 'w-[24%] md:w-[20%]')} style={HEAD_STYLE}>Empresa</TableHead>
@@ -110,7 +110,7 @@ export function LeadList({ leads, total, page, pageSize, filtersActive, onCreate
 
       <div
         className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
-        style={{ borderTop: '1px solid rgba(214,219,217,0.07)' }}
+        style={{ borderTop: '1px solid rgb(var(--pf-line)/0.07)' }}
       >
         <p className="text-[12px] text-slate">
           {total <= pageSize

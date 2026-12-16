@@ -774,6 +774,7 @@ export type Database = {
           created_at: string
           deal_id: string
           details: string | null
+          edited_at: string | null
           event_type: Database["public"]["Enums"]["deal_history_event"]
           id: string
           new_value: string | null
@@ -785,6 +786,7 @@ export type Database = {
           created_at?: string
           deal_id: string
           details?: string | null
+          edited_at?: string | null
           event_type: Database["public"]["Enums"]["deal_history_event"]
           id?: string
           new_value?: string | null
@@ -796,6 +798,7 @@ export type Database = {
           created_at?: string
           deal_id?: string
           details?: string | null
+          edited_at?: string | null
           event_type?: Database["public"]["Enums"]["deal_history_event"]
           id?: string
           new_value?: string | null

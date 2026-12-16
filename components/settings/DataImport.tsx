@@ -226,13 +226,13 @@ export function DataImport({ quota = null }: DataImportProps) {
   return (
     <div
       className="flex flex-col gap-5 rounded-2xl p-5"
-      style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.08)' }}
+      style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.08)' }}
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div
             className="flex h-8 w-8 items-center justify-center rounded-lg"
-            style={{ background: 'rgba(214,219,217,0.06)' }}
+            style={{ background: 'rgb(var(--pf-line)/0.06)' }}
           >
             <Upload className="h-4 w-4 text-slate" />
           </div>
@@ -336,13 +336,13 @@ export function DataImport({ quota = null }: DataImportProps) {
             onDrop={onDrop}
             className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl px-4 py-10 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             style={{
-              border: `1px dashed ${dragging ? 'rgba(214,219,217,0.30)' : 'rgba(214,219,217,0.12)'}`,
-              background: dragging ? 'rgba(214,219,217,0.04)' : 'transparent',
+              border: `1px dashed ${dragging ? 'rgb(var(--pf-line)/0.30)' : 'rgb(var(--pf-line)/0.12)'}`,
+              background: dragging ? 'rgb(var(--pf-line)/0.04)' : 'transparent',
             }}
           >
             <div
               className="flex h-10 w-10 items-center justify-center rounded-xl"
-              style={{ background: 'rgba(214,219,217,0.06)', border: '1px solid rgba(214,219,217,0.08)' }}
+              style={{ background: 'rgb(var(--pf-line)/0.06)', border: '1px solid rgb(var(--pf-line)/0.08)' }}
             >
               <Upload className="h-5 w-5 text-slate" />
             </div>
@@ -419,10 +419,10 @@ export function DataImport({ quota = null }: DataImportProps) {
           {parsed.rows.length > 0 && (
             <div className="flex flex-col gap-2">
               <p className="text-xs font-medium text-slate">Prévia (primeiras 5 linhas)</p>
-              <div className="overflow-x-auto rounded-lg" style={{ border: '1px solid rgba(214,219,217,0.08)' }}>
+              <div className="overflow-x-auto rounded-lg" style={{ border: '1px solid rgb(var(--pf-line)/0.08)' }}>
                 <table className="w-full text-xs">
                   <thead>
-                    <tr style={{ background: 'rgba(214,219,217,0.04)', borderBottom: '1px solid rgba(214,219,217,0.08)' }}>
+                    <tr style={{ background: 'rgb(var(--pf-line)/0.04)', borderBottom: '1px solid rgb(var(--pf-line)/0.08)' }}>
                       {parsed.headers.map((h, i) => (
                         <th key={i} className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate">
                           {h || `Coluna ${i + 1}`}
@@ -432,7 +432,7 @@ export function DataImport({ quota = null }: DataImportProps) {
                   </thead>
                   <tbody>
                     {parsed.rows.slice(0, 5).map((row) => (
-                      <tr key={row.line} style={{ borderBottom: '1px solid rgba(214,219,217,0.05)' }}>
+                      <tr key={row.line} style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.05)' }}>
                         {parsed.headers.map((_, ci) => (
                           <td key={ci} className="max-w-[160px] truncate whitespace-nowrap px-3 py-2 text-geyser" title={row.cells[ci] ?? ''}>
                             {row.cells[ci] ?? ''}

@@ -169,13 +169,13 @@ export function ChannelCard({ provider, connection, onConnect, onDisconnect, isC
         )}
 
         {isError && getFriendlyErrorMessage() && (
-          <div className="rounded-xl border border-red-500/10 bg-red-500/5 p-3 flex gap-2 text-xs text-red-400 items-start">
+          <div className="rounded-xl border border-red-500/10 bg-red-500/5 p-3 flex gap-2 text-xs text-red-700 dark:text-red-400 items-start">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <p className="leading-5">{getFriendlyErrorMessage()}</p>
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 mt-auto">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
           {locked ? (
             <Button variant="secondary" size="sm" className="w-full" disabled>
               Em breve
@@ -195,7 +195,7 @@ export function ChannelCard({ provider, connection, onConnect, onDisconnect, isC
               <Button
                 variant="default"
                 size="sm"
-                className="w-full"
+                className="min-w-0 flex-1 basis-32"
                 onClick={onConnect}
                 disabled={isPending || isConnecting}
               >
@@ -211,7 +211,7 @@ export function ChannelCard({ provider, connection, onConnect, onDisconnect, isC
               <Button
                 variant="destructive"
                 size="sm"
-                className="w-full"
+                className="min-w-0 flex-1 basis-32"
                 onClick={() => setConfirmOpen(true)}
                 disabled={isPending || isConnecting}
               >

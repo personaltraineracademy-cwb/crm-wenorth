@@ -300,7 +300,7 @@ function EditPanel({ playbook, onBack, onActivitiesChanged, onTemplatesChanged }
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Sub-header */}
       <div className="flex items-center gap-2 border-b border-border/20 px-4 py-3">
-        <button type="button" onClick={onBack} aria-label="Voltar" className="rounded-lg p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+        <button type="button" onClick={onBack} aria-label="Voltar" className="rounded-lg p-1 text-muted-foreground hover:bg-ink/5 hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="min-w-0 flex-1">
@@ -345,7 +345,7 @@ function EditPanel({ playbook, onBack, onActivitiesChanged, onTemplatesChanged }
                         </div>
                       </div>
                       <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                        <button type="button" aria-label={`Editar ${act.title}`} onClick={() => { setEditingId(act.id); setAddingNew(false) }} className="rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+                        <button type="button" aria-label={`Editar ${act.title}`} onClick={() => { setEditingId(act.id); setAddingNew(false) }} className="rounded-md p-1 text-muted-foreground hover:bg-ink/5 hover:text-foreground">
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button type="button" aria-label={`Excluir ${act.title}`} onClick={() => setDeletingId(act.id)} className="rounded-md p-1 text-muted-foreground hover:bg-red-500/10 hover:text-red-500">
@@ -514,7 +514,7 @@ export function PlaybookSelectorModal({ dealId, hasExistingActivities, playbooks
               <p className="hidden text-xs text-muted-foreground sm:block">Selecione um playbook de atividades para este negócio.</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} disabled={isPending} aria-label="Fechar" title="Fechar (Esc)" className="rounded-lg p-2 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+          <button type="button" onClick={onClose} disabled={isPending} aria-label="Fechar" title="Fechar (Esc)" className="rounded-lg p-2 text-muted-foreground hover:bg-ink/5 hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -570,7 +570,7 @@ export function PlaybookSelectorModal({ dealId, hasExistingActivities, playbooks
                     aria-pressed={isSelected}
                     onClick={() => { setSelectedPlaybook(pb.id); setRightPanel('view'); setMobileShowPanel(true) }}
                     className={cn('w-full rounded-xl border p-4 text-left transition-all',
-                      isSelected ? 'border-brand-light/50 bg-brand-light/5 ring-1 ring-brand-light/20' : 'border-border/30 bg-card/30 hover:border-border/60 hover:bg-white/5'
+                      isSelected ? 'border-brand-light/50 bg-brand-light/5 ring-1 ring-brand-light/20' : 'border-border/30 bg-card/30 hover:border-border/60 hover:bg-ink/5'
                     )}
                   >
                     <h3 className="font-bold text-foreground pr-7">{pb.name}</h3>
@@ -596,7 +596,7 @@ export function PlaybookSelectorModal({ dealId, hasExistingActivities, playbooks
                     <div className="absolute inset-0 flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-background/95 px-4 backdrop-blur-sm">
                       <span className="text-xs font-medium text-foreground/80">Excluir este template?</span>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => setConfirmDeleteId(null)} className="rounded-lg px-3 py-1 text-[11px] font-medium text-muted-foreground hover:bg-white/5 hover:text-foreground">Cancelar</button>
+                        <button type="button" onClick={() => setConfirmDeleteId(null)} className="rounded-lg px-3 py-1 text-[11px] font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground">Cancelar</button>
                         <button type="button" onClick={() => handleDelete(pb.id)} disabled={isPending} className="rounded-lg bg-red-500 px-3 py-1 text-[11px] font-bold text-white transition-all hover:bg-red-600 disabled:opacity-50">{isPending ? 'Excluindo...' : 'Excluir'}</button>
                       </div>
                     </div>
@@ -675,14 +675,14 @@ export function PlaybookSelectorModal({ dealId, hasExistingActivities, playbooks
                     <div className="mt-6 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
                       <h4 className="mb-2 text-xs font-bold text-amber-500">Este negócio já possui atividades</h4>
                       <div className="space-y-2">
-                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/30 bg-background p-2.5 transition-colors hover:bg-white/5">
+                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/30 bg-background p-2.5 transition-colors hover:bg-ink/5">
                           <input type="radio" checked={mode === 'replace'} onChange={() => setMode('replace')} className="text-brand-light focus:ring-brand-light" />
                           <div className="flex items-center gap-2">
                             <Replace className="h-4 w-4 text-muted-foreground/60" />
                             <span className="text-[11px] font-medium text-foreground/80">Substituir atividades atuais</span>
                           </div>
                         </label>
-                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/30 bg-background p-2.5 transition-colors hover:bg-white/5">
+                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/30 bg-background p-2.5 transition-colors hover:bg-ink/5">
                           <input type="radio" checked={mode === 'append'} onChange={() => setMode('append')} className="text-brand-light focus:ring-brand-light" />
                           <div className="flex items-center gap-2">
                             <Plus className="h-4 w-4 text-muted-foreground/60" />
@@ -719,7 +719,7 @@ export function PlaybookSelectorModal({ dealId, hasExistingActivities, playbooks
                   </div>
 
                   <div className="flex justify-end gap-3">
-                    <button type="button" onClick={onClose} disabled={isPending} className="rounded-lg px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-white/5 hover:text-foreground">
+                    <button type="button" onClick={onClose} disabled={isPending} className="rounded-lg px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground">
                       Cancelar
                     </button>
                     <button

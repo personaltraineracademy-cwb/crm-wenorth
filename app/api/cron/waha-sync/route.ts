@@ -8,6 +8,7 @@ import {
   listWahaSessions,
   restartWahaSession,
   startWahaSession,
+  stopWahaSession,
   type WahaSessionInfo,
 } from '@/lib/waha/client'
 import { isWahaConfigured, wahaSessionName } from '@/lib/waha/config'
@@ -36,8 +37,10 @@ const SYNC_OVERLAP_MS = 15 * 60 * 1000
 const PAGE_SIZE = 100
 /** Até 2.000 mensagens por canal a cada execução; o que sobrar continua na próxima, de onde parou. */
 const MAX_PAGES = 20
+/** Execuções seguidas (de 5 em 5 min) em que a mesma mensagem falha antes de ser pulada. */
+const STUCK_RUNS_LIMIT = 6
 
-type Summary = { channels: number; cleaned: number; restarted: number; recovered: number; errors: number; partial: boolean }
+type Summary = { channels: number; cleaned: number; restarted: number; recovered: number; errors: number; skipped: number; partial: boolean }
 
 function olderThan(iso: string | null, ms: number): boolean {
   return !iso || Date.now() - Date.parse(iso) > ms
@@ -58,7 +61,7 @@ export async function GET(request: Request) {
 
   const startedAt = Date.now()
   const supabase = createServiceClient()
-  const summary: Summary = { channels: 0, cleaned: 0, restarted: 0, recovered: 0, errors: 0, partial: false }
+  const summary: Summary = { channels: 0, cleaned: 0, restarted: 0, recovered: 0, errors: 0, skipped: 0, partial: false }
 
   const { data: connections, error } = await supabase
     .from('channel_connections')
@@ -119,13 +122,16 @@ async function reconcile(
   const sessionName = config.sessionName ?? wahaSessionName(row.id)
   let session = sessions.get(sessionName) ?? null
 
-  // QR code pedido e nunca lido: apaga a sessão para o WAHA não ficar gerando QR.
+  // QR code pedido e nunca lido: tira a sessão para o WAHA não ficar gerando QR.
+  // Canal que já foi pareado só para (apagar desfaria o pareamento no celular).
   if (config.pairingStartedAt && row.status !== 'connected' && olderThan(config.pairingStartedAt, PAIRING_ABANDONED_MS) && session?.status !== 'WORKING') {
+    const keepPairing = Boolean(config.phone)
     if (session) {
-      await deleteWahaSession(sessionName)
+      if (keepPairing) await stopWahaSession(sessionName)
+      else await deleteWahaSession(sessionName)
       summary.cleaned += 1
     }
-    await patchWahaConfig(row.id, { sessionName, sessionStatus: 'MISSING', pairingStartedAt: null, pairingBy: null }, supabase)
+    await patchWahaConfig(row.id, { sessionName, sessionStatus: session && keepPairing ? 'STOPPED' : 'MISSING', pairingStartedAt: null, pairingBy: null }, supabase)
     return
   }
 
@@ -180,6 +186,11 @@ async function reconcile(
   let reachedSeconds = startSeconds
   let finished = false
   let failed = false
+  /** Mensagem que falhou nesta execução (para contar as falhas seguidas). */
+  let failedId: string | null = null
+  /** Mensagem que já falhou STUCK_RUNS_LIMIT vezes seguidas: é pulada para não travar a fila. */
+  const stuckSkip = current.syncStuckCount >= STUCK_RUNS_LIMIT ? current.syncStuckId : null
+  let skippedStuck = false
   /** O WAHA devolveu as páginas na ordem pedida (da mais antiga para a mais nova). */
   let inOrder = true
 
@@ -211,11 +222,16 @@ async function reconcile(
         break
       }
       const shortId = shortIdOf(payload)
-      if (!shortId || !known.has(shortId)) {
+      if (shortId && shortId === stuckSkip) {
+        console.error('[WAHA Cron] Mensagem pulada: falhou em várias conferências seguidas', { connectionId: connection.id, messageId: shortId })
+        summary.skipped += 1
+        skippedStuck = true
+      } else if (!shortId || !known.has(shortId)) {
         const outcome = await ingestWahaMessage(connection, payload, { live: false, service: supabase })
         if (outcome === 'inserted') summary.recovered += 1
         if (outcome === 'error') {
           failed = true
+          failedId = shortId
           break
         }
       }
@@ -228,9 +244,22 @@ async function reconcile(
       break
     }
 
-    if (batch.length < PAGE_SIZE) {
-      finished = true
-      break
+    // Só termina com a página vazia. Página "curta" não quer dizer fim: o WAHA
+    // tira as reações depois de montar a página, então ela pode vir com menos
+    // de 100 itens e ainda haver mensagens depois.
+    if (batch.length === 0) {
+      // Vazia pode ser só um bloco de reações e avisos internos que o WAHA
+      // tirou depois de paginar. Só termina se não houver mensagem mais nova
+      // que o ponto já lido; senão pula o bloco e segue.
+      const newest = await listWahaMessages(sessionName, 'all', { limit: PAGE_SIZE, order: 'desc' })
+      const newestSeconds = newest.reduce<number>((max, item) => Math.max(max, timestampSeconds(item) ?? 0), 0)
+      // Nada listado nas mais novas também: não há o que buscar.
+      if (newest.length === 0 || newestSeconds <= Math.max(reachedSeconds, since)) {
+        finished = true
+        break
+      }
+      offset += PAGE_SIZE
+      continue
     }
     // Próxima página: a partir da hora da última lida. Se a página inteira é do
     // mesmo segundo, avança pelo deslocamento para não ler a mesma página de novo.
@@ -256,4 +285,12 @@ async function reconcile(
     await patchWahaConfig(connection.id, { lastSyncAt: new Date(syncedThrough).toISOString() }, supabase)
   }
   if (failed) summary.errors += 1
+
+  // Conta as falhas seguidas da mesma mensagem; zera quando a fila andou além dela.
+  if (failed && failedId) {
+    const count = current.syncStuckId === failedId ? current.syncStuckCount + 1 : 1
+    await patchWahaConfig(connection.id, { syncStuckId: failedId, syncStuckCount: count }, supabase)
+  } else if (!failed && (skippedStuck || finished) && (current.syncStuckId || current.syncStuckCount > 0)) {
+    await patchWahaConfig(connection.id, { syncStuckId: null, syncStuckCount: 0 }, supabase)
+  }
 }

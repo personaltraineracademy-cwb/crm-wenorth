@@ -85,10 +85,10 @@ export function WhatsAppConnectModal({ isOpen, onClose, onSuccess }: WhatsAppCon
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md bg-[#0a0b0b] border-gray-800 text-gray-200">
+      <DialogContent className="sm:max-w-md bg-[rgb(var(--pf-bg-soft))] border-line/10 text-geyser">
         <DialogHeader>
           <DialogTitle>Conectar WhatsApp</DialogTitle>
-          <DialogDescription className="text-gray-400">
+          <DialogDescription className="text-slate">
             Escaneie o QR Code abaixo para sincronizar seu WhatsApp via Z-API.
           </DialogDescription>
         </DialogHeader>
@@ -97,14 +97,14 @@ export function WhatsAppConnectModal({ isOpen, onClose, onSuccess }: WhatsAppCon
           {loading && (
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="w-8 h-8 animate-spin text-brand-light" />
-              <p className="text-sm text-gray-400">Iniciando instância Z-API...</p>
+              <p className="text-sm text-slate">Iniciando instância Z-API...</p>
             </div>
           )}
 
           {error && (
             <div className="flex flex-col items-center gap-4 text-center">
               <p className="text-red-400">{error}</p>
-              <Button onClick={() => onClose()} variant="outline" className="mt-2 border-gray-700 bg-gray-800 hover:bg-gray-700">
+              <Button onClick={() => onClose()} variant="outline" className="mt-2 border-line/15 bg-surface-strong hover:bg-surface-strong">
                 Fechar
               </Button>
             </div>
@@ -116,7 +116,7 @@ export function WhatsAppConnectModal({ isOpen, onClose, onSuccess }: WhatsAppCon
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={qrCodeUrl} alt="WhatsApp QR Code" className="w-64 h-64 object-contain" />
               </div>
-              <div className="flex items-center gap-2 text-sm text-gray-400">
+              <div className="flex items-center gap-2 text-sm text-slate">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Aguardando leitura do QR Code...</span>
               </div>

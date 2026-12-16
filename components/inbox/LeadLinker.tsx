@@ -277,33 +277,33 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
   // No lead linked — show creation form
   if (!conversation.lead_id) {
     return (
-      <div className="flex flex-col h-full border-l border-white/5 bg-[#080909]">
-        <div className="p-5 border-b border-white/5">
+      <div className="flex flex-col h-full border-l border-ink/5 bg-[rgb(var(--pf-bg-soft))]">
+        <div className="p-5 border-b border-ink/5">
           <div className="flex items-center gap-2 text-yellow-400 mb-1.5">
             <User className="w-4 h-4" />
             <span className="text-[14px] font-semibold">Novo contato</span>
           </div>
-          <p className="text-[13px] text-gray-400">Crie o lead e escolha em qual funil o negócio será registrado.</p>
+          <p className="text-[13px] text-slate">Crie o lead e escolha em qual funil o negócio será registrado.</p>
         </div>
         <div className="p-5 space-y-4">
           <div className="space-y-2">
-            <Label className="text-[12px] text-gray-400 uppercase tracking-wider font-semibold">Nome</Label>
+            <Label className="text-[12px] text-slate uppercase tracking-wider font-semibold">Nome</Label>
             <Input
               value={name}
               onChange={e => setName(e.target.value)}
-              className="bg-white/[0.03] border-white/10 text-[14px] h-10"
+              className="bg-ink/[0.03] border-ink/10 text-[14px] h-10"
               placeholder="Ex: João Silva"
             />
           </div>
           <div className="space-y-2">
-            <Label className="text-[12px] text-gray-400 uppercase tracking-wider font-semibold">
+            <Label className="text-[12px] text-slate uppercase tracking-wider font-semibold">
               {isInstagramConversation ? 'Instagram' : 'Telefone'}
             </Label>
-            <div className="flex items-center gap-2 px-3 h-10 bg-white/5 border border-white/10 rounded-lg text-[13px] text-gray-400">
+            <div className="flex items-center gap-2 px-3 h-10 bg-ink/5 border border-ink/10 rounded-lg text-[13px] text-slate">
               {isInstagramConversation ? (
-                <MessageCircle className="w-3.5 h-3.5 text-gray-600 flex-shrink-0" />
+                <MessageCircle className="w-3.5 h-3.5 text-slate flex-shrink-0" />
               ) : (
-                <Phone className="w-3.5 h-3.5 text-gray-600 flex-shrink-0" />
+                <Phone className="w-3.5 h-3.5 text-slate flex-shrink-0" />
               )}
               <span className="truncate">
                 {isInstagramConversation
@@ -317,9 +317,9 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
             </div>
           </div>
           <div className="space-y-2">
-            <Label className="text-[12px] text-gray-400 uppercase tracking-wider font-semibold">Funil</Label>
+            <Label className="text-[12px] text-slate uppercase tracking-wider font-semibold">Funil</Label>
             {pipelines.length === 0 ? (
-              <div className="flex items-center gap-2 h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-[13px] text-gray-400">
+              <div className="flex items-center gap-2 h-10 px-3 bg-ink/5 border border-ink/10 rounded-lg text-[13px] text-slate">
                 <Loader2 className="w-3 h-3 animate-spin" /> Carregando…
               </div>
             ) : (
@@ -327,30 +327,30 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                 <select
                   value={selectedPipelineId}
                   onChange={e => handlePipelineChange(e.target.value)}
-                  className="w-full h-10 appearance-none bg-[#050606] border border-white/10 rounded-lg px-3 pr-8 text-[14px] text-gray-200 focus:outline-none focus:border-white/20"
+                  className="w-full h-10 appearance-none bg-[rgb(var(--pf-bunker))] border border-ink/10 rounded-lg px-3 pr-8 text-[14px] text-geyser focus:outline-none focus:border-ink/20"
                 >
                   {pipelines.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate pointer-events-none" />
               </div>
             )}
           </div>
           {stages.length > 0 && (
             <div className="space-y-2">
-              <Label className="text-[12px] text-gray-400 uppercase tracking-wider font-semibold">Etapa</Label>
+              <Label className="text-[12px] text-slate uppercase tracking-wider font-semibold">Etapa</Label>
               <div className="relative">
                 <select
                   value={selectedStageId}
                   onChange={e => setSelectedStageId(e.target.value)}
-                  className="w-full h-10 appearance-none bg-[#050606] border border-white/10 rounded-lg px-3 pr-8 text-[14px] text-gray-200 focus:outline-none focus:border-white/20"
+                  className="w-full h-10 appearance-none bg-[rgb(var(--pf-bunker))] border border-ink/10 rounded-lg px-3 pr-8 text-[14px] text-geyser focus:outline-none focus:border-ink/20"
                 >
                   {stages.map(s => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate pointer-events-none" />
               </div>
             </div>
           )}
@@ -379,18 +379,18 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
   const dealHref = conversation.deal_id ? `/pipeline?deal=${conversation.deal_id}` : `/leads/${conversation.lead_id}`
 
   return (
-    <div className="flex flex-col h-full border-l border-white/5 bg-[#080909] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+    <div className="flex flex-col h-full border-l border-ink/5 bg-[rgb(var(--pf-bg-soft))] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
 
       {/* ── Contact header ── */}
-      <div className="p-5 border-b border-white/[0.07]">
+      <div className="p-5 border-b border-ink/[0.07]">
         {/* Avatar + name */}
         <div className="flex items-center gap-3.5 mb-4">
-          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center flex-shrink-0 overflow-hidden ring-1 ring-white/10">
+          <div className="w-14 h-14 rounded-full bg-surface-strong flex items-center justify-center flex-shrink-0 overflow-hidden ring-1 ring-ink/10">
             {conversation.contact_avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={conversation.contact_avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
-              <span className="text-gray-200 font-bold text-[20px]">
+              <span className="text-geyser font-bold text-[20px]">
                 {(conversation.contact_name || conversation.provider_thread_id).charAt(0).toUpperCase()}
               </span>
             )}
@@ -406,7 +406,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                   if (e.key === 'Enter') commitName()
                   if (e.key === 'Escape') setEditingName(false)
                 }}
-                className="w-full bg-white/[0.04] border border-brand-light/40 rounded-lg px-2 py-1 text-[16px] font-bold text-gray-100 focus:outline-none"
+                className="w-full bg-ink/[0.04] border border-brand-light/40 rounded-lg px-2 py-1 text-[16px] font-bold text-heading focus:outline-none"
                 placeholder="Nome do contato"
               />
             ) : (
@@ -416,12 +416,12 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                 className="group/name flex items-center gap-1.5 max-w-full text-left"
                 title="Editar nome"
               >
-                <span className="font-bold text-[16px] text-gray-100 truncate leading-snug">
+                <span className="font-bold text-[16px] text-heading truncate leading-snug">
                   {name || conversation.contact_name || conversation.provider_thread_id}
                 </span>
                 {savingField === 'name'
-                  ? <Loader2 className="w-3 h-3 text-gray-400 animate-spin flex-shrink-0" />
-                  : <Pencil className="w-3 h-3 text-gray-600 opacity-0 group-hover/name:opacity-100 transition-opacity flex-shrink-0" />}
+                  ? <Loader2 className="w-3 h-3 text-slate animate-spin flex-shrink-0" />
+                  : <Pencil className="w-3 h-3 text-slate opacity-0 group-hover/name:opacity-100 transition-opacity flex-shrink-0" />}
               </button>
             )}
             <span className="inline-flex items-center gap-1.5 mt-1 text-[12px] text-emerald-400 font-semibold">
@@ -433,9 +433,9 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
 
         {/* Phone shown directly */}
         {phone && (
-          <div className="flex items-center gap-2 mb-4 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-            <Phone className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-            <span className="text-[13px] text-gray-300 font-medium truncate">{phone}</span>
+          <div className="flex items-center gap-2 mb-4 px-3 py-2.5 rounded-xl bg-ink/[0.03] border border-ink/[0.06]">
+            <Phone className="w-3.5 h-3.5 text-slate flex-shrink-0" />
+            <span className="text-[13px] text-geyser font-medium truncate">{phone}</span>
           </div>
         )}
 
@@ -444,7 +444,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
           {phoneDigits && (
             <a
               href={`tel:${phoneDigits}`}
-              className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-gray-200 transition-colors text-[12px] font-medium border border-white/[0.06]"
+              className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-ink/[0.04] hover:bg-ink/[0.08] text-slate hover:text-geyser transition-colors text-[12px] font-medium border border-ink/[0.06]"
               title="Ligar"
             >
               <Phone className="w-3.5 h-3.5" />
@@ -454,7 +454,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
           {email && (
             <a
               href={`mailto:${encodeURIComponent(email)}`}
-              className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-gray-200 transition-colors text-[12px] font-medium border border-white/[0.06]"
+              className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-ink/[0.04] hover:bg-ink/[0.08] text-slate hover:text-geyser transition-colors text-[12px] font-medium border border-ink/[0.06]"
               title={`Enviar e-mail para ${email}`}
             >
               <Mail className="w-3.5 h-3.5" />
@@ -463,7 +463,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
           )}
           <Link
             href={`/leads/${conversation.lead_id}`}
-            className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-gray-200 transition-colors text-[12px] font-medium border border-white/[0.06]"
+            className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-ink/[0.04] hover:bg-ink/[0.08] text-slate hover:text-geyser transition-colors text-[12px] font-medium border border-ink/[0.06]"
             title="Abrir no CRM"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -474,7 +474,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
               href={`https://wa.me/${conversationPhone}`}
               target="_blank"
               rel="noreferrer"
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-white/[0.04] hover:bg-emerald-500/15 text-gray-400 hover:text-emerald-400 transition-colors border border-white/[0.06]"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-ink/[0.04] hover:bg-emerald-500/15 text-slate hover:text-emerald-400 transition-colors border border-ink/[0.06]"
               title="WhatsApp Web"
             >
               <MessageCircle className="w-4 h-4" />
@@ -484,20 +484,20 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
       </div>
 
       {/* ── Deal section ── */}
-      <div className="border-b border-white/[0.07] p-5">
-        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-[0.12em] mb-3">
+      <div className="border-b border-ink/[0.07] p-5">
+        <p className="text-[11px] font-bold text-slate uppercase tracking-[0.12em] mb-3">
           Negócio vinculado
         </p>
 
         {dealLoading ? (
-          <div className="flex items-center gap-2 text-gray-400 text-[13px]">
+          <div className="flex items-center gap-2 text-slate text-[13px]">
             <Loader2 className="w-3.5 h-3.5 animate-spin" /> Carregando…
           </div>
         ) : dealData ? (
           <div className="space-y-3.5">
             {/* Título editável */}
             <div className="flex items-start gap-2.5">
-              <Building2 className="w-4 h-4 text-gray-400 mt-1.5 flex-shrink-0" />
+              <Building2 className="w-4 h-4 text-slate mt-1.5 flex-shrink-0" />
               <div className="min-w-0 flex-1">
                 {editingTitle ? (
                   <input
@@ -509,7 +509,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                       if (e.key === 'Enter') commitTitle()
                       if (e.key === 'Escape') setEditingTitle(false)
                     }}
-                    className="w-full bg-white/[0.04] border border-brand-light/40 rounded-lg px-2 py-1 text-[14px] font-semibold text-gray-200 focus:outline-none"
+                    className="w-full bg-ink/[0.04] border border-brand-light/40 rounded-lg px-2 py-1 text-[14px] font-semibold text-geyser focus:outline-none"
                     placeholder="Título do negócio"
                   />
                 ) : (
@@ -519,12 +519,12 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                     className="group/title flex items-center gap-1.5 max-w-full text-left"
                     title="Editar título"
                   >
-                    <span className="text-[14px] font-semibold text-gray-200 truncate leading-snug">
+                    <span className="text-[14px] font-semibold text-geyser truncate leading-snug">
                       {dealData.title}
                     </span>
                     {savingField === 'title'
-                      ? <Loader2 className="w-3 h-3 text-gray-400 animate-spin flex-shrink-0" />
-                      : <Pencil className="w-3 h-3 text-gray-600 opacity-0 group-hover/title:opacity-100 transition-opacity flex-shrink-0" />}
+                      ? <Loader2 className="w-3 h-3 text-slate animate-spin flex-shrink-0" />
+                      : <Pencil className="w-3 h-3 text-slate opacity-0 group-hover/title:opacity-100 transition-opacity flex-shrink-0" />}
                   </button>
                 )}
               </div>
@@ -533,13 +533,13 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
             {/* Funil + Etapa editáveis */}
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Funil</label>
+                <label className="text-[10px] font-bold text-slate uppercase tracking-wider">Funil</label>
                 <div className="relative">
                   <select
                     value={dealData.pipeline_id ?? ''}
                     onChange={e => changePipeline(e.target.value)}
                     disabled={savingField === 'pipeline' || pipelines.length === 0}
-                    className="w-full h-9 appearance-none bg-[#050606] border border-white/10 rounded-lg pl-2.5 pr-7 text-[12.5px] text-gray-200 focus:outline-none focus:border-brand-light/50 disabled:opacity-60 truncate"
+                    className="w-full h-9 appearance-none bg-[rgb(var(--pf-bunker))] border border-ink/10 rounded-lg pl-2.5 pr-7 text-[12.5px] text-geyser focus:outline-none focus:border-brand-light/50 disabled:opacity-60 truncate"
                   >
                     {!dealData.pipeline_id && <option value="">—</option>}
                     {pipelines.map(p => (
@@ -547,18 +547,18 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                     ))}
                   </select>
                   {savingField === 'pipeline'
-                    ? <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-400 animate-spin" />
-                    : <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />}
+                    ? <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate animate-spin" />
+                    : <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate pointer-events-none" />}
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Etapa</label>
+                <label className="text-[10px] font-bold text-slate uppercase tracking-wider">Etapa</label>
                 <div className="relative">
                   <select
                     value={dealData.stage_id ?? ''}
                     onChange={e => changeStage(e.target.value)}
                     disabled={savingField === 'stage' || savingField === 'pipeline'}
-                    className="w-full h-9 appearance-none bg-[#050606] border border-white/10 rounded-lg pl-2.5 pr-7 text-[12.5px] text-gray-200 focus:outline-none focus:border-brand-light/50 disabled:opacity-60 truncate"
+                    className="w-full h-9 appearance-none bg-[rgb(var(--pf-bunker))] border border-ink/10 rounded-lg pl-2.5 pr-7 text-[12.5px] text-geyser focus:outline-none focus:border-brand-light/50 disabled:opacity-60 truncate"
                   >
                     {!dealData.stage_id && <option value="">—</option>}
                     {(pipelines.find(p => p.id === dealData.pipeline_id)?.stages ?? []).map(s => (
@@ -566,18 +566,18 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                     ))}
                   </select>
                   {savingField === 'stage'
-                    ? <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-400 animate-spin" />
-                    : <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />}
+                    ? <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate animate-spin" />
+                    : <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate pointer-events-none" />}
                 </div>
               </div>
             </div>
 
             {/* Valor editável */}
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Valor</label>
+              <label className="text-[10px] font-bold text-slate uppercase tracking-wider">Valor</label>
               {editingValue ? (
-                <div className="flex items-center gap-1.5 h-9 px-2.5 bg-white/[0.04] border border-brand-light/40 rounded-lg">
-                  <span className="text-[13px] text-gray-400 flex-shrink-0">{fmt.currencySymbol}</span>
+                <div className="flex items-center gap-1.5 h-9 px-2.5 bg-ink/[0.04] border border-brand-light/40 rounded-lg">
+                  <span className="text-[13px] text-slate flex-shrink-0">{fmt.currencySymbol}</span>
                   <input
                     autoFocus
                     inputMode="decimal"
@@ -588,7 +588,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                       if (e.key === 'Enter') commitValue()
                       if (e.key === 'Escape') setEditingValue(false)
                     }}
-                    className="w-full bg-transparent text-[15px] font-bold text-gray-100 tabular-nums focus:outline-none"
+                    className="w-full bg-transparent text-[15px] font-bold text-heading tabular-nums focus:outline-none"
                     placeholder="0,00"
                   />
                 </div>
@@ -599,15 +599,15 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                     setValueDraft(dealData.value != null ? formatMoneyInput(dealData.value) : '')
                     setEditingValue(true)
                   }}
-                  className="group/value flex items-center gap-1.5 h-9 px-2.5 w-full text-left rounded-lg hover:bg-white/[0.03] transition-colors"
+                  className="group/value flex items-center gap-1.5 h-9 px-2.5 w-full text-left rounded-lg hover:bg-ink/[0.03] transition-colors"
                   title="Editar valor"
                 >
-                  <span className="text-[15px] font-bold text-gray-200 tabular-nums">
+                  <span className="text-[15px] font-bold text-geyser tabular-nums">
                     {fmt.currencyValue(dealData.value ?? 0)}
                   </span>
                   {savingField === 'value'
-                    ? <Loader2 className="w-3 h-3 text-gray-400 animate-spin" />
-                    : <Pencil className="w-3 h-3 text-gray-600 opacity-0 group-hover/value:opacity-100 transition-opacity" />}
+                    ? <Loader2 className="w-3 h-3 text-slate animate-spin" />
+                    : <Pencil className="w-3 h-3 text-slate opacity-0 group-hover/value:opacity-100 transition-opacity" />}
                 </button>
               )}
             </div>
@@ -629,7 +629,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                         : s === 'lost'
                           ? 'bg-red-500/20 text-red-400 ring-1 ring-red-500/40'
                           : 'bg-blue-500/20 text-blue-400 ring-1 ring-blue-500/40'
-                      : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-gray-300'
+                      : 'bg-ink/5 text-slate hover:bg-ink/10 hover:text-geyser'
                   )}
                 >
                   {s === 'won' ? 'Ganho' : s === 'lost' ? 'Perdido' : 'Aberto'}
@@ -637,14 +637,20 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
               ))}
             </div>
           </div>
+        ) : conversation.deal_id ? (
+          // A conversa tem negócio, mas ele é de outra pessoa (membro só vê os próprios).
+          <p className="text-[13px] leading-5 text-slate">
+            O negócio desta conversa está com outra pessoa da equipe. Peça a um administrador para passar o lead para você
+            (no lead, em Responsável): os negócios em aberto vão junto.
+          </p>
         ) : (
           <div>
-            <p className="text-[13px] text-gray-400 mb-3">Nenhum negócio vinculado.</p>
+            <p className="text-[13px] text-slate mb-3">Nenhum negócio vinculado.</p>
             <Link href={`/leads/${conversation.lead_id}`}>
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-[13px] h-9 bg-white/[0.03] border-white/10 hover:bg-white/5"
+                className="w-full text-[13px] h-9 bg-ink/[0.03] border-ink/10 hover:bg-ink/5"
               >
                 Abrir o lead e criar negócio
               </Button>
@@ -656,46 +662,46 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
       {/* ── Accordion sections ── */}
       <div className="flex-1">
         {SECTIONS.map(({ key, label }) => (
-          <div key={key} className="border-b border-white/[0.06] last:border-0">
+          <div key={key} className="border-b border-ink/[0.06] last:border-0">
             <button
               type="button"
               aria-expanded={openSection === key}
               onClick={() => toggleSection(key)}
-              className="flex items-center justify-between w-full px-5 py-4 text-left hover:bg-white/[0.02] transition-colors"
+              className="flex items-center justify-between w-full px-5 py-4 text-left hover:bg-ink/[0.02] transition-colors"
             >
-              <span className="text-[14px] font-medium text-gray-300">{label}</span>
+              <span className="text-[14px] font-medium text-geyser">{label}</span>
               <ChevronRight
                 className={cn(
-                  'w-4 h-4 text-gray-600 transition-transform duration-200',
+                  'w-4 h-4 text-slate transition-transform duration-200',
                   openSection === key && 'rotate-90'
                 )}
               />
             </button>
             {openSection === key && (
-              <div className="px-5 pb-4 text-[13px] text-gray-400 space-y-3">
+              <div className="px-5 pb-4 text-[13px] text-slate space-y-3">
                 {key === 'contato' && (
                   <>
                     {phone && (
                       <div className="flex items-center gap-2.5">
-                        <Phone className="w-3.5 h-3.5 text-gray-600 flex-shrink-0" />
+                        <Phone className="w-3.5 h-3.5 text-slate flex-shrink-0" />
                         <span>{phone}</span>
                       </div>
                     )}
                     {email && (
                       <div className="flex items-center gap-2.5">
-                        <Mail className="w-3.5 h-3.5 text-gray-600 flex-shrink-0" />
+                        <Mail className="w-3.5 h-3.5 text-slate flex-shrink-0" />
                         <span className="truncate">{email}</span>
                       </div>
                     )}
                     {!isWhatsApp && instagramHandle && (
                       <div className="flex items-center gap-2.5">
-                        <MessageCircle className="w-3.5 h-3.5 text-gray-600 flex-shrink-0" />
+                        <MessageCircle className="w-3.5 h-3.5 text-slate flex-shrink-0" />
                         <span>@{instagramHandle}</span>
                       </div>
                     )}
                     <Link
                       href={`/leads/${conversation.lead_id}`}
-                      className="flex items-center gap-2 hover:text-gray-300 transition-colors mt-1"
+                      className="flex items-center gap-2 hover:text-geyser transition-colors mt-1"
                     >
                       <ExternalLink className="w-3.5 h-3.5" /> Ver perfil completo
                     </Link>
@@ -704,7 +710,7 @@ export function LeadLinker({ conversation, onLinked }: LeadLinkerProps) {
                 {key === 'negocio' && (
                   <Link
                     href={dealData ? dealHref : `/leads/${conversation.lead_id}`}
-                    className="flex items-center gap-2 hover:text-gray-300 transition-colors"
+                    className="flex items-center gap-2 hover:text-geyser transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     {dealData ? 'Ver negócio no funil' : 'Criar negócio no CRM'}

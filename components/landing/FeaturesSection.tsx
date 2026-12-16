@@ -45,7 +45,7 @@ export function FeaturesSection() {
   return (
     <section id="features" className="relative scroll-mt-16 bg-bunker py-20 sm:py-28">
       {/* Brilho de fundo */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_40%_at_50%_50%,rgba(76,195,151,0.05),transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_40%_at_50%_50%,rgb(var(--pf-brand-light)/0.05),transparent_70%)]" />
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         {/* Cabeçalho da seção */}
@@ -55,9 +55,9 @@ export function FeaturesSection() {
           </p>
           <h2 className="text-[clamp(1.8rem,4vw,3rem)] font-extrabold leading-tight tracking-tight text-white">
             Tudo que seu time precisa.{' '}
-            <span className="text-white/60">Nada que não precisa.</span>
+            <span className="text-ink/60">Nada que não precisa.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-lg text-base text-white/70">
+          <p className="mx-auto mt-4 max-w-lg text-base text-ink/70">
             Feito para quem vende e quer mais organização, com menos burocracia.
           </p>
         </div>
@@ -69,7 +69,7 @@ export function FeaturesSection() {
             return (
               <div
                 key={feature.title}
-                className="landing-fade-up group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 transition-all duration-300 hover:border-white/[0.14] hover:bg-white/[0.04]"
+                className="landing-fade-up group relative overflow-hidden rounded-2xl border border-ink/[0.08] bg-ink/[0.025] p-6 transition-all duration-300 hover:border-ink/[0.14] hover:bg-ink/[0.04]"
                 style={{ animationDelay: `${i * 80}ms` }}
               >
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-brand-light/30 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -79,7 +79,7 @@ export function FeaturesSection() {
                 </div>
 
                 <h3 className="mb-2 text-base font-semibold text-white">{feature.title}</h3>
-                <p className="text-sm leading-relaxed text-white/70">{feature.description}</p>
+                <p className="text-sm leading-relaxed text-ink/70">{feature.description}</p>
               </div>
             )
           })}

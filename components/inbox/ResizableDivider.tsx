@@ -59,7 +59,7 @@ export function ResizableDivider({ onResizeStart, onResize, onResizeEnd, ariaLab
       onKeyDown={handleKeyDown}
       className="group relative z-10 w-2 flex-shrink-0 cursor-col-resize self-stretch outline-none focus-visible:bg-brand-light/10"
     >
-      <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/5 transition-colors group-hover:bg-canary/50 group-focus-visible:bg-canary/60 group-active:bg-canary" />
+      <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-ink/5 transition-colors group-hover:bg-canary/50 group-focus-visible:bg-canary/60 group-active:bg-canary" />
     </div>
   )
 }

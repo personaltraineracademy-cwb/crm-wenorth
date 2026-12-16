@@ -64,14 +64,34 @@ function htmlPage(title: string, message: string, status: number): NextResponse 
   return new NextResponse(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
 }
 
-function safeRedirect(value: unknown): string | null {
+/**
+ * Endereço de volta depois do envio. Aceita URL completa ou caminho do próprio
+ * site ("/obrigado.html", "obrigado.html"), resolvido a partir da página do
+ * formulário (Referer) ou do site (Origin). Só http(s).
+ */
+function safeRedirect(value: unknown, request?: Request): string | null {
   if (typeof value !== 'string' || value.length > 2000) return null
+  const base = request ? pageBase(request) : undefined
   try {
-    const url = new URL(value)
+    const url = base ? new URL(value, base) : new URL(value)
     return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null
   } catch {
     return null
   }
+}
+
+function pageBase(request: Request): string | undefined {
+  for (const header of ['referer', 'origin']) {
+    const value = request.headers.get(header)
+    if (!value || value === 'null') continue
+    try {
+      const url = new URL(value)
+      if (url.protocol === 'http:' || url.protocol === 'https:') return url.toString()
+    } catch {
+      // cabeçalho inválido: tenta o próximo
+    }
+  }
+  return undefined
 }
 
 function jsonResponse(outcome: SubmissionOutcome): NextResponse {
@@ -140,7 +160,17 @@ async function readBody(request: Request, contentType: string): Promise<BodyResu
 
 export async function POST(request: Request, { params }: { params: Promise<{ key: string }> }) {
   const { key } = await params
-  if (!KEY_RE.test(key)) return withCors(apiError('NOT_FOUND', NOT_FOUND_MESSAGE, 404))
+  // Formulário HTML enviado pelo navegador: erros viram uma página legível
+  // para o visitante, em vez de JSON cru.
+  const earlyContentType = (request.headers.get('content-type') ?? '').toLowerCase()
+  const browserForm =
+    (request.headers.get('accept') ?? '').toLowerCase().includes('text/html') &&
+    (earlyContentType.includes('x-www-form-urlencoded') || earlyContentType.includes('multipart/form-data'))
+  const formUnavailable = () =>
+    browserForm
+      ? htmlPage('Formulário indisponível', 'Este formulário não está recebendo respostas agora. Avise o responsável pelo site.', 404)
+      : apiError('NOT_FOUND', NOT_FOUND_MESSAGE, 404)
+  if (!KEY_RE.test(key)) return withCors(formUnavailable())
 
   // Limite por chave + IP (formulário público) e por chave no total.
   const [perIp, perKey] = await Promise.all([
@@ -149,6 +179,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ key
   ])
   if (!perIp.success || !perKey.success) {
     const retry = Math.max(perIp.retryAfter ?? 0, perKey.retryAfter ?? 0, 1)
+    if (browserForm) {
+      const page = htmlPage('Muitos envios agora', 'Recebemos muitos envios ao mesmo tempo. Espere alguns segundos e envie de novo.', 429)
+      page.headers.set('Retry-After', String(retry))
+      return withCors(page)
+    }
     return withCors(
       apiError('RATE_LIMITED', 'Muitas requisições para este webhook. Tente de novo em instantes.', 429, undefined, {
         'Retry-After': String(retry),
@@ -164,7 +199,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ key
     .maybeSingle()
 
   if (!found || !sameKey(found.webhook_key, key) || !found.is_active) {
-    return withCors(apiError('NOT_FOUND', NOT_FOUND_MESSAGE, 404))
+    return withCors(formUnavailable())
   }
   const config: InboundWebhookConfig = {
     id: found.id,
@@ -189,6 +224,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ key
   const read = await readBody(request, contentType)
   if (!read.ok) {
     await recordUnreadableSubmission(supabase, config, contentType, read.message, read.rawText)
+    if (browserForm) {
+      return withCors(
+        read.tooLarge
+          ? htmlPage('Respostas grandes demais', 'As respostas passam do tamanho permitido. Encurte os textos e envie de novo.', 413)
+          : htmlPage('Não foi possível enviar', 'Não conseguimos ler as respostas deste formulário. Avise o responsável pelo site.', 400)
+      )
+    }
     return withCors(
       read.tooLarge
         ? apiError('PAYLOAD_TOO_LARGE', read.message, 413)
@@ -225,12 +267,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ key
 
   // Formulário HTML enviado pelo navegador: volta para a página do cliente ou mostra um aviso.
   if (read.body.isHtmlForm && wantsHtml) {
-    const target = safeRedirect(redirectValue)
-    if (!outcome.error && target) {
+    const target = safeRedirect(redirectValue, request)
+    // Limite do plano: as respostas ficaram guardadas; para o visitante, deu certo
+    // ("tente de novo" não resolveria). O dono é avisado no sino.
+    const visitorOk = !outcome.error || outcome.status === 'limite_do_plano'
+    if (visitorOk && target) {
       return withCors(new NextResponse(null, { status: 303, headers: { Location: target } }))
     }
     return withCors(
-      outcome.error
+      !visitorOk
         ? htmlPage('Não foi possível enviar', 'Houve um problema ao receber suas respostas. Tente de novo em instantes.', outcome.httpStatus)
         : htmlPage('Recebemos suas respostas', 'Obrigado! Você já pode fechar esta página.', 200)
     )

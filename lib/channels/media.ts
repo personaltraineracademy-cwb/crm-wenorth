@@ -197,6 +197,26 @@ const EXTENSION_TYPES: Record<string, string> = {
   csv: 'text/csv',
 }
 
+const TYPE_EXTENSIONS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(EXTENSION_TYPES).filter(([ext]) => ext !== 'jpeg').map(([ext, type]) => [type, ext])),
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+}
+
+/** Extensão do tipo ("application/pdf" → "pdf"), ou null se o tipo for desconhecido. */
+export function extensionForType(type: string | null | undefined): string | null {
+  return TYPE_EXTENSIONS[baseMime(type)] ?? null
+}
+
+/** Nome sem extensão ganha a do tipo ("segue meu exame" + PDF → "segue meu exame.pdf"). */
+export function withTypeExtension(filename: string, type: string | null | undefined): string {
+  const ext = extensionForType(type)
+  if (!ext || /\.[a-z0-9]{1,5}$/i.test(filename)) return filename
+  return `${filename}.${ext}`
+}
+
 function baseMime(value: string | null | undefined) {
   return (value ?? '').split(';')[0].trim().toLowerCase()
 }
@@ -247,7 +267,10 @@ export function safeServeType(kind: string, upstreamType: string | null | undefi
 
 /** Nome legível (acentos e espaços mantidos), sem caracteres de controle ou de caminho. */
 export function cleanDisplayFilename(value: string | null | undefined, fallback: string): string {
-  const cleaned = Array.from((value ?? '').normalize('NFC'))
+  // Nome de arquivo não tem quebra de linha: num documento com legenda
+  // ("nome\nlegenda"), vale só a 1ª linha.
+  const firstLine = (value ?? '').split(/\r?\n/)[0] ?? ''
+  const cleaned = Array.from(firstLine.normalize('NFC'))
     .filter((ch) => {
       const code = ch.charCodeAt(0)
       return code >= 32 && code !== 127 && ch !== '"'

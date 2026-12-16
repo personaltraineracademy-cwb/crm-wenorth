@@ -12,8 +12,8 @@ import type { MetaAdsDashboard as MetaData, MetaCampaignLine } from '@/lib/actio
 import { cn } from '@/lib/utils/cn'
 
 const card = {
-  background: 'linear-gradient(180deg, #0f1110 0%, #0a0b0b 100%)',
-  border: '1px solid rgba(214,219,217,0.09)',
+  background: 'linear-gradient(180deg, rgb(var(--pf-surface)) 0%, rgb(var(--pf-bg-soft)) 100%)',
+  border: '1px solid rgb(var(--pf-line)/0.09)',
   boxShadow: '0 12px 32px rgba(0,0,0,0.14)',
 }
 
@@ -27,13 +27,13 @@ const OBJECTIVES: Record<string, string> = {
 }
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  ACTIVE: { label: 'Ativa', cls: 'text-emerald-300 bg-emerald-400/10' },
-  PAUSED: { label: 'Pausada', cls: 'text-slate bg-white/5' },
-  CAMPAIGN_PAUSED: { label: 'Pausada', cls: 'text-slate bg-white/5' },
-  ARCHIVED: { label: 'Arquivada', cls: 'text-slate bg-white/5' },
-  DELETED: { label: 'Excluída', cls: 'text-slate bg-white/5' },
-  IN_PROCESS: { label: 'Processando', cls: 'text-sky-300 bg-sky-400/10' },
-  WITH_ISSUES: { label: 'Com problema', cls: 'text-amber-300 bg-amber-400/10' },
+  ACTIVE: { label: 'Ativa', cls: 'text-emerald-700 dark:text-emerald-300 bg-emerald-400/10' },
+  PAUSED: { label: 'Pausada', cls: 'text-slate bg-ink/5' },
+  CAMPAIGN_PAUSED: { label: 'Pausada', cls: 'text-slate bg-ink/5' },
+  ARCHIVED: { label: 'Arquivada', cls: 'text-slate bg-ink/5' },
+  DELETED: { label: 'Excluída', cls: 'text-slate bg-ink/5' },
+  IN_PROCESS: { label: 'Processando', cls: 'text-sky-700 dark:text-sky-300 bg-sky-400/10' },
+  WITH_ISSUES: { label: 'Com problema', cls: 'text-amber-700 dark:text-amber-300 bg-amber-400/10' },
 }
 
 type SortKey = 'spend' | 'leads' | 'costPerLead' | 'crmWon' | 'crmRevenue' | 'roas'
@@ -44,7 +44,7 @@ export function MetaAdsNotConnected({ isAdmin }: { isAdmin: boolean }) {
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0e5a3c]/30">
         <Megaphone className="h-5 w-5 text-brand-light" />
       </span>
-      <h2 className="mt-4 text-[18px] font-semibold text-[#f4f6f5]">Conecte o Meta Ads para ver as campanhas aqui</h2>
+      <h2 className="mt-4 text-[18px] font-semibold text-[rgb(var(--pf-heading))]">Conecte o Meta Ads para ver as campanhas aqui</h2>
       <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate">
         Com o token da Meta conectado, esta aba mostra investimento, leads, custo por lead e, cruzando com o CRM, quantas vendas e
         quanto faturamento cada campanha trouxe.
@@ -63,7 +63,16 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [sort, setSort] = useState<SortKey>('spend')
-  const money = (v: number | null) => (v === null ? '—' : fmt.currencyValue(v))
+  // Investimento e custos vêm na moeda da conta de anúncios; faturamento, na moeda do CRM.
+  const adMoneyFormat = useMemo(() => {
+    try {
+      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: data.currency })
+    } catch {
+      return null
+    }
+  }, [data.currency])
+  const money = (v: number | null) => (v === null ? '—' : adMoneyFormat ? adMoneyFormat.format(v) : fmt.currencyValue(v))
+  const crmMoney = (v: number | null) => (v === null ? '—' : fmt.currencyValue(v))
   const int = (v: number) => fmt.number(v)
   const pct = (v: number | null) => (v === null ? '—' : `${fmt.number(v, 2)}%`)
   const times = (v: number | null) => (v === null ? '—' : `${fmt.number(v, 2)}x`)
@@ -82,6 +91,7 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
     startTransition(async () => {
       const result = await refreshMetaAds()
       if (!result.ok) toast.error(result.error)
+      else if (result.skipped) toast.message('Os números já foram atualizados há instantes. Tente de novo em 2 minutos.')
       else toast.success('Números da Meta atualizados.')
       router.refresh()
     })
@@ -104,10 +114,22 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
       </div>
 
       {data.status === 'error' && data.lastError && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4 text-sm text-amber-200">
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4 text-sm text-amber-700 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {data.lastError}{' '}
+            <Link href="/settings/meta-ads" className="font-semibold underline-offset-2 hover:underline">Abrir configuração</Link>
+          </span>
+        </div>
+      )}
+
+      {data.currencyNote && (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4 text-sm text-amber-700 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {data.currencyNote === 'mixed'
+              ? 'As contas de anúncios escolhidas usam moedas diferentes: o investimento somado não é confiável e o ROAS fica oculto. Escolha contas de uma moeda só.'
+              : `A conta de anúncios está em ${data.currency} e o CRM em ${data.crmCurrency}: o ROAS e os custos por negócio e por venda ficam ocultos.`}{' '}
             <Link href="/settings/meta-ads" className="font-semibold underline-offset-2 hover:underline">Abrir configuração</Link>
           </span>
         </div>
@@ -131,11 +153,12 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
         <SectionTitle title="Retorno no CRM" />
         <p className="mt-1 text-xs text-slate">
           Negócios do CRM cujo utm_campaign tem o nome ou o código da campanha. Use utm_campaign={'{{campaign.id}}'} nos anúncios para não depender do nome.
+          {data.ownDealsOnly && ' Você vê só os seus negócios; ROAS e custo por venda aparecem para administradores.'}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi title="Negócios gerados" value={int(data.crm.deals)} hint={`Custo por negócio: ${money(data.crm.costPerDeal)}`} />
           <Kpi title="Vendas" value={int(data.crm.won)} hint={`Custo por venda: ${money(data.crm.costPerSale)}`} />
-          <Kpi title="Faturamento" value={money(data.crm.revenue)} delta={data.deltas.crmRevenue} />
+          <Kpi title="Faturamento" value={crmMoney(data.crm.revenue)} delta={data.deltas.crmRevenue} />
           <Kpi title="ROAS real" value={times(data.crm.roas)} delta={data.deltas.roas} hint="Faturamento do CRM ÷ investimento" />
         </div>
         {data.unmatchedUtms.length > 0 && (
@@ -148,7 +171,7 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
 
       <section aria-label="Investimento por dia" className="rounded-[20px] p-5" style={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[14px] font-semibold text-[#f4f6f5]">Investimento e leads por dia</p>
+          <p className="text-[14px] font-semibold text-[rgb(var(--pf-heading))]">Investimento e leads por dia</p>
           <div className="flex items-center gap-4 text-[12px] text-slate">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#1f8a5b]" /> Investimento</span>
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#e8c468]" /> Leads</span>
@@ -160,7 +183,7 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
       <section aria-label="Campanhas" className="overflow-hidden rounded-[20px]" style={card}>
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
           <div>
-            <p className="text-[14px] font-semibold text-[#f4f6f5]">Campanhas</p>
+            <p className="text-[14px] font-semibold text-[rgb(var(--pf-heading))]">Campanhas</p>
             <p className="text-xs text-slate">Clique no título de uma coluna para ordenar.</p>
           </div>
         </div>
@@ -170,7 +193,7 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[980px] text-[13px]">
               <thead>
-                <tr className="border-y border-[rgba(214,219,217,0.07)] text-left text-[11px] uppercase tracking-[0.06em] text-slate">
+                <tr className="border-y border-[rgb(var(--pf-line)/0.07)] text-left text-[11px] uppercase tracking-[0.06em] text-slate">
                   <th className="px-5 py-2.5 font-semibold">Campanha</th>
                   <SortTh label="Investimento" k="spend" sort={sort} onSort={setSort} />
                   <th className="px-3 py-2.5 text-right font-semibold">Cliques</th>
@@ -187,7 +210,7 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
                 {campaigns.map((c) => {
                   const status = c.status ? STATUS[c.status] : undefined
                   return (
-                    <tr key={c.campaignId} className="border-b border-[rgba(214,219,217,0.05)] last:border-0 hover:bg-white/[0.02]">
+                    <tr key={c.campaignId} className="border-b border-[rgb(var(--pf-line)/0.05)] last:border-0 hover:bg-ink/[0.02]">
                       <td className="max-w-[320px] px-5 py-3">
                         <p className="truncate font-medium text-geyser" title={c.name}>{c.name}</p>
                         <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate">
@@ -203,8 +226,8 @@ export function MetaAdsDashboard({ data }: { data: MetaData }) {
                       <Td>{money(c.costPerLead)}</Td>
                       <Td>{int(c.crmDeals)}</Td>
                       <Td>{int(c.crmWon)}</Td>
-                      <Td>{money(c.crmRevenue)}</Td>
-                      <Td last className={c.roas !== null && c.roas >= 1 ? 'text-emerald-300' : undefined}>{times(c.roas)}</Td>
+                      <Td>{crmMoney(c.crmRevenue)}</Td>
+                      <Td last className={c.roas !== null && c.roas >= 1 ? 'text-emerald-700 dark:text-emerald-300' : undefined}>{times(c.roas)}</Td>
                     </tr>
                   )
                 })}
@@ -234,13 +257,13 @@ function Kpi({ title, value, hint, delta, lowerIsBetter, neutral }: {
   return (
     <article className="rounded-[20px] p-5" style={card}>
       <p className="text-[13px] font-medium text-slate">{title}</p>
-      <p className="mt-2.5 break-words text-[26px] font-bold leading-8 tracking-[-0.03em] text-[#f4f6f5]">{value}</p>
+      <p className="mt-2.5 break-words text-[26px] font-bold leading-8 tracking-[-0.03em] text-[rgb(var(--pf-heading))]">{value}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate">
         {hasDelta && (
           <span
             className={cn(
               'inline-flex items-center gap-0.5 rounded-full px-1.5 py-px font-semibold',
-              neutral || delta === 0 ? 'bg-white/5 text-geyser' : good ? 'bg-emerald-400/10 text-emerald-300' : 'bg-red-400/10 text-red-300'
+              neutral || delta === 0 ? 'bg-ink/5 text-geyser' : good ? 'bg-emerald-400/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-400/10 text-red-700 dark:text-red-300'
             )}
             title="Variação em relação ao período anterior"
           >
@@ -290,7 +313,7 @@ function DailyChart({ data, money }: { data: MetaData['daily']; money: (v: numbe
     <div className="relative mt-4">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-[220px] w-full" preserveAspectRatio="none" role="img" aria-label="Investimento e leads por dia">
         {[0.25, 0.5, 0.75, 1].map((f) => (
-          <line key={f} x1={pad.l} x2={W - pad.r} y1={y(maxSpend * f, maxSpend)} y2={y(maxSpend * f, maxSpend)} stroke="rgba(214,219,217,0.06)" />
+          <line key={f} x1={pad.l} x2={W - pad.r} y1={y(maxSpend * f, maxSpend)} y2={y(maxSpend * f, maxSpend)} stroke="rgb(var(--pf-line)/0.06)" />
         ))}
         {data.map((d, i) => {
           const x = pad.l + step * i + (step - barW) / 2
@@ -307,7 +330,7 @@ function DailyChart({ data, money }: { data: MetaData['daily']; money: (v: numbe
         {data.map((d, i) => (i % labelEvery === 0 ? <span key={d.day}>{d.day.slice(8, 10)}/{d.day.slice(5, 7)}</span> : null))}
       </div>
       {active && (
-        <div className="pointer-events-none absolute right-2 top-0 rounded-lg border border-white/10 bg-[#0b0d0c] px-3 py-2 text-[12px] text-geyser shadow-lg">
+        <div className="pointer-events-none absolute right-2 top-0 rounded-lg border border-ink/10 bg-[rgb(var(--pf-surface))] px-3 py-2 text-[12px] text-geyser shadow-lg">
           <p className="font-semibold">{active.day.slice(8, 10)}/{active.day.slice(5, 7)}</p>
           <p>Investimento: {money(active.spend)}</p>
           <p>Leads: {active.leads} · Conversas: {active.conversations}</p>

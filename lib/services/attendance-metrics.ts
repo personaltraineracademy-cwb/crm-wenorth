@@ -247,7 +247,9 @@ export function buildAttendanceMetrics(input: AttendanceInput): AttendanceMetric
           row.conversations.add(conversationId)
         }
       }
-      if (conversation?.assignedTo) agent(conversation.assignedTo).conversations.add(conversationId)
+      // Sem responsável também conta (linha "Sem atendente"), senão ela mostrava
+      // 0 conversas e, ao lado, conversas sem resposta.
+      agent(conversation?.assignedTo ?? null).conversations.add(conversationId)
     }
 
     const blocks = blocksOf(conversationId, list)

@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { switchWorkspace } from '@/lib/actions/collaboration'
+import { announceWorkspaceChange } from '@/lib/workspace-broadcast'
 import { createWorkspace } from '@/lib/actions/workspace'
 import { toast } from 'sonner'
 import { WORKSPACE_NAME_MAX } from '@/app/auth/rules'
@@ -45,9 +46,11 @@ interface WorkspaceSwitcherProps {
 
 function getInitials(name: string): string {
   return name
+    .replace(/[^A-Za-z0-9À-ÖØ-öø-ÿ\s]/g, ' ')
+    .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((w) => w[0])
+    .map((w) => w[0] ?? '')
     .join('')
     .toUpperCase()
 }
@@ -87,6 +90,7 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
         : pathname.startsWith('/pipeline')
           ? '/pipeline'
           : pathname
+      announceWorkspaceChange(id)
       router.replace(destination)
       router.refresh()
       if (target) toast.success(`Você está no workspace ${target.name}.`)
@@ -134,12 +138,12 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
             {current.initials}
           </span>
           {!compact && (
-          <span className="flex-1 truncate text-[13px] font-medium text-[#f4f6f5]">
+          <span className="flex-1 truncate text-[13px] font-medium text-[rgb(var(--pf-heading))]">
             {current.name}
           </span>
           )}
           {!compact && current.plan === 'pro' && (
-            <Badge className="h-4 border-0 px-1.5 py-0 text-[9px] font-bold" style={{ background: 'rgba(76,195,151,0.15)', color: '#4cc397' }}>
+            <Badge className="h-4 border-0 px-1.5 py-0 text-[9px] font-bold" style={{ background: 'rgb(var(--pf-brand-light)/0.15)', color: 'rgb(var(--pf-brand-light))' }}>
               Pro
             </Badge>
           )}
@@ -184,7 +188,7 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
           >
             <span
               className="flex h-6 w-6 items-center justify-center rounded-md"
-              style={{ border: '1px dashed rgba(214,219,217,0.20)' }}
+              style={{ border: '1px dashed rgb(var(--pf-line)/0.20)' }}
             >
               <Plus className="h-3 w-3" />
             </span>

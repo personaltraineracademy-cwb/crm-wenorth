@@ -29,6 +29,48 @@ export function foldAccents(text: string): string {
  * caractere qualquer".
  */
 export function searchPattern(term: string): string {
+  const digits = phoneDigits(term)
+  if (digits) return `%${digits}%`
   const literal = foldAccents(term).replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_')
   return `%${literal}%`
+}
+
+/**
+ * Igual a searchPattern, mas sem transformar telefone em dígitos. Para negócios
+ * e empresas, cujo texto de busca não tem a versão só com dígitos: o negócio
+ * aberto pelo WhatsApp tem como título "+55 11 99999-8888".
+ */
+export function literalSearchPattern(term: string): string {
+  const literal = foldAccents(term).replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_')
+  return `%${literal}%`
+}
+
+const PHONE_LIKE = /^[\d\s()+.-]+$/
+
+/**
+ * Termo com cara de telefone ("(11) 98765-0003", "+55 11 98765-0003") vira só
+ * os dígitos, sem o 55 do Brasil: o banco guarda também a versão só com
+ * dígitos do telefone, e assim o jeito de escrever não importa.
+ */
+export function phoneDigits(term: string): string | null {
+  const trimmed = term.trim()
+  if (!PHONE_LIKE.test(trimmed)) return null
+  let digits = trimmed.replace(/\D/g, '')
+  if (digits.length < 4) return null
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) digits = digits.slice(2)
+  return digits
+}
+
+/**
+ * Padrões da busca. Para celular do Brasil, também a versão com/sem o 9º
+ * dígito, porque o WhatsApp de alguns números antigos não tem o 9.
+ */
+export function searchPatterns(term: string): string[] {
+  const digits = phoneDigits(term)
+  if (!digits) return [searchPattern(term)]
+  const variants = new Set([digits])
+  if (digits.length === 11 && digits[2] === '9') variants.add(digits.slice(0, 2) + digits.slice(3))
+  else if (digits.length === 10 && /[6-9]/.test(digits[2])) variants.add(`${digits.slice(0, 2)}9${digits.slice(2)}`)
+  else if (digits.length === 9 && digits[0] === '9') variants.add(digits.slice(1))
+  return Array.from(variants, (v) => `%${v}%`)
 }

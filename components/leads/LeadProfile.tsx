@@ -219,7 +219,13 @@ function OwnerRow({ lead, members }: { lead: LeadRow; members: { id: string; nam
         return
       }
 
-      toast.success('Responsável atualizado.')
+      if (result.warning) toast.warning(result.warning)
+      else
+        toast.success(
+          result.movedDeals
+            ? `Responsável atualizado. ${result.movedDeals === 1 ? 'O negócio aberto foi junto.' : `Os ${result.movedDeals} negócios abertos foram junto.`}`
+            : 'Responsável atualizado.'
+        )
       setOpen(false)
       router.refresh()
     })
@@ -250,7 +256,7 @@ function OwnerRow({ lead, members }: { lead: LeadRow; members: { id: string; nam
           <DialogHeader>
             <DialogTitle>Trocar responsável</DialogTitle>
             <DialogDescription>
-              Escolha a pessoa do workspace que vai cuidar deste lead.
+              Escolha a pessoa do workspace que vai cuidar deste lead. Os negócios em aberto dele vão junto.
             </DialogDescription>
           </DialogHeader>
 

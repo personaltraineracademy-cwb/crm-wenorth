@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { requireMember } from '@/lib/auth/guards'
 import { fetchAllRows, fetchByIds } from '@/lib/supabase/fetch-all'
 import { NOT_FOUND_ERROR, toUserMessage } from '@/lib/utils/errors'
-import type { Database } from '@/types/supabase'
+import type { Database, DealActivity } from '@/types/supabase'
 import { isUuid } from '@/components/leads/lead-rules'
 
 export type DbActivityType = Database['public']['Enums']['activity_type']
@@ -26,6 +26,8 @@ export type LeadDealActivity = {
   at: string
   completed_at: string | null
   assignee_name: string | null
+  /** Linha completa, para abrir a mesma janela de edição da ficha do negócio. */
+  row: DealActivity
 }
 
 export async function getActivities(leadId: string): Promise<ActivityRow[]> {
@@ -81,7 +83,7 @@ export async function getLeadDealActivities(leadId: string): Promise<LeadDealAct
   const { data: rows, error } = await fetchByIds(deals.map((d) => d.id), (ids, from, to) =>
     supabase
       .from('deal_activities')
-      .select('id, deal_id, title, activity_type, notes, due_date, scheduled_start_at, completed_at, created_at, assigned_to')
+      .select('*')
       .in('deal_id', ids)
       .order('id')
       .range(from, to)
@@ -105,6 +107,7 @@ export async function getLeadDealActivities(leadId: string): Promise<LeadDealAct
       at: row.completed_at ?? row.scheduled_start_at ?? row.due_date ?? row.created_at,
       completed_at: row.completed_at,
       assignee_name: row.assigned_to ? names.get(row.assigned_to) ?? null : null,
+      row,
     }))
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? 1 : -1))
 }
@@ -120,11 +123,10 @@ const ActivitySchema = z.object({
 /** Folga para relógios diferentes entre o navegador e o servidor. */
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000
 
-export async function createActivity(
-  leadId: string,
-  input: { type: DbActivityType; title: string; description?: string; occurred_at?: string }
-): Promise<{ error?: string }> {
-  if (!isUuid(leadId)) return { error: NOT_FOUND_ERROR }
+type ActivityInput = { type: DbActivityType; title: string; description?: string; occurred_at?: string }
+
+/** Valida os campos e a data (mesmas regras para criar e editar). */
+function parseActivityInput(input: ActivityInput): { error: string } | { data: z.infer<typeof ActivitySchema> } {
   const parsed = ActivitySchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -135,6 +137,13 @@ export async function createActivity(
     }
     if (at < Date.UTC(2000, 0, 1)) return { error: 'Data e hora inválidas.' }
   }
+  return { data: parsed.data }
+}
+
+export async function createActivity(leadId: string, input: ActivityInput): Promise<{ error?: string }> {
+  if (!isUuid(leadId)) return { error: NOT_FOUND_ERROR }
+  const parsed = parseActivityInput(input)
+  if ('error' in parsed) return { error: parsed.error }
 
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
@@ -151,6 +160,61 @@ export async function createActivity(
   })
 
   if (error) return { error: toUserMessage(error, 'Não foi possível registrar a atividade.') }
+
+  revalidatePath(`/leads/${leadId}`)
+  return {}
+}
+
+export async function updateActivity(
+  leadId: string,
+  activityId: string,
+  input: ActivityInput
+): Promise<{ error?: string }> {
+  if (!isUuid(leadId) || !isUuid(activityId)) return { error: NOT_FOUND_ERROR }
+  const parsed = parseActivityInput(input)
+  if ('error' in parsed) return { error: parsed.error }
+
+  const guard = await requireMember()
+  if (!guard.ok) return { error: guard.error }
+  const { supabase, workspaceId } = guard.ctx
+
+  const { data, error } = await supabase
+    .from('activities')
+    .update({
+      type: parsed.data.type,
+      title: parsed.data.title,
+      description: parsed.data.description || null,
+      ...(parsed.data.occurred_at ? { occurred_at: new Date(parsed.data.occurred_at).toISOString() } : {}),
+    })
+    .eq('id', activityId)
+    .eq('lead_id', leadId)
+    .eq('workspace_id', workspaceId)
+    .select('id')
+
+  if (error) return { error: toUserMessage(error, 'Não foi possível salvar a atividade.') }
+  if (!data || data.length === 0) return { error: NOT_FOUND_ERROR }
+
+  revalidatePath(`/leads/${leadId}`)
+  return {}
+}
+
+export async function deleteActivity(leadId: string, activityId: string): Promise<{ error?: string }> {
+  if (!isUuid(leadId) || !isUuid(activityId)) return { error: NOT_FOUND_ERROR }
+
+  const guard = await requireMember()
+  if (!guard.ok) return { error: guard.error }
+  const { supabase, workspaceId } = guard.ctx
+
+  const { data, error } = await supabase
+    .from('activities')
+    .delete()
+    .eq('id', activityId)
+    .eq('lead_id', leadId)
+    .eq('workspace_id', workspaceId)
+    .select('id')
+
+  if (error) return { error: toUserMessage(error, 'Não foi possível excluir a atividade.') }
+  if (!data || data.length === 0) return { error: NOT_FOUND_ERROR }
 
   revalidatePath(`/leads/${leadId}`)
   return {}

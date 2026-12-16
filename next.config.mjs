@@ -15,6 +15,22 @@ const nextConfig = {
   productionBrowserSourceMaps: false,
   // Evita carregar bibliotecas inteiras (barrel imports). Só os módulos usados
   // entram no bundle — reduz o JS baixado/parseado em cada página.
+  // Cabeçalhos de segurança em todas as respostas: o CRM não pode ser aberto
+  // dentro de um iframe de outro site (golpe de clique), o navegador não
+  // adivinha o tipo de arquivo e o endereço completo não vaza para sites de fora.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
+    ]
+  },
   experimental: {
     optimizePackageImports: [
       'lucide-react',

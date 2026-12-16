@@ -403,16 +403,16 @@ export function normalizeKey(value: string): string {
 }
 
 const ALIASES: Record<string, string[]> = {
-  name: ['nome', 'name', 'nomecompleto', 'fullname', 'seunome', 'seunomecompleto', 'nomeesobrenome', 'contactname', 'nomedocontato', 'nomedolead'],
+  name: ['nome', 'name', 'nomecompleto', 'fullname', 'seunome', 'seunomecompleto', 'nomeesobrenome', 'contactname', 'nomedocontato', 'nomedolead', 'nomecliente', 'nomedocliente', 'clientname', 'customername', 'yourname'],
   first_name: ['firstname', 'primeironome', 'fname', 'givenname'],
   last_name: ['lastname', 'sobrenome', 'ultimonome', 'lname', 'surname', 'familyname'],
   email: ['email', 'emailaddress', 'seuemail', 'mail', 'emailprincipal', 'emaildecontato', 'workemail'],
-  phone: ['telefone', 'phone', 'celular', 'whatsapp', 'phonenumber', 'fone', 'tel', 'seutelefone', 'seucelular', 'seuwhatsapp', 'telefonecelular', 'mobile', 'mobilephone', 'numerodetelefone', 'numerodewhatsapp', 'wpp', 'zap', 'whatsappnumber', 'telefonewhatsapp', 'fonecelular'],
+  phone: ['telefone', 'phone', 'celular', 'whatsapp', 'phonenumber', 'fone', 'tel', 'seutelefone', 'seucelular', 'seuwhatsapp', 'telefonecelular', 'mobile', 'mobilephone', 'numerodetelefone', 'numerodewhatsapp', 'wpp', 'zap', 'whatsappnumber', 'telefonewhatsapp', 'fonecelular', 'whats', 'yourphone', 'yourtel', 'yourwhatsapp', 'telwhatsapp'],
   company_name: ['empresa', 'company', 'companyname', 'nomedaempresa', 'organizacao', 'organization', 'suaempresa'],
   job_title: ['cargo', 'jobtitle', 'profissao', 'funcao', 'ocupacao', 'job'],
   estimated_value: ['valor', 'estimatedvalue', 'valorestimado'],
   product: ['produto', 'product'],
-  notes: ['mensagem', 'message', 'observacoes', 'observacao', 'comentario', 'comentarios', 'obs', 'notes', 'note', 'comments', 'comment', 'suamensagem'],
+  notes: ['mensagem', 'message', 'observacoes', 'observacao', 'comentario', 'comentarios', 'obs', 'notes', 'note', 'comments', 'comment', 'suamensagem', 'yourmessage'],
   tags: ['tags', 'tag', 'etiquetas'],
   pipeline_id: ['pipelineid'],
   stage_id: ['stageid'],
@@ -488,7 +488,9 @@ export function detectContactFields(answers: FormAnswer[], fieldMap: Record<stri
     }
 
     const lastSegment = normalizeKey(a.key.split('.').pop() ?? '')
-    const exactKey = ALIAS_LOOKUP.get(keyNorm) ?? ALIAS_LOOKUP.get(lastSegment)
+    // "tel-123", "email-456" (Contact Form 7): o número no fim não faz parte do nome.
+    const exactKey =
+      ALIAS_LOOKUP.get(keyNorm) ?? ALIAS_LOOKUP.get(lastSegment) ?? ALIAS_LOOKUP.get(keyNorm.replace(/\d+$/, ''))
     if (exactKey) {
       add(exactKey, 2, value)
       continue
@@ -499,7 +501,13 @@ export function detectContactFields(answers: FormAnswer[], fieldMap: Record<stri
       continue
     }
     const rule = CONTAINS_RULES.find(([, re]) => re.test(labelNorm))
-    if (rule) add(rule[0], 4, value)
+    if (rule) {
+      add(rule[0], 4, value)
+      continue
+    }
+    // Último recurso: o nome técnico do campo ("telefone_whats_cliente").
+    const keyRule = CONTAINS_RULES.find(([, re]) => re.test(keyNorm))
+    if (keyRule) add(keyRule[0], 5, value)
   }
 
   const pick = (target: string): string | undefined => {
@@ -600,4 +608,20 @@ export function buildAnswersNote(title: string, answers: FormAnswer[], tracking:
   }
   const note = `${header}\n\n${body}${origin}`.trimEnd()
   return note.length > max ? note.slice(0, max - 1) + '…' : note
+}
+
+/**
+ * Telefone com texto junto ("11977776666 (whatsapp)", "1197777-5555 / 3333-4444"):
+ * fica o primeiro número (8 a 15 dígitos). Sem isso, o único contato do lead
+ * era descartado.
+ */
+export function cleanFormPhone(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  const text = value.trim()
+  if (text === '' || /^[0-9+()\-.\s]+$/.test(text)) return value
+  for (const match of Array.from(text.matchAll(/\+?\(?\d[\d\s().-]*\d/g))) {
+    const digits = match[0].replace(/\D/g, '').length
+    if (digits >= 8 && digits <= 15) return match[0].trim()
+  }
+  return value
 }

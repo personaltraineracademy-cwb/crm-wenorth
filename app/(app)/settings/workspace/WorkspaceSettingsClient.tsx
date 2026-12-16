@@ -140,10 +140,10 @@ function Section({ title, description, children }: {
   return (
     <div
       className="overflow-hidden rounded-[20px]"
-      style={{ background: 'linear-gradient(180deg,#0f1110 0%,#0a0b0b 100%)', border: '1px solid rgba(214,219,217,0.09)', boxShadow: '0 12px 32px rgba(0,0,0,0.14)' }}
+      style={{ background: 'linear-gradient(180deg,rgb(var(--pf-surface)) 0%,rgb(var(--pf-bg-soft)) 100%)', border: '1px solid rgb(var(--pf-line)/0.09)', boxShadow: '0 12px 32px rgba(0,0,0,0.14)' }}
     >
-      <div className="px-4 py-5 sm:px-6" style={{ borderBottom: '1px solid rgba(214,219,217,0.08)' }}>
-        <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#f4f6f5]">{title}</h3>
+      <div className="px-4 py-5 sm:px-6" style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.08)' }}>
+        <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[rgb(var(--pf-heading))]">{title}</h3>
         {description && <p className="mt-0.5 text-[13px] text-slate">{description}</p>}
       </div>
       <div className="px-4 py-5 sm:px-6">{children}</div>
@@ -360,7 +360,7 @@ export function WorkspaceSettingsClient({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f4f6f5]">Workspace</h2>
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[rgb(var(--pf-heading))]">Workspace</h2>
           <p className="mt-0.5 break-words text-sm text-slate">
             Configurações e membros de <strong className="text-geyser">{workspace.name}</strong>
           </p>
@@ -375,7 +375,7 @@ export function WorkspaceSettingsClient({
         <div
           role="status"
           className="flex items-start gap-3 rounded-xl px-4 py-3 text-sm text-geyser"
-          style={{ background: 'rgba(214,219,217,0.05)', border: '1px solid rgba(214,219,217,0.12)' }}
+          style={{ background: 'rgb(var(--pf-line)/0.05)', border: '1px solid rgb(var(--pf-line)/0.12)' }}
         >
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate" aria-hidden />
           <p>
@@ -390,7 +390,7 @@ export function WorkspaceSettingsClient({
         role="tablist"
         aria-label="Seções do workspace"
         className="flex w-fit max-w-full rounded-xl p-1"
-        style={{ background: '#0a0b0b', border: '1px solid rgba(214,219,217,0.08)' }}
+        style={{ background: 'rgb(var(--pf-bg-soft))', border: '1px solid rgb(var(--pf-line)/0.08)' }}
       >
         {tabs.map((tab) => (
           <button
@@ -402,7 +402,7 @@ export function WorkspaceSettingsClient({
             className="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
             style={activeTab === tab.key
               ? { background: '#0e5a3c', color: '#ffffff' }
-              : { color: '#8a928f' }}
+              : { color: 'rgb(var(--pf-slate))' }}
           >
             {tab.label}
           </button>
@@ -575,9 +575,9 @@ export function WorkspaceSettingsClient({
           {/* Lista de membros */}
           <div
             className="overflow-hidden rounded-[20px]"
-            style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}
+            style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}
           >
-            <div className="px-4 py-4 sm:px-5" style={{ borderBottom: '1px solid rgba(214,219,217,0.08)', background: 'rgba(214,219,217,0.025)' }}>
+            <div className="px-4 py-4 sm:px-5" style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.08)', background: 'rgb(var(--pf-line)/0.025)' }}>
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">
                 Membros · {members.length}
               </h3>
@@ -596,13 +596,13 @@ export function WorkspaceSettingsClient({
                   <li
                     key={member.user_id}
                     className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-5"
-                    style={!isLast ? { borderBottom: '1px solid rgba(214,219,217,0.06)' } : undefined}
+                    style={!isLast ? { borderBottom: '1px solid rgb(var(--pf-line)/0.06)' } : undefined}
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <Avatar className="h-8 w-8 shrink-0">
                         <AvatarFallback
                           className="text-xs font-semibold"
-                          style={{ background: 'rgba(214,219,217,0.10)', color: '#d6dbd9' }}
+                          style={{ background: 'rgb(var(--pf-line)/0.10)', color: 'rgb(var(--pf-geyser))' }}
                         >
                           {getInitials(name)}
                         </AvatarFallback>
@@ -650,11 +650,19 @@ export function WorkspaceSettingsClient({
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-8 gap-1.5 text-xs"
+                          // Sem funil o vendedor não vê negócio nenhum: destaca para o admin liberar.
+                          className={
+                            memberPipelineIds(member.user_id).length === 0
+                              ? 'h-8 gap-1.5 border-amber-500/50 text-xs text-amber-400'
+                              : 'h-8 gap-1.5 text-xs'
+                          }
+                          title={memberPipelineIds(member.user_id).length === 0 ? 'Este membro ainda não vê nenhum funil. Clique para liberar.' : undefined}
                           onClick={() => openPipelineDialog(member)}
                         >
                           <GitBranch className="h-3.5 w-3.5" />
-                          Funis · {memberPipelineIds(member.user_id).length}
+                          {memberPipelineIds(member.user_id).length === 0
+                            ? 'Sem funil · liberar'
+                            : `Funis · ${memberPipelineIds(member.user_id).length}`}
                         </Button>
                       )}
 
@@ -695,9 +703,9 @@ export function WorkspaceSettingsClient({
           {isAdmin && invites.length > 0 && (
             <div
               className="overflow-hidden rounded-[20px]"
-              style={{ background: '#0f1110', border: '1px solid rgba(214,219,217,0.09)' }}
+              style={{ background: 'rgb(var(--pf-surface))', border: '1px solid rgb(var(--pf-line)/0.09)' }}
             >
-              <div className="px-4 py-4 sm:px-5" style={{ borderBottom: '1px solid rgba(214,219,217,0.08)', background: 'rgba(214,219,217,0.025)' }}>
+              <div className="px-4 py-4 sm:px-5" style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.08)', background: 'rgb(var(--pf-line)/0.025)' }}>
                 <h3 className="text-[11px] font-semibold uppercase tracking-[0.10em] text-slate">
                   Convites pendentes · {invites.length}
                 </h3>
@@ -710,12 +718,12 @@ export function WorkspaceSettingsClient({
                     <li
                       key={invite.id}
                       className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-5"
-                      style={!isLast ? { borderBottom: '1px solid rgba(214,219,217,0.06)' } : undefined}
+                      style={!isLast ? { borderBottom: '1px solid rgb(var(--pf-line)/0.06)' } : undefined}
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <div
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                          style={{ background: 'rgba(214,219,217,0.08)' }}
+                          style={{ background: 'rgb(var(--pf-line)/0.08)' }}
                         >
                           <MailOpen className="h-4 w-4 text-slate" />
                         </div>
@@ -881,13 +889,13 @@ export function WorkspaceSettingsClient({
                       aria-checked={checked}
                       onClick={() => togglePipelineSelection(pipeline.id)}
                       className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
-                      style={{ background: checked ? 'rgba(76,195,151,0.08)' : 'transparent' }}
+                      style={{ background: checked ? 'rgb(var(--pf-brand-light)/0.08)' : 'transparent' }}
                     >
                       <span
                         className="flex h-4 w-4 shrink-0 items-center justify-center rounded"
                         style={checked
                           ? { background: '#0e5a3c', border: '1px solid #0e5a3c' }
-                          : { border: '1px solid rgba(214,219,217,0.3)' }}
+                          : { border: '1px solid rgb(var(--pf-line)/0.3)' }}
                       >
                         {checked && <span className="h-2 w-2 rounded-[1px]" style={{ background: '#ffffff' }} />}
                       </span>

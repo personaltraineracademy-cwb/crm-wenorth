@@ -41,7 +41,7 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
-          className={cn("z-50 max-h-[var(--available-height)] min-w-36 origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-xl p-1 text-geyser duration-150 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[open]:animate-in data-[open]:fade-in-0 data-[open]:zoom-in-95 data-[closed]:animate-out data-[closed]:overflow-hidden data-[closed]:fade-out-0 data-[closed]:zoom-out-95 [background:#151817] [border:1px_solid_rgba(214,219,217,0.12)] [box-shadow:0_16px_48px_rgba(0,0,0,0.36)]", className )}
+          className={cn("z-50 max-h-[var(--available-height)] min-w-36 origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-xl p-1 text-geyser duration-150 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[open]:animate-in data-[open]:fade-in-0 data-[open]:zoom-in-95 data-[closed]:animate-out data-[closed]:overflow-hidden data-[closed]:fade-out-0 data-[closed]:zoom-out-95 [background:rgb(var(--pf-surface-elevated))] [border:1px_solid_rgb(var(--pf-line)/0.12)] [box-shadow:0_16px_48px_rgba(0,0,0,0.36)]", className )}
           {...props}
         />
       </MenuPrimitive.Positioner>
@@ -88,7 +88,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "group/dropdown-menu-item relative flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-geyser outline-none select-none transition-colors duration-150 focus:bg-[rgba(76,195,151,0.14)] focus:text-[#f4f6f5] data-[highlighted]:bg-[rgba(76,195,151,0.14)] data-[highlighted]:text-[#f4f6f5] data-[inset]:pl-7 data-[variant=destructive]:text-danger data-[variant=destructive]:focus:bg-[rgba(255,107,107,0.14)] data-[variant=destructive]:focus:text-danger data-[variant=destructive]:data-[highlighted]:bg-[rgba(255,107,107,0.14)] data-[variant=destructive]:data-[highlighted]:text-danger data-[disabled]:pointer-events-none data-[disabled]:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "group/dropdown-menu-item relative flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-geyser outline-none select-none transition-colors duration-150 focus:bg-[rgb(var(--pf-brand-light)/0.14)] focus:text-[rgb(var(--pf-heading))] data-[highlighted]:bg-[rgb(var(--pf-brand-light)/0.14)] data-[highlighted]:text-[rgb(var(--pf-heading))] data-[inset]:pl-7 data-[variant=destructive]:text-danger data-[variant=destructive]:focus:bg-[rgba(255,107,107,0.14)] data-[variant=destructive]:focus:text-danger data-[variant=destructive]:data-[highlighted]:bg-[rgba(255,107,107,0.14)] data-[variant=destructive]:data-[highlighted]:text-danger data-[disabled]:pointer-events-none data-[disabled]:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -113,7 +113,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-geyser outline-none select-none focus:bg-[rgba(76,195,151,0.14)] focus:text-[#f4f6f5] data-[highlighted]:bg-[rgba(76,195,151,0.14)] data-[highlighted]:text-[#f4f6f5] data-[inset]:pl-7 data-[popup-open]:bg-[rgba(76,195,151,0.14)] data-[popup-open]:text-[#f4f6f5] data-[open]:bg-[rgba(76,195,151,0.14)] data-[open]:text-[#f4f6f5] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-geyser outline-none select-none focus:bg-[rgb(var(--pf-brand-light)/0.14)] focus:text-[rgb(var(--pf-heading))] data-[highlighted]:bg-[rgb(var(--pf-brand-light)/0.14)] data-[highlighted]:text-[rgb(var(--pf-heading))] data-[inset]:pl-7 data-[popup-open]:bg-[rgb(var(--pf-brand-light)/0.14)] data-[popup-open]:text-[rgb(var(--pf-heading))] data-[open]:bg-[rgb(var(--pf-brand-light)/0.14)] data-[open]:text-[rgb(var(--pf-heading))] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -159,7 +159,7 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-lg py-2 pr-8 pl-2.5 text-sm text-geyser outline-none select-none focus:bg-[rgba(76,195,151,0.14)] focus:text-[#f4f6f5] data-[highlighted]:bg-[rgba(76,195,151,0.14)] data-[highlighted]:text-[#f4f6f5] data-[inset]:pl-7 data-[disabled]:pointer-events-none data-[disabled]:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex cursor-default items-center gap-1.5 rounded-lg py-2 pr-8 pl-2.5 text-sm text-geyser outline-none select-none focus:bg-[rgb(var(--pf-brand-light)/0.14)] focus:text-[rgb(var(--pf-heading))] data-[highlighted]:bg-[rgb(var(--pf-brand-light)/0.14)] data-[highlighted]:text-[rgb(var(--pf-heading))] data-[inset]:pl-7 data-[disabled]:pointer-events-none data-[disabled]:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       checked={checked}
@@ -201,7 +201,7 @@ function DropdownMenuRadioItem({
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-lg py-2 pr-8 pl-2.5 text-sm text-geyser outline-none select-none focus:bg-[rgba(76,195,151,0.14)] focus:text-[#f4f6f5] data-[highlighted]:bg-[rgba(76,195,151,0.14)] data-[highlighted]:text-[#f4f6f5] data-[inset]:pl-7 data-[disabled]:pointer-events-none data-[disabled]:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex cursor-default items-center gap-1.5 rounded-lg py-2 pr-8 pl-2.5 text-sm text-geyser outline-none select-none focus:bg-[rgb(var(--pf-brand-light)/0.14)] focus:text-[rgb(var(--pf-heading))] data-[highlighted]:bg-[rgb(var(--pf-brand-light)/0.14)] data-[highlighted]:text-[rgb(var(--pf-heading))] data-[inset]:pl-7 data-[disabled]:pointer-events-none data-[disabled]:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -228,7 +228,7 @@ function DropdownMenuSeparator({
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
       className={cn("-mx-1 my-1 h-px", className)}
-      style={{ background: 'rgba(214,219,217,0.08)' }}
+      style={{ background: 'rgb(var(--pf-line)/0.08)' }}
       {...props}
     />
   )

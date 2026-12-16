@@ -24,7 +24,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        'relative inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[8px] px-3 text-sm font-medium transition-all duration-200 ease-out outline-none hover:text-geyser focus-visible:ring-2 focus-visible:ring-brand-light disabled:pointer-events-none disabled:opacity-60 data-[disabled]:pointer-events-none data-[disabled]:opacity-60 data-[active]:bg-bunker data-[active]:text-[#f4f6f5] data-[active]:shadow-none data-[active]:after:absolute data-[active]:after:bottom-0 data-[active]:after:h-0.5 data-[active]:after:w-4 data-[active]:after:rounded-full data-[active]:after:bg-brand-light',
+        'relative inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[8px] px-3 text-sm font-medium transition-all duration-200 ease-out outline-none hover:text-geyser focus-visible:ring-2 focus-visible:ring-brand-light disabled:pointer-events-none disabled:opacity-60 data-[disabled]:pointer-events-none data-[disabled]:opacity-60 data-[active]:bg-bunker data-[active]:text-[rgb(var(--pf-heading))] data-[active]:shadow-none data-[active]:after:absolute data-[active]:after:bottom-0 data-[active]:after:h-0.5 data-[active]:after:w-4 data-[active]:after:rounded-full data-[active]:after:bg-brand-light',
         className
       )}
       {...props}

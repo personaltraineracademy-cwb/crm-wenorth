@@ -209,7 +209,7 @@ function FilteringDoc() {
         <Table
           head={['Rota', 'Filtros']}
           rows={[
-            ['GET /contacts', 'query (nome), status, owner_id, company_id, sort'],
+            ['GET /contacts', 'query (nome), email (exato), phone (só dígitos), status, owner_id, company_id, sort'],
             ['GET /companies', 'query (nome), sort'],
             ['GET /deals', 'query (título), pipeline_id, stage_id, contact_id, company_id, owner_id, status, temperature, sort'],
             ['GET /activities', 'deal_id, completed (true ou false)'],
@@ -338,7 +338,7 @@ function assinaturaValida(corpoBruto, assinatura, segredo) {
 }
 
 app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
-  if (!assinaturaValida(req.body, req.get('X-CRM-Signature'), process.env.PIPEFLOW_WEBHOOK_SECRET)) {
+  if (!assinaturaValida(req.body, req.get('X-CRM-Signature'), process.env.WENORTH_WEBHOOK_SECRET)) {
     return res.status(401).send('assinatura inválida')
   }
   const { event, data } = JSON.parse(req.body.toString('utf8'))
@@ -455,7 +455,7 @@ function InboundLeadsDoc() {
       <Section title="Navegador e redirecionamento">
         <Bullets items={[
           <>Um <C>fetch</C> feito do navegador, de qualquer site, funciona: o servidor responde ao pré-voo (<C>OPTIONS</C>) e envia <C>Access-Control-Allow-Origin: *</C>. Nenhum cookie é usado.</>,
-          <>Em formulário HTML (urlencoded ou multipart, com <C>Accept: text/html</C>), se o corpo ou a URL tiver <C>_redirect</C> com endereço http ou https, a resposta é <C>303</C> para ele. Sem <C>_redirect</C>, aparece uma página simples “Recebemos suas respostas”. O que foi enviado nunca é repetido na página.</>,
+          <>Em formulário HTML (urlencoded ou multipart, com <C>Accept: text/html</C>), se o corpo ou a URL tiver <C>_redirect</C> com endereço http ou https (ou um caminho do seu site, como <C>/obrigado</C>), a resposta é <C>303</C> para ele. Sem <C>_redirect</C>, aparece uma página simples “Recebemos suas respostas”. O que foi enviado nunca é repetido na página.</>,
           <>O campo <C>_redirect</C> não é guardado como resposta.</>,
         ]} />
       </Section>
@@ -470,7 +470,7 @@ function ExamplesDoc() {
         <CodeBlock language="javascript" code={`const res = await fetch('https://seu-app.com/api/v1/contacts', {
   method: 'POST',
   headers: {
-    Authorization: \`Bearer \${process.env.PIPEFLOW_TOKEN}\`,
+    Authorization: \`Bearer \${process.env.WENORTH_TOKEN}\`,
     'Content-Type': 'application/json',
   },
   body: JSON.stringify({
@@ -487,7 +487,7 @@ console.log('Contato criado:', body.data.id)`} />
       </Section>
       <Section title="JavaScript: criar e mover negócio">
         <CodeBlock language="javascript" code={`const headers = {
-  Authorization: \`Bearer \${process.env.PIPEFLOW_TOKEN}\`,
+  Authorization: \`Bearer \${process.env.WENORTH_TOKEN}\`,
   'Content-Type': 'application/json',
 }
 
@@ -509,7 +509,7 @@ await fetch(\`https://seu-app.com/api/v1/deals/\${deal.id}\`, {
         <CodeBlock language="python" code={`import os
 import requests
 
-headers = {'Authorization': f"Bearer {os.environ['PIPEFLOW_TOKEN']}"}
+headers = {'Authorization': f"Bearer {os.environ['WENORTH_TOKEN']}"}
 page, deals = 1, []
 while True:
     resp = requests.get(

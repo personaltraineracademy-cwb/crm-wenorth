@@ -11,11 +11,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { useFormatters } from '@/components/providers/workspace-locale-provider'
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/utils/locale'
-import { createActivity, type DbActivityType } from '@/lib/actions/activities'
+import { createActivity, updateActivity, type ActivityRow, type DbActivityType } from '@/lib/actions/activities'
 
 interface ActivityFormProps {
   leadId: string
-  onSuccess: () => void
+  /** Atividade existente para editar; sem ela, o formulário cria uma nova. */
+  activity?: ActivityRow
+  onSuccess: (saved?: { type: DbActivityType; title: string; description: string | null; occurred_at: string }) => void
+  onCancel?: () => void
 }
 
 const ACTIVITY_TYPES: { value: DbActivityType; label: string; icon: React.ElementType }[] = [
@@ -25,14 +28,14 @@ const ACTIVITY_TYPES: { value: DbActivityType; label: string; icon: React.Elemen
   { value: 'note', label: 'Nota', icon: FileText },
 ]
 
-export function ActivityForm({ leadId, onSuccess }: ActivityFormProps) {
+export function ActivityForm({ leadId, activity, onSuccess, onCancel }: ActivityFormProps) {
   const router = useRouter()
   const fmt = useFormatters()
-  const [type, setType] = useState<DbActivityType>('call')
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [type, setType] = useState<DbActivityType>(activity?.type ?? 'call')
+  const [title, setTitle] = useState(activity?.title ?? '')
+  const [description, setDescription] = useState(activity?.description ?? '')
   // Data e hora "de parede" no fuso do workspace; começa em agora.
-  const [occurredAt, setOccurredAt] = useState(() => toDateTimeLocalValue(new Date(), fmt.timezone))
+  const [occurredAt, setOccurredAt] = useState(() => toDateTimeLocalValue(activity ? new Date(activity.occurred_at) : new Date(), fmt.timezone))
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -55,21 +58,26 @@ export function ActivityForm({ leadId, onSuccess }: ActivityFormProps) {
     }
 
     startTransition(async () => {
-      const result = await createActivity(leadId, {
+      const payload = {
         type,
         title: cleanTitle,
         description: description.trim() || undefined,
         occurred_at: iso,
-      })
+      }
+      const result = activity
+        ? await updateActivity(leadId, activity.id, payload)
+        : await createActivity(leadId, payload)
 
       if (result.error) {
         setError(result.error)
         toast.error(result.error)
       } else {
-        toast.success('Atividade registrada.')
-        setTitle('')
-        setDescription('')
-        onSuccess()
+        toast.success(activity ? 'Atividade salva.' : 'Atividade registrada.')
+        if (!activity) {
+          setTitle('')
+          setDescription('')
+        }
+        onSuccess({ type, title: cleanTitle, description: description.trim() || null, occurred_at: iso })
         router.refresh()
       }
     })
@@ -143,9 +151,16 @@ export function ActivityForm({ leadId, onSuccess }: ActivityFormProps) {
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      <Button type="submit" className="w-full" disabled={!title.trim() || isPending}>
-        {isPending ? 'Salvando…' : 'Salvar atividade'}
-      </Button>
+      <div className="flex gap-2">
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
+            Cancelar
+          </Button>
+        )}
+        <Button type="submit" className="flex-1" disabled={!title.trim() || isPending}>
+          {isPending ? 'Salvando…' : 'Salvar atividade'}
+        </Button>
+      </div>
     </form>
   )
 }

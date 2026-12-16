@@ -7,6 +7,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import type { ChannelConnection, Conversation, Database } from '@/types/supabase'
 import { buildBrazilPhoneVariants, normalizeWhatsAppPhone } from './whatsapp-cloud'
 import { phoneSuffix } from './phone'
+import { notifyNewLeadOwner } from '@/lib/notifications/team'
 
 type ServiceClient = ReturnType<typeof createServiceClient>
 type ChannelProvider = Database['public']['Enums']['channel_provider']
@@ -210,8 +211,80 @@ export async function routeConversation(
     console.error('[Inbox] Falha ao enviar a conversa para o funil', error.code)
     return 'error'
   }
-  const status = data && typeof data === 'object' && !Array.isArray(data) ? data.status : null
-  return typeof status === 'string' ? (status as RoutingStatus) : 'error'
+  const outcome = data && typeof data === 'object' && !Array.isArray(data) ? data : null
+  const status = outcome?.status
+  const result = typeof status === 'string' ? (status as RoutingStatus) : 'error'
+  if (result === 'lead_limit') await warnLeadLimit(supabase, input.conversationId)
+  if (result === 'routed' && outcome?.created_deal === true && typeof outcome.deal_id === 'string') {
+    await warnNewConversationOwner(supabase, input.conversationId, outcome.deal_id, typeof outcome.lead_id === 'string' ? outcome.lead_id : null)
+  }
+  return result
+}
+
+const CHANNEL_LABELS: Record<string, string> = {
+  whatsapp_waha: 'WhatsApp',
+  whatsapp_cloud: 'WhatsApp',
+  whatsapp_zapi: 'WhatsApp',
+  instagram: 'Instagram',
+}
+
+/** Conversa nova virou lead e negócio: avisa o responsável no sino. */
+async function warnNewConversationOwner(supabase: ServiceClient, conversationId: string, dealId: string, leadId: string | null): Promise<void> {
+  const { data: conversation } = await supabase
+    .from('conversations')
+    .select('workspace_id, provider, contact_name')
+    .eq('id', conversationId)
+    .maybeSingle()
+  if (!conversation) return
+  const channel = CHANNEL_LABELS[conversation.provider] ?? 'canal de mensagens'
+  const name = conversation.contact_name?.trim() || 'Contato sem nome'
+  await notifyNewLeadOwner(supabase, {
+    workspaceId: conversation.workspace_id,
+    dealId,
+    leadId,
+    title: `Nova conversa no ${channel}: ${name}`,
+    body: 'Virou lead e negócio no funil, com você como responsável. Responda pela caixa de entrada.',
+  })
+}
+
+/** Um aviso por dia, no máximo, para não encher o sino a cada mensagem. */
+const LEAD_LIMIT_WARNING_EVERY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Plano Free no limite de leads: a conversa chegou, mas o lead e o negócio não
+ * foram criados. Sem aviso, parecia que o WhatsApp tinha parado. Avisa os
+ * admins no sino (uma vez por dia), com o caminho para o upgrade.
+ */
+async function warnLeadLimit(supabase: ServiceClient, conversationId: string): Promise<void> {
+  const { data: conversation } = await supabase.from('conversations').select('workspace_id').eq('id', conversationId).maybeSingle()
+  if (conversation) await warnWorkspaceLeadLimit(supabase, conversation.workspace_id)
+}
+
+/** Mesmo aviso, para qualquer entrada de lead (conversa, formulário). */
+export async function warnWorkspaceLeadLimit(supabase: ServiceClient, workspaceId: string): Promise<void> {
+  try {
+    const since = new Date(Date.now() - LEAD_LIMIT_WARNING_EVERY_MS).toISOString()
+    const { count } = await supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', workspaceId)
+      .eq('event_type', 'plan_lead_limit')
+      .gte('created_at', since)
+    if ((count ?? 0) > 0) return
+    const { data: admins } = await supabase.from('workspace_members').select('user_id').eq('workspace_id', workspaceId).eq('role', 'admin')
+    if (!admins?.length) return
+    await supabase.from('notifications').insert(
+      admins.map((admin) => ({
+        workspace_id: workspaceId,
+        user_id: admin.user_id,
+        event_type: 'plan_lead_limit',
+        title: 'Limite de leads do plano Free atingido',
+        body: 'Novas conversas continuam chegando na caixa de entrada e os envios de formulário ficam guardados, mas nenhum vira lead nem negócio. Faça o upgrade para o Pro para voltar a criar automaticamente.',
+      }))
+    )
+  } catch (error) {
+    console.error('[Inbox] Falha ao avisar o limite de leads', error instanceof Error ? error.message : error)
+  }
 }
 
 /** Telefone para exibir como nome quando o contato não tem nome: "+55 11 99999-8888". */

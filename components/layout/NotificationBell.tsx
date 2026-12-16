@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import {
   Bell, CheckCheck, Clock, Building2, User, Calendar,
-  AlertCircle, Star, UserPlus, ChevronRight, Loader2,
+  AlertCircle, Star, UserPlus, ChevronRight, Loader2, WifiOff,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,9 @@ const EVENT_ICONS: Record<string, React.ElementType> = {
   activity_reminder: Calendar,
   member_invited: UserPlus,
   member_joined: Star,
+  plan_lead_limit: AlertCircle,
+  channel_disconnected: WifiOff,
+  webhook_disabled: WifiOff,
 }
 
 const EVENT_COLORS: Record<string, string> = {
@@ -30,12 +33,18 @@ const EVENT_COLORS: Record<string, string> = {
   activity_reminder: 'text-green-400 bg-green-500/10',
   member_invited: 'text-cyan-400 bg-cyan-500/10',
   member_joined: 'text-brand-light bg-brand-light/10',
+  plan_lead_limit: 'text-amber-400 bg-amber-500/10',
+  channel_disconnected: 'text-red-400 bg-red-500/10',
+  webhook_disabled: 'text-red-400 bg-red-500/10',
 }
 
 function notificationHref(n: InboxNotification): string {
   // O quadro abre o funil certo do negócio a partir do ?deal= (área do funil).
   if (n.related_deal_id) return `/pipeline?deal=${n.related_deal_id}`
   if (n.related_lead_id) return `/leads/${n.related_lead_id}`
+  if (n.event_type === 'plan_lead_limit') return '/settings/billing'
+  if (n.event_type === 'channel_disconnected') return '/settings/channels'
+  if (n.event_type === 'webhook_disabled') return '/settings/developers'
   return '/dashboard'
 }
 
@@ -159,8 +168,8 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
             open && 'text-geyser'
           )}
           style={{
-            background: open ? 'rgba(214,219,217,0.08)' : '#0f1110',
-            border: `1px solid ${open ? 'rgba(214,219,217,0.18)' : 'rgba(214,219,217,0.10)'}`,
+            background: open ? 'rgb(var(--pf-line)/0.08)' : 'rgb(var(--pf-surface))',
+            border: `1px solid ${open ? 'rgb(var(--pf-line)/0.18)' : 'rgb(var(--pf-line)/0.10)'}`,
           }}
           aria-label={buttonLabel}
           aria-expanded={open}
@@ -174,7 +183,7 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
                 // "99+" é largo: no canto do botão para não cobrir o sino.
                 unreadCount > 9 ? '-right-1.5 -top-1.5 px-1' : 'right-1.5 top-1.5'
               )}
-              style={{ boxShadow: '0 0 0 2px #050606' }}
+              style={{ boxShadow: '0 0 0 2px rgb(var(--pf-bunker))' }}
               aria-hidden
             >
               {badgeText(unreadCount)}
@@ -226,7 +235,7 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
           {hasUnread && (
             <span
               className="absolute right-1.5 top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[8px] font-bold text-white"
-              style={{ boxShadow: '0 0 0 2px #050606' }}
+              style={{ boxShadow: '0 0 0 2px rgb(var(--pf-bunker))' }}
               aria-hidden
             >
               {badgeText(unreadCount)}
@@ -244,14 +253,14 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
             isSidebar ? 'bottom-full left-0 mb-2' : 'right-0 top-[calc(100%+8px)]'
           )}
           style={{
-            background: '#090a0a',
-            border: '1px solid rgba(214,219,217,0.10)',
+            background: 'rgb(var(--pf-bg-soft))',
+            border: '1px solid rgb(var(--pf-line)/0.10)',
             maxHeight: 'min(520px, calc(100vh - 96px))',
           }}
         >
           <div
             className="flex items-center justify-between gap-2 px-4 py-3"
-            style={{ borderBottom: '1px solid rgba(214,219,217,0.08)' }}
+            style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.08)' }}
           >
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-foreground">Notificações</span>
@@ -267,7 +276,7 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
                 onClick={handleMarkAllRead}
                 disabled={markingAll}
                 className={cn(
-                  'flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground disabled:opacity-60',
+                  'flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-ink/5 hover:text-foreground disabled:opacity-60',
                   focusRing
                 )}
               >
@@ -291,7 +300,7 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
                   const isUnread = !n.read_at
 
                   return (
-                    <li key={n.id} style={{ borderBottom: '1px solid rgba(214,219,217,0.05)' }}>
+                    <li key={n.id} style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.05)' }}>
                       <Link
                         href={notificationHref(n)}
                         onClick={() => {
@@ -299,8 +308,8 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
                           setOpen(false)
                         }}
                         className={cn(
-                          'flex items-start gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none',
-                          isUnread && 'bg-white/[0.025]'
+                          'flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.06] focus-visible:outline-none',
+                          isUnread && 'bg-ink/[0.025]'
                         )}
                       >
                         <span className={cn('mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs', color)}>
@@ -338,7 +347,7 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
 
           <div
             className="flex items-center justify-center px-4 py-2.5"
-            style={{ borderTop: '1px solid rgba(214,219,217,0.08)' }}
+            style={{ borderTop: '1px solid rgb(var(--pf-line)/0.08)' }}
           >
             <Link
               href="/settings/notifications"

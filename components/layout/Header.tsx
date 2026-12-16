@@ -11,6 +11,7 @@ import { WorkspaceSwitcher, type WorkspaceItem } from './WorkspaceSwitcher'
 import { UserMenu } from './UserMenu'
 import { PipeFlowLogo } from './PipeFlowLogo'
 import { NotificationBell } from './NotificationBell'
+import { ThemeToggle } from './ThemeToggle'
 import type { InboxNotification } from '@/lib/actions/inbox'
 
 
@@ -52,10 +53,10 @@ export function Header({
       <header
         className="sticky top-0 z-40 flex h-[52px] flex-shrink-0 items-center gap-3 px-4 lg:hidden"
         style={{
-          background: 'rgba(5,6,6,0.92)',
+          background: 'rgb(var(--pf-bunker) / 0.92)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
-          borderBottom: '1px solid rgba(214,219,217,0.08)',
+          borderBottom: '1px solid rgb(var(--pf-line)/0.08)',
         }}
       >
         {/* Hamburger */}
@@ -63,7 +64,7 @@ export function Header({
           variant="ghost"
           size="icon"
           className="h-9 w-9 flex-shrink-0 rounded-xl text-slate hover:text-geyser focus-visible:ring-2 focus-visible:ring-brand-light/60"
-          style={{ background: 'rgba(214,219,217,0.05)' }}
+          style={{ background: 'rgb(var(--pf-line)/0.05)' }}
           onClick={() => setMobileOpen(true)}
           aria-label="Abrir menu"
         >
@@ -71,7 +72,7 @@ export function Header({
         </Button>
 
         {/* App name */}
-        <span className="text-[15px] font-bold text-[#f4f6f5] tracking-tight">WeNorth CRM</span>
+        <span className="text-[15px] font-bold text-[rgb(var(--pf-heading))] tracking-tight">WeNorth CRM</span>
 
         <div className="flex-1" />
 
@@ -80,7 +81,7 @@ export function Header({
           variant="ghost"
           size="icon"
           className="h-9 w-9 flex-shrink-0 rounded-xl text-slate hover:text-geyser focus-visible:ring-2 focus-visible:ring-brand-light/60"
-          style={{ background: 'rgba(214,219,217,0.05)' }}
+          style={{ background: 'rgb(var(--pf-line)/0.05)' }}
           onClick={() => setSearchOpen(true)}
           aria-label="Buscar"
         >
@@ -88,6 +89,7 @@ export function Header({
         </Button>
 
         {/* Bell (mobile) */}
+        <ThemeToggle compact />
         <NotificationBell
           initialNotifications={initialNotifications}
           initialUnreadCount={initialUnreadCount}
@@ -103,11 +105,11 @@ export function Header({
           side="left"
           showCloseButton={false}
           className="flex w-[272px] flex-col gap-0 bg-bunker p-0"
-          style={{ borderRight: '1px solid rgba(214,219,217,0.08)' }}
+          style={{ borderRight: '1px solid rgb(var(--pf-line)/0.08)' }}
         >
           <SheetHeader
             className="flex h-[72px] flex-row items-center px-5 py-0"
-            style={{ borderBottom: '1px solid rgba(214,219,217,0.08)' }}
+            style={{ borderBottom: '1px solid rgb(var(--pf-line)/0.08)' }}
           >
             <PipeFlowLogo variant="sidebar" />
             <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
@@ -125,12 +127,12 @@ export function Header({
               </Suspense>
             </div>
 
-            <div className="flex-shrink-0 space-y-1 p-3" style={{ borderTop: '1px solid rgba(214,219,217,0.08)' }}>
+            <div className="flex-shrink-0 space-y-1 p-3" style={{ borderTop: '1px solid rgb(var(--pf-line)/0.08)' }}>
               <WorkspaceSwitcher
                 workspaces={workspaces}
                 currentWorkspaceId={currentWorkspaceId}
               />
-              <div className="my-1.5 h-px" style={{ background: 'rgba(214,219,217,0.07)' }} />
+              <div className="my-1.5 h-px" style={{ background: 'rgb(var(--pf-line)/0.07)' }} />
               <UserMenu user={user} />
             </div>
           </div>

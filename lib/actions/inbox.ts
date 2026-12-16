@@ -16,11 +16,11 @@ import { getPlanLimitMessage } from '@/lib/limits'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { createServiceClient } from '@/lib/supabase/service'
 import { toUserMessage } from '@/lib/utils/errors'
-import { WahaError, checkWahaNumber, sendWahaSeen, sendWahaText } from '@/lib/waha/client'
-import { phoneFromWahaChatId } from '@/lib/waha/payload'
-import { WAHA_DISCONNECTED_MESSAGE, describeWahaFailure, wahaChatIdOf, wahaConversationPhone } from '@/lib/waha/send'
+import { WahaError, checkWahaNumber, getWahaLidByPhone, sendWahaSeen, sendWahaText } from '@/lib/waha/client'
+import { PENDING_SEND_PREFIX, phoneFromWahaChatId } from '@/lib/waha/payload'
+import { WAHA_DISCONNECTED_MESSAGE, describeWahaFailure, describeWahaSendFailure, wahaChatIdOf, wahaConversationPhone } from '@/lib/waha/send'
 import type { Conversation as ConversationRow, Message as MessageRow } from '@/types/supabase'
-import { SEARCH_COLUMN, searchPattern } from '@/lib/utils/search'
+import { SEARCH_COLUMN, searchPatterns } from '@/lib/utils/search'
 
 // ─── Notificações (sino) ──────────────────────────────────────────────────────
 
@@ -202,7 +202,13 @@ export async function getConversations(options?: {
 
   // search_text = nome, @/número e id da conversa no canal, sem acento (campo
   // calculado no banco). O termo é literal: % e _ não são curinga.
-  if (search) query = query.ilike(SEARCH_COLUMN, searchPattern(search))
+  if (search) {
+    const patterns = searchPatterns(search)
+    query =
+      patterns.length === 1
+        ? query.ilike(SEARCH_COLUMN, patterns[0])
+        : query.or(patterns.map((pattern) => `${SEARCH_COLUMN}.ilike.${pattern}`).join(','))
+  }
 
   if (cursor.data) {
     query = query.or(
@@ -449,8 +455,9 @@ export async function createInboxContact(params: {
  */
 export async function startLeadConversation(
   leadId: string,
-  dealId?: string
+  requestedDealId?: string
 ): Promise<{ conversationId?: string; error?: string }> {
+  let dealId = requestedDealId
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
   const { supabase, workspaceId } = guard.ctx
@@ -473,6 +480,18 @@ export async function startLeadConversation(
       .eq('workspace_id', workspaceId)
       .maybeSingle()
     if (!deal) return { error: 'Negócio não encontrado ou você não tem acesso a ele.' }
+  } else {
+    // Aberta pela página do lead (sem negócio): se ele tem um único negócio em
+    // aberto que esta pessoa vê, a conversa já nasce ligada a ele. Assim notas
+    // internas e tarefas da conversa funcionam sem vincular à mão.
+    const { data: openDeals } = await supabase
+      .from('deals')
+      .select('id')
+      .eq('workspace_id', workspaceId)
+      .eq('lead_id', leadId)
+      .eq('status', 'open')
+      .limit(2)
+    if (openDeals?.length === 1) dealId = openDeals[0].id
   }
 
   const rawPhone = lead.whatsapp || lead.phone
@@ -526,6 +545,8 @@ export async function startLeadConversation(
   // endereço certo do chat (resolve o 9º dígito dos números brasileiros).
   let contactRef: string | null = null
   let canonicalThread = threadId
+  /** O outro endereço do contato ("...@lid"): quem já escreveu por LID tem a conversa guardada nele. */
+  let contactLid: string | null = null
   if (connection.provider === 'whatsapp_waha') {
     const wahaConfig =
       connection.external_config && typeof connection.external_config === 'object' && !Array.isArray(connection.external_config)
@@ -542,22 +563,56 @@ export async function startLeadConversation(
     } catch (error) {
       return { error: describeWahaFailure(error, 'Não foi possível conferir este número no WhatsApp. Tente de novo.') }
     }
+    contactLid = /^\d{4,30}@lid$/.test(contactRef ?? '')
+      ? contactRef
+      : await getWahaLidByPhone(session, canonicalThread).catch(() => null)
   }
 
   // 3. Já existe conversa para este número (em qualquer formato)?
+  //    Procura também pelo LID: o contato pode ter escrito antes só por ele.
   const variants = Array.from(new Set([...buildBrazilPhoneVariants(threadId), ...buildBrazilPhoneVariants(canonicalThread)]))
+  const threads = variants.length > 0 ? variants : [threadId]
+  if (contactLid) threads.push(contactLid)
+  const quotedList = (values: string[]) => values.map((value) => `"${value}"`).join(',')
+  const threadFilters = [`provider_thread_id.in.(${quotedList(threads)})`]
+  if (contactLid) threadFilters.push(`provider_contact_ref.eq."${contactLid}"`)
   const { data: existingByThread } = await service
     .from('conversations')
     .select('id, lead_id, deal_id')
     .eq('channel_connection_id', connection.id)
-    .in('provider_thread_id', variants.length > 0 ? variants : [threadId])
+    .or(threadFilters.join(','))
     .order('last_message_at', { ascending: false })
     .limit(1)
     .maybeSingle()
 
   if (existingByThread) {
     if (existingByThread.lead_id && existingByThread.lead_id !== leadId) {
-      return { error: 'Este número já tem uma conversa vinculada a outro contato. Confira o cadastro do lead.' }
+      // Comum quando a pessoa escreveu antes pelo WhatsApp (que criou um lead
+      // com o nome do perfil) e depois foi cadastrada de novo. Diz qual é o
+      // outro lead, se quem pediu pode vê-lo.
+      const { data: other } = await supabase
+        .from('leads')
+        .select('name')
+        .eq('id', existingByThread.lead_id)
+        .eq('workspace_id', workspaceId)
+        .maybeSingle()
+      return {
+        error: other?.name
+          ? `Este número já conversa no WhatsApp como o lead "${other.name}". Abra a conversa por esse lead ou pela Caixa de entrada.`
+          : 'Este número já tem uma conversa vinculada a outro contato. Confira o cadastro do lead.',
+      }
+    }
+    // Ligar a conversa ao lead daria a quem pediu acesso a todo o histórico.
+    // Só liga se essa pessoa já podia ver a conversa (admin, ou atribuída a
+    // ela); senão, um vendedor leria o atendimento de outro.
+    const { data: visible } = await supabase
+      .from('conversations')
+      .select('id')
+      .eq('id', existingByThread.id)
+      .eq('workspace_id', workspaceId)
+      .maybeSingle()
+    if (!visible) {
+      return { error: 'Este número já está em atendimento com outra pessoa da equipe. Peça a um administrador para passar o lead dessa conversa para você (no lead, em Responsável).' }
     }
     const { error } = await service
       .from('conversations')
@@ -620,7 +675,8 @@ async function recordOutbound(
   conversation: Conversation,
   userId: string,
   providerMessageId: string,
-  content: string
+  content: string,
+  unconfirmed?: { message: string }
 ): Promise<boolean> {
   const service = createServiceClient()
   const now = new Date().toISOString()
@@ -633,7 +689,8 @@ async function recordOutbound(
     provider_message_id: providerMessageId,
     content_type: 'text',
     content,
-    status: 'sent',
+    status: unconfirmed ? 'failed' : 'sent',
+    ...(unconfirmed ? { status_error_message: unconfirmed.message } : {}),
     provider_timestamp: now,
   })
   // 23505: o eco do provedor chegou antes e já gravou esta mensagem.
@@ -737,7 +794,8 @@ export async function sendMessage(
       providerMessageId = await sendWahaText({ session, chatId, text })
     } catch (error) {
       console.error('[Inbox] O WhatsApp (QR code) recusou o envio', error instanceof WahaError ? error.code : 'erro')
-      return { error: describeWahaFailure(error, 'Não foi possível enviar pelo WhatsApp. Tente de novo.') }
+      if (error instanceof WahaError && error.timedOut) return recordUnconfirmedWahaSend(conversation, userId, text)
+      return { error: describeWahaSendFailure(error, 'Não foi possível enviar pelo WhatsApp. Tente de novo.') }
     }
   } else if (conversation.provider === 'instagram') {
     if (!accessToken) return { error: 'O Instagram está com a configuração incompleta. Peça a um administrador para reconectar.' }
@@ -774,6 +832,53 @@ export async function sendMessage(
   return saved
     ? { error: null }
     : { error: null, warning: 'A mensagem foi enviada, mas pode demorar a aparecer no histórico.' }
+}
+
+/**
+ * O WAHA não respondeu no prazo, mas a mensagem pode ter saído. Ela fica na
+ * conversa como "não confirmada" (com o atendente) e a caixa de texto é limpa,
+ * para ninguém reenviar sem querer. Quando o eco do WhatsApp chega, a marca
+ * some sozinha (ver confirmPendingSend em lib/waha/ingest.ts).
+ */
+async function recordUnconfirmedWahaSend(
+  conversation: Conversation,
+  userId: string,
+  text: string
+): Promise<{ error: string | null; warning?: string }> {
+  const service = createServiceClient()
+  // O eco pode ter chegado antes do prazo acabar: então a mensagem já está
+  // gravada, só falta dizer quem enviou.
+  // Acha uma só e atualiza pelo id: no update, o limit é ignorado e marcaria
+  // como deste atendente outras mensagens iguais enviadas pelo celular.
+  const { data: echoed } = await service
+    .from('messages')
+    .select('id')
+    .eq('conversation_id', conversation.id)
+    .eq('direction', 'outbound')
+    .is('sender_id', null)
+    .eq('content', text)
+    .gte('created_at', new Date(Date.now() - 2 * 60_000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (echoed) {
+    const { error: authorError } = await service
+      .from('messages')
+      .update({ sender_id: userId })
+      .eq('id', echoed.id)
+      .is('sender_id', null)
+    if (!authorError) return { error: null }
+  }
+
+  const saved = await recordOutbound(conversation, userId, `${PENDING_SEND_PREFIX}${crypto.randomUUID()}`, text, {
+    message: 'O WhatsApp não confirmou o envio a tempo. Se a mensagem chegou ao cliente, este aviso some sozinho em instantes; se continuar aqui, envie de novo.',
+  })
+  return {
+    error: null,
+    warning: saved
+      ? 'O WhatsApp demorou para confirmar o envio. A mensagem ficou na conversa como "não confirmada" e o aviso some sozinho se ela chegar ao cliente. Não envie de novo antes de conferir.'
+      : 'O WhatsApp demorou para confirmar o envio e ele pode ter saído. Espere um minuto antes de enviar de novo.',
+  }
 }
 
 // ─── Modelos do WhatsApp ──────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ export function FlowBackground() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       {/* Base */}
-      <div className="absolute inset-0 bg-[#030403]" />
+      <div className="absolute inset-0 bg-[rgb(var(--pf-bunker))]" />
 
       {/* Glow verde central (respira) */}
       <div className="absolute left-1/2 top-1/2 h-[820px] w-[820px] -translate-x-1/2 -translate-y-1/2">
@@ -68,7 +68,7 @@ export function FlowBackground() {
       />
 
       {/* Vinheta — escurece bordas, foca no centro */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,#030403_85%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgb(var(--pf-bunker))_85%)]" />
     </div>
   )
 }

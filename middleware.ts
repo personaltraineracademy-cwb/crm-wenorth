@@ -84,6 +84,12 @@ export async function middleware(request: NextRequest) {
   const needsAuth = AUTH_REQUIRED.some((r) => matches(pathname, r))
   const needsWorkspace = WORKSPACE_REQUIRED.some((r) => matches(pathname, r))
 
+  // Ação do servidor (botão salvar, criar...) com a sessão vencida: deixa passar.
+  // A própria ação confere a sessão e responde "Sua sessão expirou. Entre
+  // novamente."; o redirecionamento devolvia uma página de login no lugar do
+  // resultado e a tela quebrava. Toda ação tem a sua guarda: nada fica aberto.
+  if (!user && request.method === 'POST' && request.headers.has('next-action')) return supabaseResponse
+
   // Sem sessão → login, guardando o caminho E os parâmetros para voltar depois.
   if (needsAuth && !user) {
     const next = `${pathname}${request.nextUrl.search}`

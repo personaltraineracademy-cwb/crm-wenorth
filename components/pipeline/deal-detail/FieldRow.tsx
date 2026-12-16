@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { Check, ExternalLink, Loader2, Mail, Phone, Trash2, X } from 'lucide-react'
 
-export type FieldRowType = 'text' | 'number' | 'email' | 'url' | 'date' | 'textarea' | 'phone' | 'money' | 'select'
+export type FieldRowType = 'text' | 'number' | 'email' | 'url' | 'date' | 'datetime' | 'textarea' | 'phone' | 'money' | 'select'
 
 interface FieldRowProps {
   label: string
@@ -108,7 +108,11 @@ export function FieldRow({
           ? `tel:${rawValue.replace(/[^\d+]/g, '')}`
           : null
   const ActionIcon = type === 'email' ? Mail : type === 'phone' ? Phone : ExternalLink
-  const inputType = type === 'money' || type === 'select' || type === 'textarea' ? 'text' : type === 'phone' ? 'tel' : type
+  const inputType =
+    type === 'money' || type === 'select' || type === 'textarea' ? 'text'
+      : type === 'phone' ? 'tel'
+        : type === 'datetime' ? 'datetime-local'
+          : type
 
   return (
     <div className={cn(
@@ -144,7 +148,7 @@ export function FieldRow({
                   if (e.key === 'Enter') handleSave()
                   if (e.key === 'Escape') { e.stopPropagation(); handleCancel() }
                 }}
-                className="h-8 w-full rounded-lg border border-border/40 bg-background px-2 text-right text-sm [color-scheme:dark] focus:border-brand-light/50 focus:outline-none"
+                className="h-8 w-full rounded-lg border border-border/40 bg-background px-2 text-right text-sm focus:border-brand-light/50 focus:outline-none"
               >
                 <option value="">— Sem valor —</option>
                 {(options ?? []).map((option) => (
@@ -164,7 +168,7 @@ export function FieldRow({
                   if (e.key === 'Enter') handleSave()
                   if (e.key === 'Escape') { e.stopPropagation(); handleCancel() }
                 }}
-                className="h-8 w-full rounded-lg border border-border/40 bg-background px-3 text-right text-sm [color-scheme:dark] focus:border-brand-light/50 focus:outline-none"
+                className="h-8 w-full rounded-lg border border-border/40 bg-background px-3 text-right text-sm focus:border-brand-light/50 focus:outline-none"
               />
             )}
             <div className="flex items-center gap-1">

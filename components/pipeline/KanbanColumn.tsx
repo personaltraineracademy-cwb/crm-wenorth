@@ -94,10 +94,10 @@ export function KanbanColumn({
           // tinha nenhuma pista de que havia mais cards abaixo.
         )}
         style={{
-          background: isOver ? `rgba(${rgb},0.05)` : 'rgba(255,255,255,0.01)',
+          background: isOver ? `rgba(${rgb},0.05)` : 'rgb(var(--pf-ink)/0.01)',
           boxShadow: isOver
             ? `inset 0 0 0 2px rgba(${rgb},0.35)`
-            : 'inset 0 0 0 1px rgba(255,255,255,0.04)',
+            : 'inset 0 0 0 1px rgb(var(--pf-ink)/0.04)',
         }}
       >
         {deals.map((deal, i) => (
