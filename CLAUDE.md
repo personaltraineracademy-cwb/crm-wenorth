@@ -104,7 +104,7 @@ Profissional independente que atende vários clientes. Usa workspaces separados 
 | Backend/API | Next.js API Routes + Server Actions |
 | Banco de Dados + Auth | Supabase (PostgreSQL + RLS + Auth) |
 | Pagamento | Stripe (Checkout + Webhooks + Customer Portal) |
-| E-mail | Nenhum por enquanto (decisão de 16/12/2026): cadastro entra direto (Confirm email desligado no Supabase); "Esqueci a senha" e troca de e-mail mandam falar com o suporte. Sem Resend nem outro serviço. |
+| E-mail | Só os de conta (confirmar cadastro, recuperar senha, trocar e-mail), pelo Supabase Auth com o Resend como SMTP (domínio wenorthclub.com.br, configurado no painel do Supabase). O app não chama o Resend: convite é por link e lembrete só no sino. |
 | Drag-and-drop | @dnd-kit |
 | Gráficos | Recharts |
 | Linguagem | TypeScript 5 |

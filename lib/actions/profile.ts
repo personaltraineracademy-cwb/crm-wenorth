@@ -1,10 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestAppUrl } from '@/lib/supabase/server'
 import { toUserMessage } from '@/lib/utils/errors'
 import {
   authErrorMessage,
+  emailSchema,
   fullNameSchema,
   passwordSchema,
 } from '@/app/auth/rules'
@@ -48,6 +49,58 @@ export async function updateProfile({ fullName }: { fullName: string }) {
   // O nome aparece no menu lateral e nas listas de membros.
   revalidatePath('/', 'layout')
   return { error: null }
+}
+
+/**
+ * Troca de e-mail. O Supabase envia um link de confirmação (para o e-mail novo
+ * e, com "secure email change", também para o atual); a troca só vale depois
+ * de confirmada. Pede a senha atual para não deixar uma sessão esquecida
+ * aberta tomar a conta.
+ */
+export async function updateEmail({
+  newEmail,
+  currentPassword,
+}: {
+  newEmail: string
+  currentPassword: string
+}): Promise<{ error: string | null; notice?: string }> {
+  const parsed = emailSchema.safeParse(typeof newEmail === 'string' ? newEmail : '')
+  if (!parsed.success) return { error: 'E-mail inválido.' }
+  if (!currentPassword) return { error: 'Informe sua senha atual para trocar o e-mail.' }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user?.email) return { error: SESSION_EXPIRED }
+  if (parsed.data === user.email.toLowerCase()) return { error: 'Este já é o seu e-mail atual.' }
+
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  })
+  if (signInError) {
+    return {
+      error: signInError.code === 'invalid_credentials'
+        ? 'Senha atual incorreta.'
+        : authErrorMessage(signInError),
+    }
+  }
+
+  const { error } = await supabase.auth.updateUser(
+    { email: parsed.data },
+    { emailRedirectTo: `${await getRequestAppUrl()}/auth/callback?next=${encodeURIComponent('/settings/account?email=confirmado')}` }
+  )
+  if (error) {
+    if (error.code === 'email_exists' || error.code === 'user_already_exists') {
+      return { error: 'Não foi possível usar este e-mail. Escolha outro endereço.' }
+    }
+    return { error: authErrorMessage(error, 'Não foi possível trocar o e-mail. Tente de novo.') }
+  }
+
+  revalidatePath('/settings/account')
+  return {
+    error: null,
+    notice: `Enviamos um link de confirmação para ${parsed.data}. O e-mail só muda depois que você abrir o link (confira também a caixa do e-mail atual).`,
+  }
 }
 
 export async function updatePassword({

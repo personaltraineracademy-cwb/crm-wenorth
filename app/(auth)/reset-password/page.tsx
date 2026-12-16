@@ -43,8 +43,8 @@ export default async function ResetPasswordPage() {
               <div className="space-y-1">
                 <p className="font-medium text-foreground">Link vencido ou já usado</p>
                 <p className="text-sm text-muted-foreground">
-                  O link de troca de senha vale por pouco tempo e só uma vez. Fale com o suporte para receber
-                  um novo.
+                  O link de recuperação vale por pouco tempo e só uma vez. Peça um novo e abra-o no mesmo
+                  navegador em que fez o pedido.
                 </p>
               </div>
               <Link
@@ -52,7 +52,7 @@ export default async function ResetPasswordPage() {
                 className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <KeyRound className="h-4 w-4" />
-                Recuperar acesso
+                Pedir novo link
               </Link>
               <Link href="/login" className="block text-sm text-muted-foreground hover:text-foreground">
                 Voltar para o login

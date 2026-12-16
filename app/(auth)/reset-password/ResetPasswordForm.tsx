@@ -58,7 +58,7 @@ export function ResetPasswordForm() {
           <p>{serverError}</p>
           {/venceu|já foi usado/.test(serverError) && (
             <Link href="/forgot-password" className="font-medium underline">
-              Recuperar acesso
+              Pedir novo link
             </Link>
           )}
         </div>
