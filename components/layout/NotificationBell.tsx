@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import {
   Bell, CheckCheck, Clock, Building2, User, Calendar,
-  AlertCircle, Star, UserPlus, ChevronRight, Loader2, WifiOff,
+  AlertCircle, Star, UserPlus, Loader2, WifiOff,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -345,19 +345,6 @@ export function NotificationBell({ initialNotifications, initialUnreadCount, var
             )}
           </div>
 
-          <div
-            className="flex items-center justify-center px-4 py-2.5"
-            style={{ borderTop: '1px solid rgb(var(--pf-line)/0.08)' }}
-          >
-            <Link
-              href="/settings/notifications"
-              onClick={() => setOpen(false)}
-              className={cn('flex items-center gap-1 rounded text-[11px] text-muted-foreground transition-colors hover:text-foreground', focusRing)}
-            >
-              Preferências de notificação
-              <ChevronRight className="h-3 w-3" />
-            </Link>
-          </div>
         </div>
       )}
     </div>

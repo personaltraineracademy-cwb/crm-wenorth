@@ -51,7 +51,7 @@ O WeNorth CRM é um sistema de vendas na web para pequenas e médias empresas, a
 | 📊 **Painel** | Três abas: **Comercial** (vendas, faturamento, conversão), **Atendimento** (tempo de resposta, quem está esperando) e **Meta Ads** (investimento, leads e retorno) |
 | 📅 **Calendário** | Tarefas e atividades da equipe por dia, semana ou mês |
 | 🧾 **Formulários** | Um endereço que recebe qualquer formulário (site, Typeform, Google, Meta) e cria o lead |
-| 👥 **Equipe** | Convite por e-mail, papéis de Admin e Membro, e acesso por funil |
+| 👥 **Equipe** | Convite por link, papéis de Admin e Membro, e acesso por funil |
 | 💳 **Plano pago** | Assinatura Pro pelo Stripe, com troca e cancelamento pelo próprio cliente |
 
 ---
@@ -137,7 +137,7 @@ flowchart LR
     F["🧾 Formulários<br/>site · Typeform · Google · Meta"] -- "webhook" --> N
     M["📣 Meta Ads<br/>Graph API"] -- "campanhas e resultados" --> N
     P["💳 Stripe"] -- "assinatura Pro" --> N
-    N -- "convites e avisos" --> E["✉️ Resend<br/>e-mail"]
+    S -- "e-mails de conta<br/>(senha, confirmação)" --> U
     C["⏰ Agendador<br/>(pg_cron)"] -- "lembretes e sincronizações" --> N
 ```
 
@@ -230,7 +230,6 @@ Ficam no `.env.local`, que **nunca** vai para o git. O modelo completo, comentad
 |---|---|:---:|
 | 🗄️ Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ |
 | 🌐 App | `CRON_SECRET` e `NEXT_PUBLIC_APP_URL` (na Vercel, opcional: sem ele vale o domínio de produção) | ✅ |
-| ✉️ Convite e lembrete por e-mail | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | não usado: sem a chave, o convite sai pelo botão "Copiar link" e o lembrete aparece só no sino |
 | 💳 Stripe | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID` | para cobrar |
 | 📱 WhatsApp por QR code | `WAHA_API_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_HMAC_KEY` | para o WhatsApp |
 | 📣 Meta Ads | `META_ADS_TOKEN_KEY` (32 bytes em base64: `openssl rand -base64 32`) | para o Meta Ads |
@@ -247,8 +246,9 @@ O repositório já vem preparado: Node 22 (`package.json`) e funções em Montre
 2. **Importar** o repositório na Vercel (o Next.js é detectado sozinho).
 3. **Variáveis** (Settings → Environment Variables → Production): as da tabela acima. Use o **mesmo** `META_ADS_TOKEN_KEY` de antes, senão o token do Meta Ads já guardado não abre. `NEXT_PUBLIC_APP_URL` só se usar domínio próprio, e depois de mudá-lo faça um novo deploy.
 4. **Depois do primeiro deploy**, com o endereço do site em mãos:
-   - Supabase → Authentication → URL Configuration: **Site URL** e **Redirect URLs** com o endereço do site.
-   - E-mails do login (recuperar senha, confirmar cadastro, trocar e-mail) saem pelo Supabase. Pela documentação do Supabase, o envio padrão só entrega para membros da equipe do projeto e no máximo 2 por hora, em qualquer plano; para os clientes receberem, é preciso configurar um SMTP próprio em Authentication → SMTP Settings.
+   - Supabase → Authentication → URL Configuration: **Site URL** = endereço do site e, em **Redirect URLs**, `https://SEU-ENDERECO/**`. Os links dos e-mails usam o Site URL.
+   - Supabase → Authentication → Emails → Templates: cole os modelos em português de `supabase/templates` (Confirm signup = `confirmation.html`, Reset password = `recovery.html`, Change email address = `email_change.html`, Magic link = `magic_link.html`). Com eles o link abre em qualquer aparelho.
+   - E-mails de conta (confirmar cadastro, recuperar senha, trocar e-mail) são enviados pelo próprio Supabase; o CRM não usa outro serviço de e-mail. Sem um SMTP próprio (Authentication → SMTP Settings), o Supabase só entrega para quem é da equipe do projeto e no máximo 2 e-mails por hora, em qualquer plano.
    - Tarefas automáticas (lembretes, WhatsApp, Meta Ads): quem dispara é o `pg_cron` do Supabase. Grave no Vault o endereço e o mesmo `CRON_SECRET`:
      ```sql
      select vault.create_secret('https://SEU-ENDERECO', 'app_base_url');
@@ -354,7 +354,7 @@ crm-wenorth/
 │   ├── (developers)/   → documentação da API
 │   └── api/            → webhooks (WhatsApp, Stripe, formulários), cron e API pública
 ├── components/         → peças de tela por área (pipeline, dashboard, inbox, settings…)
-├── lib/                → regras de negócio, Supabase, WAHA, Meta Ads, Stripe, e-mail
+├── lib/                → regras de negócio, Supabase, WAHA, Meta Ads, Stripe
 ├── supabase/migrations → estrutura do banco (SQL)
 ├── infra/waha          → servidor do WhatsApp por QR code
 ├── tests/unit          → testes automáticos

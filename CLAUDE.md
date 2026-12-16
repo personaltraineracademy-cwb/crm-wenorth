@@ -65,7 +65,7 @@ Construir o PipeFlow CRM — uma plataforma web SaaS de gestão de clientes e ve
 
 ### Multi-empresa e Colaboração
 - Criar workspaces (cada empresa/time = 1 workspace)
-- Convite de colaboradores por e-mail (com Resend)
+- Convite de colaboradores por link (o admin copia e envia; o CRM não manda e-mail próprio)
 - Papéis: Admin (tudo) e Membro (leads e negócios)
 - Alternar entre workspaces via dropdown na sidebar
 - Isolamento de dados via Row Level Security (RLS) no Supabase
@@ -104,7 +104,7 @@ Profissional independente que atende vários clientes. Usa workspaces separados 
 | Backend/API | Next.js API Routes + Server Actions |
 | Banco de Dados + Auth | Supabase (PostgreSQL + RLS + Auth) |
 | Pagamento | Stripe (Checkout + Webhooks + Customer Portal) |
-| E-mail transacional | Resend |
+| E-mail | Só os de conta, pelo Supabase Auth (confirmar cadastro, recuperar senha, trocar e-mail). Sem Resend nem outro serviço. |
 | Drag-and-drop | @dnd-kit |
 | Gráficos | Recharts |
 | Linguagem | TypeScript 5 |
@@ -145,7 +145,6 @@ pipeflow-crm/
 ├── lib/
 │   ├── supabase/                → client.ts, server.ts, middleware.ts
 │   ├── stripe/                  → checkout.ts, portal.ts, webhooks.ts
-│   ├── resend/                  → invite.ts, templates/
 │   └── utils/                   → cn.ts, formatters.ts, constants.ts
 ├── types/                       → supabase.ts (tipos do banco, gerados pelo Supabase)
 ├── docs/                        → PRD.md e documentação técnica

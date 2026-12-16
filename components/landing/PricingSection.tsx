@@ -20,7 +20,7 @@ const plans = [
     features: [
       'Até 2 pessoas no workspace',
       'Até 50 leads',
-      'Convites por e-mail com papéis Admin e Membro',
+      'Convites por link com papéis Admin e Membro',
       'Funil de vendas em Kanban',
       'Atividades e calendário',
       'Painel de resultados',

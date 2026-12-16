@@ -268,11 +268,7 @@ export function WorkspaceSettingsClient({
       return
     }
     setInviteEmail('')
-    if (result.emailFailed && result.inviteUrl) {
-      setLinkDialog({ email, url: result.inviteUrl, resent: false })
-    } else {
-      toast.success(`Convite enviado para ${email}.`)
-    }
+    if (result.inviteUrl) setLinkDialog({ email, url: result.inviteUrl, resent: false })
     router.refresh()
   }
 
@@ -284,11 +280,7 @@ export function WorkspaceSettingsClient({
       toast.error(result.error)
       return
     }
-    if (result.emailFailed && result.inviteUrl) {
-      setLinkDialog({ email: invite.email, url: result.inviteUrl, resent: true })
-    } else {
-      toast.success(`Convite reenviado para ${invite.email}. A validade foi renovada por 7 dias.`)
-    }
+    if (result.inviteUrl) setLinkDialog({ email: invite.email, url: result.inviteUrl, resent: true })
     router.refresh()
   }
 
@@ -516,7 +508,7 @@ export function WorkspaceSettingsClient({
               title="Convidar pessoa"
               description={atMemberLimit
                 ? 'O plano Free permite até 2 pessoas, contando convites pendentes. Faça upgrade para o Pro, cancele um convite ou remova alguém para liberar vaga.'
-                : 'Envie um convite por e-mail para adicionar alguém ao workspace.'}
+                : 'Crie o convite e envie o link para a pessoa (WhatsApp, e-mail...). Ela entra com o e-mail convidado.'}
             >
               {atMemberLimit ? (
                 <Button variant="secondary" className="w-full sm:w-auto" nativeButton={false} render={<Link href="/settings/billing" />}>
@@ -757,8 +749,8 @@ export function WorkspaceSettingsClient({
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          title="Reenviar convite"
-                          aria-label={`Reenviar convite para ${invite.email}`}
+                          title="Renovar convite (mais 7 dias)"
+                          aria-label={`Renovar convite de ${invite.email}`}
                           disabled={busy}
                           onClick={() => handleResend(invite)}
                         >
@@ -785,17 +777,16 @@ export function WorkspaceSettingsClient({
         </div>
       )}
 
-      {/* Link do convite (e-mail não saiu) */}
+      {/* Link do convite, para quem convida enviar à pessoa */}
       <Dialog open={!!linkDialog} onOpenChange={(open) => !open && setLinkDialog(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {linkDialog?.resent ? 'Convite renovado, mas o e-mail não saiu' : 'Convite criado, mas o e-mail não saiu'}
+              {linkDialog?.resent ? 'Convite renovado por mais 7 dias' : 'Convite criado'}
             </DialogTitle>
             <DialogDescription>
-              Não conseguimos enviar o e-mail para <strong>{linkDialog?.email}</strong>. O convite já está valendo:
-              copie o link abaixo e envie para a pessoa por outro meio (WhatsApp, chat...). Ela precisa entrar com
-              esse mesmo e-mail para aceitar.
+              Copie o link abaixo e envie para <strong>{linkDialog?.email}</strong> (WhatsApp, e-mail, chat...).
+              O link vale por 7 dias, e a pessoa precisa entrar ou criar a conta com esse mesmo e-mail para aceitar.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">

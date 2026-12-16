@@ -6,7 +6,6 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getActiveWorkspaceId, ACTIVE_WORKSPACE_COOKIE } from '@/lib/supabase/workspace'
-import { sendInviteEmail } from '@/lib/resend/invite'
 import { requireAdmin, requireMember, NOT_AUTHENTICATED } from '@/lib/auth/guards'
 import { getMemberQuota, getPlanLimitMessage, MEMBER_LIMIT_MESSAGE } from '@/lib/limits'
 import { toUserMessage } from '@/lib/utils/errors'
@@ -50,30 +49,6 @@ async function setActiveWorkspaceCookies(workspaceId: string | null) {
 }
 
 /** Nome que aparece no e-mail de convite: o nome do perfil, ou o e-mail. */
-async function getInviterName(userId: string, fallbackEmail: string): Promise<string> {
-  const service = createServiceClient()
-  const { data } = await service.from('profiles').select('full_name').eq('id', userId).maybeSingle()
-  const name = data?.full_name?.trim()
-  return name || fallbackEmail || 'Um administrador'
-}
-
-/** Envia o e-mail do convite sem nunca lançar erro. */
-async function trySendInvite(params: {
-  to: string
-  workspaceName: string
-  inviteUrl: string
-  inviterName: string
-}): Promise<boolean> {
-  try {
-    const { error } = await sendInviteEmail(params)
-    if (error) console.error('[convite] falha ao enviar e-mail:', error)
-    return !error
-  } catch (err) {
-    console.error('[convite] falha ao enviar e-mail:', err)
-    return false
-  }
-}
-
 // ─── Trocar o workspace ativo ─────────────────────────────────────────────────
 
 export async function switchWorkspace(workspaceId: string): Promise<{ error: string | null }> {
@@ -104,9 +79,7 @@ export async function switchWorkspace(workspaceId: string): Promise<{ error: str
 
 export type InviteResult = {
   error: string | null
-  /** true quando o convite foi criado mas o e-mail não saiu. */
-  emailFailed?: boolean
-  /** Link do convite, para o admin copiar e enviar por outro meio. */
+  /** Link do convite: o CRM não manda e-mail; quem convida copia e envia. */
   inviteUrl?: string
 }
 
@@ -122,7 +95,7 @@ export async function inviteCollaborator(
 
   const guard = await requireAdmin('Apenas administradores podem convidar pessoas.')
   if (!guard.ok) return { error: guard.error }
-  const { workspaceId, userId, email: inviterEmail } = guard.ctx
+  const { workspaceId, userId } = guard.ctx
   const service = createServiceClient()
 
   const { data: workspace } = await service
@@ -159,7 +132,7 @@ export async function inviteCollaborator(
     .gt('expires_at', new Date().toISOString())
     .maybeSingle()
   if (pending) {
-    return { error: 'Já existe um convite pendente para este e-mail. Use "Reenviar" ou "Copiar link" na lista de convites.' }
+    return { error: 'Já existe um convite pendente para este e-mail. Use "Copiar link" ou "Renovar" na lista de convites.' }
   }
 
   // Aviso antecipado do limite do plano (o banco também barra: PF002).
@@ -186,31 +159,20 @@ export async function inviteCollaborator(
     return { error: toUserMessage(inviteError, 'Não foi possível criar o convite.') }
   }
 
-  const inviteUrl = inviteUrlFor(invite.token)
-  const sent = await trySendInvite({
-    to: normalizedEmail,
-    workspaceName: workspace.name,
-    inviteUrl,
-    inviterName: await getInviterName(userId, inviterEmail),
-  })
-
-  // O convite existe de qualquer jeito: a lista precisa mostrá-lo.
   revalidatePath('/settings/workspace')
-
-  if (!sent) return { error: null, emailFailed: true, inviteUrl }
-  return { error: null, inviteUrl }
+  return { error: null, inviteUrl: inviteUrlFor(invite.token) }
 }
 
-// ─── Reenviar convite ─────────────────────────────────────────────────────────
+// ─── Renovar convite ──────────────────────────────────────────────────────────
 
-/** Reenvia o e-mail do convite e renova a validade por mais 7 dias. */
+/** Renova a validade do convite por mais 7 dias e devolve o link. */
 export async function resendInvite(inviteId: string): Promise<InviteResult> {
   const parsed = uuidSchema.safeParse(inviteId)
   if (!parsed.success) return { error: 'Convite inválido.' }
 
   const guard = await requireAdmin('Apenas administradores podem reenviar convites.')
   if (!guard.ok) return { error: guard.error }
-  const { workspaceId, userId, email: inviterEmail } = guard.ctx
+  const { workspaceId } = guard.ctx
   const service = createServiceClient()
 
   // Convite vencido não conta no limite do plano: renová-lo ocupa uma vaga de novo.
@@ -241,23 +203,8 @@ export async function resendInvite(inviteId: string): Promise<InviteResult> {
   if (error) return { error: toUserMessage(error, 'Não foi possível reenviar o convite.') }
   if (!invite) return { error: 'Convite não encontrado. Ele pode ter sido aceito ou cancelado.' }
 
-  const { data: workspace } = await service
-    .from('workspaces')
-    .select('name')
-    .eq('id', workspaceId)
-    .maybeSingle()
-
-  const inviteUrl = inviteUrlFor(invite.token)
-  const sent = await trySendInvite({
-    to: invite.email,
-    workspaceName: workspace?.name ?? 'WeNorth CRM',
-    inviteUrl,
-    inviterName: await getInviterName(userId, inviterEmail),
-  })
-
   revalidatePath('/settings/workspace')
-  if (!sent) return { error: null, emailFailed: true, inviteUrl }
-  return { error: null, inviteUrl }
+  return { error: null, inviteUrl: inviteUrlFor(invite.token) }
 }
 
 // ─── Aceitar convite ──────────────────────────────────────────────────────────

@@ -37,7 +37,7 @@ const features = [
     icon: Plug,
     title: 'Equipe, empresas e API',
     description:
-      'Convide pessoas por e-mail como Admin ou Membro, mantenha cada empresa em um workspace separado e integre outros sistemas por API e webhooks.',
+      'Convide pessoas por link como Admin ou Membro, mantenha cada empresa em um workspace separado e integre outros sistemas por API e webhooks.',
   },
 ]
 

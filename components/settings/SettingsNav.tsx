@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  Bell,
   Code2,
   CreditCard,
   Database,
@@ -35,7 +34,6 @@ const groups: { label: string; items: NavItem[] }[] = [
     label: 'Conta',
     items: [
       { href: '/settings/account', icon: User, label: 'Perfil', access: 'all' },
-      { href: '/settings/notifications', icon: Bell, label: 'Notificações', access: 'all' },
     ],
   },
   {
