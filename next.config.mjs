@@ -9,6 +9,9 @@ const nextConfig = {
   // Permite rodar o servidor de desenvolvimento numa pasta separada do build
   // de produção (NEXT_DIST_DIR=.next-dev), sem um atrapalhar o outro.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Pacote enxuto (server.js + só os módulos usados) para rodar em contêiner
+  // numa VM (veja o Dockerfile). Na Vercel a variável não existe e nada muda.
+  ...(process.env.NEXT_OUTPUT_STANDALONE === '1' ? { output: 'standalone' } : {}),
   // Só afeta `npm run dev`. Com o modo estrito do React 18, a lista de opções do
   // @base-ui/react 1.4 perde a referência aos itens (o efeito roda duas vezes e o
   // React 18 não repete os `ref`), e nenhum seletor do app aceita a escolha no

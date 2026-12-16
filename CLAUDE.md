@@ -108,7 +108,7 @@ Profissional independente que atende vários clientes. Usa workspaces separados 
 | Drag-and-drop | @dnd-kit |
 | Gráficos | Recharts |
 | Linguagem | TypeScript 5 |
-| Deploy | Vercel (frontend) + Supabase (backend/DB) |
+| Deploy | VM própria com Docker (app + WhatsApp/WAHA atrás do Caddy; veja o README) + Supabase. A Vercel continua possível. |
 | Versionamento | Git + GitHub |
 | Tooling | Claude Code |
 

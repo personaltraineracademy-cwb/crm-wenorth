@@ -32,6 +32,8 @@ painel de resultados e Meta Ads, tudo num só lugar.
 - [Planos](#planos)
 - [Rodar no seu computador](#rodar-no-seu-computador)
 - [Variáveis de configuração](#variáveis-de-configuração)
+- [Publicar numa VM (produção atual)](#publicar-numa-vm-produção-atual)
+- [Publicar na Vercel](#publicar-na-vercel)
 - [Banco de dados](#banco-de-dados)
 - [Integrações](#integrações)
 - [Pastas do projeto](#pastas-do-projeto)
@@ -237,6 +239,20 @@ Ficam no `.env.local`, que **nunca** vai para o git. O modelo completo, comentad
 
 ---
 
+## Publicar numa VM (produção atual)
+
+A produção roda numa VM própria com Docker, atrás do Caddy que já publica os outros sites da máquina. O `Dockerfile` gera o pacote enxuto do Next (`output: 'standalone'`, ligado só quando `NEXT_OUTPUT_STANDALONE=1`; na Vercel nada muda).
+
+1. **Arquivo de ambiente** de produção, fora do Git, com as variáveis da tabela acima. `NEXT_PUBLIC_APP_URL` = endereço final (entra no código do navegador na hora do build) e `WAHA_API_URL=http://wenorth-waha:3000`.
+2. **Imagem:** `docker build --secret id=env,src=.env.producao -t wenorth-crm .` (as variáveis não ficam gravadas na imagem).
+3. **Na VM**, um `docker compose` com dois serviços:
+   - `app` (contêiner `wenorth-app`), com a imagem acima e o mesmo arquivo de ambiente;
+   - `waha` (contêiner `wenorth-waha`, imagem `devlikeapro/waha:gows-2026.11.1`), só na rede interna, sem porta aberta, com `WAHA_API_KEY` e `WHATSAPP_HOOK_HMAC_KEY` iguais às do app e `WHATSAPP_HOOK_URL=http://wenorth-app:3000/api/webhooks/waha`. A pasta `dados/sessions` guarda o WhatsApp conectado: faça backup dela.
+4. **Caddy:** um site `SEU-ENDERECO { reverse_proxy wenorth-app:3000 }`, com o app na mesma rede do Caddy. O certificado HTTPS sai sozinho.
+5. **Supabase:** Site URL, Redirect URLs e Vault como no passo 4 da Vercel, logo abaixo (`app_base_url` = endereço, `vercel_cron_secret` = o `CRON_SECRET` da produção).
+
+Na VM não há os limites da Vercel (4,5 MB e 300 s), mas o app continua dentro deles.
+
 ## Publicar na Vercel
 
 O repositório já vem preparado: Node 22 (`package.json`) e funções em Montreal, `yul1`, perto do banco (`vercel.json`). Nada muda nos comandos de build.
@@ -254,7 +270,7 @@ O repositório já vem preparado: Node 22 (`package.json`) e funções em Montre
      select vault.create_secret('<o mesmo CRON_SECRET da Vercel>', 'vercel_cron_secret');
      ```
    - Stripe: webhook para `https://SEU-ENDERECO/api/webhooks/stripe`.
-   - WhatsApp por QR code: o WAHA precisa de um endereço público com HTTPS (`WAHA_API_URL`). Ao conectar, o CRM informa ao WAHA para onde mandar as mensagens.
+   - WhatsApp por QR code: o WAHA precisa de um endereço público com HTTPS (`WAHA_API_URL`) e de saber para onde mandar as mensagens: `WHATSAPP_HOOK_URL=https://SEU-ENDERECO/api/webhooks/waha`, configurado no próprio WAHA.
 
 **Limites que o app já respeita** (a Vercel recusa requisições e respostas acima de ~4,5 MB e encerra funções após 300 s):
 
