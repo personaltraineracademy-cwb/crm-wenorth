@@ -1,5 +1,11 @@
+// Endereço público do app (links de e-mail, convites, webhooks). Na Vercel, se
+// NEXT_PUBLIC_APP_URL não foi informado, usa o domínio de produção do projeto.
+const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (vercelProductionHost ? `https://${vercelProductionHost}` : '')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: appUrl ? { NEXT_PUBLIC_APP_URL: appUrl } : {},
   // Permite rodar o servidor de desenvolvimento numa pasta separada do build
   // de produção (NEXT_DIST_DIR=.next-dev), sem um atrapalhar o outro.
   distDir: process.env.NEXT_DIST_DIR || '.next',

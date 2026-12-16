@@ -44,29 +44,47 @@ function statusFromText(raw: string): LeadStatusValue | null {
 
 const CSV_HEADERS = ['nome', 'email', 'telefone', 'empresa', 'cargo', 'status', 'anotacoes', 'origem', 'website', 'instagram', 'whatsapp']
 
-export async function exportLeadsCSV(): Promise<
-  { csv: string; count: number; error: null; truncated?: boolean } | { error: string; csv?: never; count?: never }
+/** Linhas por parte da exportação: cada resposta fica bem abaixo do limite de tamanho da hospedagem. */
+const EXPORT_PAGE_ROWS = 5_000
+const EXPORT_MAX_ROWS = 50_000
+
+/**
+ * Uma parte da exportação de leads em CSV, a partir de `offset`. A primeira
+ * parte traz o cabeçalho; a tela chama de novo com `nextOffset` até ele vir
+ * null e junta as partes.
+ */
+export async function exportLeadsCSV(offset = 0): Promise<
+  | { csv: string; count: number; error: null; nextOffset: number | null; truncated?: boolean }
+  | { error: string; csv?: never; count?: never; nextOffset?: never }
 > {
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
   const { supabase, workspaceId } = guard.ctx
 
-  // Lê em páginas de 1.000: a exportação traz a lista completa.
-  const { data: leads, error, truncated } = await fetchAllRows((from, to) =>
-    supabase
-      .from('leads')
-      .select('id, name, email, phone, company, job_title, status, notes, origin, website, instagram, whatsapp')
-      .eq('workspace_id', workspaceId)
-      .order('created_at', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
+  const start = Number.isInteger(offset) && offset > 0 ? Math.min(offset, EXPORT_MAX_ROWS) : 0
+  const limit = Math.min(EXPORT_PAGE_ROWS, EXPORT_MAX_ROWS - start)
+
+  // Lê em páginas de 1.000, uma linha a mais para saber se ainda há outra parte.
+  const { data: leads, error } = await fetchAllRows(
+    (from, to) =>
+      supabase
+        .from('leads')
+        .select('id, name, email, phone, company, job_title, status, notes, origin, website, instagram, whatsapp')
+        .eq('workspace_id', workspaceId)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(start + from, start + to),
+    { maxRows: limit + 1 }
   )
 
   if (error) return { error: toUserMessage(error, 'Não foi possível exportar os leads.') }
 
+  const hasMore = leads.length > limit
+  const rows = leads.slice(0, limit)
+
   // Separador ";" (padrão do Excel em português); a célula vem protegida contra fórmula.
-  const lines = [csvLine(CSV_HEADERS)]
-  for (const lead of leads) {
+  const lines = start === 0 ? [csvLine(CSV_HEADERS)] : []
+  for (const lead of rows) {
     lines.push(
       csvLine([
         lead.name,
@@ -84,7 +102,15 @@ export async function exportLeadsCSV(): Promise<
     )
   }
 
-  return { csv: lines.join('\r\n') + '\r\n', count: leads.length, error: null, truncated }
+  const end = start + rows.length
+  const truncated = hasMore && end >= EXPORT_MAX_ROWS
+  return {
+    csv: lines.length > 0 ? lines.join('\r\n') + '\r\n' : '',
+    count: rows.length,
+    error: null,
+    nextOffset: hasMore && !truncated ? end : null,
+    truncated,
+  }
 }
 
 /** Uma linha da planilha já mapeada para os campos do lead. */

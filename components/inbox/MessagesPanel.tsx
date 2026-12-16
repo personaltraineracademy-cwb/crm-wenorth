@@ -10,6 +10,7 @@ import { createDealActivity } from '@/lib/actions/playbook'
 import { Button } from '@/components/ui/button'
 import { MessageSquare, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
+import { sendConversationAttachment } from '@/lib/inbox/send-attachment'
 
 interface MessagesPanelProps {
   leadId: string
@@ -117,30 +118,14 @@ export function MessagesPanel({ leadId, workspaceId, dealId }: MessagesPanelProp
 
   const handleSendAttachment = async (file: File, caption: string) => {
     if (!activeId) return
-
-    const formData = new FormData()
-    formData.append('file', file)
-    if (caption) formData.append('caption', caption)
-
-    let response: Response
     try {
-      response = await fetch(`/api/conversations/${activeId}/media`, { body: formData, method: 'POST' })
-    } catch {
-      const message = 'Sem conexão. Confira a internet e tente de novo.'
+      const { warning } = await sendConversationAttachment(activeId, file, caption)
+      if (warning) toast.warning(warning)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Não foi possível enviar o anexo. Tente de novo.'
       toast.error(message)
       throw new Error(message)
     }
-
-    const detail = (await response.json().catch(() => null)) as { error?: string; warning?: string } | null
-    if (!response.ok) {
-      const message =
-        response.status === 401
-          ? 'Sua sessão expirou. Entre novamente.'
-          : detail?.error ?? 'Não foi possível enviar o anexo. Tente de novo.'
-      toast.error(message)
-      throw new Error(message)
-    }
-    if (detail?.warning) toast.warning(detail.warning)
   }
 
   const handleCreateNote = async (content: string) => {

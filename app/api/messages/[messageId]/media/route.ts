@@ -31,6 +31,9 @@ export const runtime = 'nodejs'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MEDIA_LABELS = new Set(['[imagem]', '[audio]', '[video]', '[documento]'])
+/** Acima disto o arquivo é entregue por link temporário do Storage, não pelo servidor. */
+const PROXY_MAX_BYTES = 4 * 1024 * 1024
+const SIGNED_URL_SECONDS = 60 * 60
 let mediaBucketReady = false
 
 function jsonError(message: string, status: number) {
@@ -101,11 +104,22 @@ export async function GET(request: NextRequest, { params }: { params: { messageI
 
   const service = createServiceClient()
 
-  const serve = (body: Buffer | Blob, upstreamType: string | null, length: number) => {
+  // `storedPath`: onde o arquivo está no nosso Storage. Arquivo grande não volta
+  // pelo servidor do app (a hospedagem limita a resposta a ~4,5 MB): o navegador
+  // recebe um link temporário e baixa direto do Storage.
+  const serve = async (body: Buffer | Blob, upstreamType: string | null, length: number, storedPath: string | null) => {
     const { contentType, forceDownload } = safeServeType(message.content_type, upstreamType)
+    const servedName = withTypeExtension(filename, contentType)
+    if (length > PROXY_MAX_BYTES && storedPath) {
+      const { data: signed } = await service.storage
+        .from(MEDIA_BUCKET)
+        .createSignedUrl(storedPath, SIGNED_URL_SECONDS, { download: download || forceDownload ? servedName : false })
+      if (!signed?.signedUrl) return jsonError('Não foi possível carregar a mídia.', 502)
+      return NextResponse.redirect(signed.signedUrl, { status: 302, headers: { 'Cache-Control': 'private, max-age=60' } })
+    }
     const payload: BodyInit = body instanceof Blob ? body : new Uint8Array(body)
     return new Response(payload, {
-      headers: buildHeaders({ contentType, download: download || forceDownload, filename: withTypeExtension(filename, contentType), length }),
+      headers: buildHeaders({ contentType, download: download || forceDownload, filename: servedName, length }),
       status: 200,
     })
   }
@@ -116,13 +130,13 @@ export async function GET(request: NextRequest, { params }: { params: { messageI
     if (!ownedPath) return jsonError('Mídia não encontrada.', 404)
     const { data: file } = await service.storage.from(MEDIA_BUCKET).download(ownedPath)
     if (!file) return jsonError('Mídia não encontrada.', 404)
-    return serve(file, file.type || null, file.size)
+    return serve(file, file.type || null, file.size, ownedPath)
   }
 
   // 3. Cache de mídia recebida (caminho calculado por nós, nunca vindo da mensagem).
   for (const cachePath of [buildCachePath(message), buildLegacyCachePath(message)]) {
     const { data: cached } = await service.storage.from(MEDIA_BUCKET).download(cachePath)
-    if (cached) return serve(cached, cached.type || null, cached.size)
+    if (cached) return serve(cached, cached.type || null, cached.size, cachePath)
   }
 
   // 4. WhatsApp por QR code: o arquivo é copiado para o nosso Storage quando a
@@ -157,14 +171,16 @@ export async function GET(request: NextRequest, { params }: { params: { messageI
       return jsonError('Não foi possível carregar a mídia.', 502)
     }
 
+    let cachedPath: string | null = null
     try {
       await ensureMediaBucket(service)
       const { contentType } = safeServeType(message.content_type, mimetype ?? file.contentType)
-      await service.storage.from(MEDIA_BUCKET).upload(buildCachePath(message), file.body, { contentType, upsert: true })
+      const { error } = await service.storage.from(MEDIA_BUCKET).upload(buildCachePath(message), file.body, { contentType, upsert: true })
+      if (!error) cachedPath = buildCachePath(message)
     } catch {
       console.warn('[Message Media] Não foi possível guardar a mídia em cache', message.id)
     }
-    return serve(file.body, mimetype ?? file.contentType, file.body.byteLength)
+    return serve(file.body, mimetype ?? file.contentType, file.body.byteLength, cachedPath)
   }
 
   // 5. Buscar no provedor (Meta e Z-API).
@@ -212,15 +228,17 @@ export async function GET(request: NextRequest, { params }: { params: { messageI
     )
   }
 
+  let cachedPath: string | null = null
   if (fetched.body.byteLength <= MAX_MEDIA_BYTES) {
     try {
       await ensureMediaBucket(service)
       const { contentType } = safeServeType(message.content_type, fetched.contentType)
-      await service.storage.from(MEDIA_BUCKET).upload(buildCachePath(message), fetched.body, { contentType, upsert: true })
+      const { error } = await service.storage.from(MEDIA_BUCKET).upload(buildCachePath(message), fetched.body, { contentType, upsert: true })
+      if (!error) cachedPath = buildCachePath(message)
     } catch {
       console.warn('[Message Media] Não foi possível guardar a mídia em cache', message.id)
     }
   }
 
-  return serve(fetched.body, fetched.contentType, fetched.body.byteLength)
+  return serve(fetched.body, fetched.contentType, fetched.body.byteLength, cachedPath)
 }

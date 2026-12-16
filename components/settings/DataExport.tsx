@@ -17,15 +17,26 @@ export function DataExport() {
   function handleExport() {
     setError(null)
     startTransition(async () => {
-      const result = await exportLeadsCSV()
-      if (result.error !== null || result.csv === undefined) {
-        const message = result.error ?? 'Não foi possível exportar os leads.'
-        setError(message)
-        toast.error(message)
-        return
+      // A lista vem em partes (até 5.000 leads cada) e é juntada aqui.
+      const parts: string[] = []
+      let count = 0
+      let truncated = false
+      let offset: number | null = 0
+      while (offset !== null) {
+        const result = await exportLeadsCSV(offset)
+        if (result.error !== null || result.csv === undefined) {
+          const message = result.error ?? 'Não foi possível exportar os leads.'
+          setError(message)
+          toast.error(message)
+          return
+        }
+        parts.push(result.csv)
+        count += result.count
+        truncated = Boolean(result.truncated)
+        offset = result.nextOffset
       }
       // BOM UTF-8 na frente: o Excel abre os acentos certos.
-      const blob = new Blob([CSV_BOM + result.csv], { type: 'text/csv;charset=utf-8;' })
+      const blob = new Blob([CSV_BOM, ...parts], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -34,8 +45,8 @@ export function DataExport() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
-      setLastExport({ count: result.count, at: new Date(), truncated: Boolean(result.truncated) })
-      toast.success(`${result.count} ${result.count === 1 ? 'lead exportado' : 'leads exportados'}.`)
+      setLastExport({ count, at: new Date(), truncated })
+      toast.success(`${count} ${count === 1 ? 'lead exportado' : 'leads exportados'}.`)
     })
   }
 
