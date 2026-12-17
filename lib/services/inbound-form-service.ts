@@ -258,28 +258,40 @@ async function saveCustomFields(
 const cutOrNull = (value: string | null, max: number) => (value ? value.slice(0, max) : null)
 
 /**
- * O mesmo corpo já virou cadastro neste webhook há pouco (duplo clique, ou
- * reenvio enquanto o primeiro ainda processava)? Evita dois cartões iguais no
- * histórico e pontos a mais.
+ * Duplo clique ou reenvio enquanto o primeiro ainda processava: o mesmo corpo,
+ * no mesmo webhook e para o mesmo lead, vira um cadastro só. Roda DEPOIS de
+ * gravar: os dois envios se enxergam e só o mais antigo fica (desempate pelo
+ * id), mesmo quando chegam ao mesmo tempo.
  */
-async function sameBodyAlreadyRecorded(supabase: Client, webhookId: string, submissionId: string, bodyHash: string | null): Promise<boolean> {
-  if (!bodyHash) return false
+async function dropIfLaterTwin(
+  supabase: Client,
+  mine: { id: string; converted_at: string; lead_id: string; webhook_id: string; submission_id: string },
+  bodyHash: string | null
+): Promise<void> {
+  if (!bodyHash) return
   const since = new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString()
   const { data: twins } = await supabase
     .from('inbound_webhook_submissions')
     .select('id')
-    .eq('webhook_id', webhookId)
+    .eq('webhook_id', mine.webhook_id)
     .eq('body_hash', bodyHash)
-    .neq('id', submissionId)
+    .neq('id', mine.submission_id)
     .gte('received_at', since)
     .limit(20)
-  if (!twins || twins.length === 0) return false
-  const { data } = await supabase
+  if (!twins || twins.length === 0) return
+  const { data: others } = await supabase
     .from('lead_conversions')
-    .select('id')
+    .select('id, converted_at')
+    .eq('lead_id', mine.lead_id)
     .in('submission_id', twins.map((t) => t.id))
-    .limit(1)
-  return (data?.length ?? 0) > 0
+  const mineTime = Date.parse(mine.converted_at)
+  const earlier = (others ?? []).some((o) => {
+    const t = Date.parse(o.converted_at)
+    return t < mineTime || (t === mineTime && o.id < mine.id)
+  })
+  if (!earlier) return
+  const { error } = await supabase.from('lead_conversions').delete().eq('id', mine.id)
+  if (error) console.error('[inbound-form] falha ao remover cadastro repetido:', error.message)
 }
 
 /**
@@ -300,9 +312,8 @@ async function recordConversion(
     bodyHash: string | null
   }
 ): Promise<void> {
-  if (await sameBodyAlreadyRecorded(supabase, params.config.id, params.submissionId, params.bodyHash)) return
   const { columns, extra } = splitTracking(params.tracking)
-  const { error } = await supabase.from('lead_conversions').insert({
+  const { data, error } = await supabase.from('lead_conversions').insert({
     workspace_id: params.config.workspace_id,
     lead_id: params.contactId,
     deal_id: params.dealId,
@@ -326,7 +337,17 @@ async function recordConversion(
     extra_tracking: toJson(extra) ?? {},
     answers: answersForStorage(params.answers) ?? [],
   })
-  if (error) console.error('[inbound-form] falha ao gravar o histórico de cadastros:', error.message)
+    .select('id, converted_at')
+    .single()
+  if (error || !data) {
+    console.error('[inbound-form] falha ao gravar o histórico de cadastros:', error?.message)
+    return
+  }
+  await dropIfLaterTwin(
+    supabase,
+    { id: data.id, converted_at: data.converted_at, lead_id: params.contactId, webhook_id: params.config.id, submission_id: params.submissionId },
+    params.bodyHash
+  )
 }
 
 /**
