@@ -246,7 +246,7 @@ Ficam no `.env.local`, que **nunca** vai para o git. O modelo completo, comentad
 A produção roda numa VM própria com Docker, atrás do Caddy que já publica os outros sites da máquina. O `Dockerfile` gera o pacote enxuto do Next (`output: 'standalone'`, ligado só quando `NEXT_OUTPUT_STANDALONE=1`; na Vercel nada muda).
 
 1. **Arquivo de ambiente** de produção, fora do Git, com as variáveis da tabela acima. `NEXT_PUBLIC_APP_URL` = endereço final (entra no código do navegador na hora do build) e `WAHA_API_URL=http://wenorth-waha:3000`.
-2. **Imagem:** `docker build --secret id=env,src=.env.producao -t wenorth-crm .` (as variáveis não ficam gravadas na imagem).
+2. **Imagem:** `docker build --no-cache-filter build --secret id=env,src=.env.producao -t wenorth-crm .` (as variáveis não ficam gravadas na imagem). O `--no-cache-filter build` refaz sempre o `npm run build`: sem ele, se só o arquivo de ambiente mudou (um endereço novo, por exemplo), o Docker reaproveita a montagem anterior com os valores antigos.
 3. **Na VM**, um `docker compose` com dois serviços:
    - `app` (contêiner `wenorth-app`), com a imagem acima e o mesmo arquivo de ambiente;
    - `waha` (contêiner `wenorth-waha`, imagem `devlikeapro/waha:gows-2026.11.1`), só na rede interna, sem porta aberta, com `WAHA_API_KEY` e `WHATSAPP_HOOK_HMAC_KEY` iguais às do app e `WHATSAPP_HOOK_URL=http://wenorth-app:3000/api/webhooks/waha`. A pasta `dados/sessions` guarda o WhatsApp conectado: faça backup dela.
