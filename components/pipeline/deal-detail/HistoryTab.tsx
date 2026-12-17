@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRightLeft, CheckCircle2, Clock, FileText, MessageSquare, PlusCircle, Search, User, type LucideIcon } from 'lucide-react'
+import { ArrowRightLeft, CheckCircle2, ClipboardList, Clock, ExternalLink, FileText, Megaphone, MessageSquare, PlusCircle, Search, User, type LucideIcon } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
-import type { DealHistory } from '@/types/supabase'
+import type { DealHistory, Json, LeadConversion } from '@/types/supabase'
 import { useFormatters } from '@/components/providers/workspace-locale-provider'
 import { DEAL_STATUS_LABELS } from '../deal-labels'
 
@@ -15,6 +15,133 @@ interface HistoryTabProps {
   loading?: boolean
   /** Falha na leitura: avisar em vez de fingir que não há histórico. */
   error?: string | null
+  /** Cadastros do lead pelos formulários (mais recentes primeiro). */
+  conversions?: LeadConversion[]
+  conversionsError?: string | null
+}
+
+const ORIGIN_ROWS: Array<{ key: keyof LeadConversion; label: string }> = [
+  { key: 'utm_source', label: 'UTM Source' },
+  { key: 'utm_medium', label: 'UTM Medium' },
+  { key: 'utm_campaign', label: 'UTM Campaign' },
+  { key: 'utm_term', label: 'UTM Term' },
+  { key: 'utm_content', label: 'UTM Content' },
+  { key: 'utm_placement', label: 'UTM Placement' },
+  { key: 'utm_track', label: 'UTM Track' },
+  { key: 'referrer', label: 'Veio de (referência)' },
+  { key: 'gclid', label: 'Clique Google (gclid)' },
+  { key: 'gbraid', label: 'Clique Google (gbraid)' },
+  { key: 'wbraid', label: 'Clique Google (wbraid)' },
+  { key: 'fbclid', label: 'Clique Meta (fbclid)' },
+]
+
+/** Respostas guardadas: [{ key, label, value }]. Qualquer outra forma é ignorada. */
+function answersOf(value: Json): Array<{ label: string; value: string }> {
+  if (!Array.isArray(value)) return []
+  const out: Array<{ label: string; value: string }> = []
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const label = typeof item.label === 'string' && item.label ? item.label : typeof item.key === 'string' ? item.key : ''
+    const answer = typeof item.value === 'string' ? item.value : ''
+    if (label || answer) out.push({ label, value: answer })
+  }
+  return out
+}
+
+/** Outros parâmetros de anúncio guardados como chave: valor. */
+function extrasOf(value: Json): Array<[string, string]> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  return Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '')
+}
+
+function conversionText(c: LeadConversion): string {
+  const parts = [c.source_name, c.page_url, ...ORIGIN_ROWS.map((r) => c[r.key])]
+  for (const a of answersOf(c.answers)) parts.push(a.label, a.value)
+  for (const [k, v] of extrasOf(c.extra_tracking)) parts.push(k, v)
+  return parts.filter((p) => typeof p === 'string').join(' ').toLowerCase()
+}
+
+function ConversionCard({ conversion, open }: { conversion: LeadConversion; open: boolean }) {
+  const fmt = useFormatters()
+  const answers = answersOf(conversion.answers)
+  const extras = extrasOf(conversion.extra_tracking)
+  const rows = ORIGIN_ROWS.flatMap((r) => {
+    const value = conversion[r.key]
+    return typeof value === 'string' && value ? [{ label: r.label, value }] : []
+  })
+
+  return (
+    <article className="rounded-xl border border-border/30 bg-background p-3 sm:p-4" aria-label={`Cadastro de ${fmt.dateTime(conversion.converted_at)}`}>
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[13px] font-bold text-foreground">{conversion.is_new_lead ? 'Primeiro cadastro' : 'Cadastrou de novo'}</p>
+          {conversion.source_name && <p className="truncate text-[11px] text-muted-foreground">Formulário: {conversion.source_name}</p>}
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className="flex items-center gap-1 text-[11px] font-medium text-foreground tabular-nums">
+            <Clock className="h-3 w-3 text-muted-foreground" aria-hidden />
+            {fmt.dateTime(conversion.converted_at)}
+          </span>
+          {conversion.is_paid && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-light/10 px-2 py-0.5 text-[10px] font-semibold text-brand-light">
+              <Megaphone className="h-3 w-3" aria-hidden />
+              Veio de anúncio
+            </span>
+          )}
+        </div>
+      </header>
+
+      <dl className="mt-3 grid gap-x-4 gap-y-1.5 text-[12px] sm:grid-cols-[minmax(8rem,auto)_1fr]">
+        <dt className="text-muted-foreground">Página</dt>
+        <dd className="min-w-0 break-all text-foreground">
+          {conversion.page_url ? (
+            <a href={conversion.page_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-brand-light hover:underline">
+              {conversion.page_url}
+              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+            </a>
+          ) : (
+            <span className="italic text-muted-foreground">não informada</span>
+          )}
+        </dd>
+        {rows.map((r) => (
+          <div key={r.label} className="contents">
+            <dt className="text-muted-foreground">{r.label}</dt>
+            <dd className="min-w-0 break-all text-foreground">{r.value}</dd>
+          </div>
+        ))}
+        {extras.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="min-w-0 break-all text-foreground">{v}</dd>
+          </div>
+        ))}
+        {rows.length === 0 && extras.length === 0 && (
+          <>
+            <dt className="text-muted-foreground">UTMs</dt>
+            <dd className="italic text-muted-foreground">nenhuma neste cadastro</dd>
+          </>
+        )}
+      </dl>
+
+      <details open={open} className="group mt-3 rounded-lg bg-muted/5">
+        <summary className="cursor-pointer select-none px-3 py-2 text-[12px] font-semibold text-foreground">
+          Respostas do formulário ({answers.length})
+        </summary>
+        {answers.length > 0 ? (
+          <dl className="grid gap-x-4 gap-y-1.5 px-3 pb-3 text-[12px] sm:grid-cols-[minmax(8rem,auto)_1fr]">
+            {answers.map((a, i) => (
+              <div key={`${a.label}-${i}`} className="contents">
+                <dt className="text-muted-foreground">{a.label}</dt>
+                <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{a.value || '—'}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="px-3 pb-3 text-[12px] italic text-muted-foreground">Nenhuma resposta guardada.</p>
+        )}
+      </details>
+    </article>
+  )
 }
 
 const EVENT_ICONS: Record<string, LucideIcon> = {
@@ -61,7 +188,7 @@ function formatEventType(eventType: string) {
   return labels[eventType] ?? 'Atualização'
 }
 
-export function HistoryTab({ history, loading = false, error = null }: HistoryTabProps) {
+export function HistoryTab({ history, loading = false, error = null, conversions = [], conversionsError = null }: HistoryTabProps) {
   const fmt = useFormatters()
   const [search, setSearch] = useState('')
 
@@ -81,6 +208,7 @@ export function HistoryTab({ history, loading = false, error = null }: HistoryTa
   }
 
   const term = search.toLowerCase()
+  const filteredConversions = term ? conversions.filter((c) => conversionText(c).includes(term)) : conversions
   const filteredHistory = history.filter((event) =>
     event.details?.toLowerCase().includes(term) ||
     formatEventType(event.event_type).toLowerCase().includes(term) ||
@@ -105,6 +233,24 @@ export function HistoryTab({ history, loading = false, error = null }: HistoryTa
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 scrollbar-none sm:p-6">
+        {(conversions.length > 0 || conversionsError) && (
+          <section aria-labelledby="lead-conversions-title" className="mb-8 space-y-3">
+            <h4 id="lead-conversions-title" className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
+              <ClipboardList className="h-4 w-4" aria-hidden />
+              Cadastros pelo formulário ({conversions.length})
+            </h4>
+            {conversionsError && (
+              <p role="alert" className="text-sm text-destructive">{conversionsError}</p>
+            )}
+            {filteredConversions.map((c, i) => (
+              <ConversionCard key={c.id} conversion={c} open={i === 0} />
+            ))}
+            {conversions.length > 0 && filteredConversions.length === 0 && (
+              <p className="text-sm italic text-muted-foreground">Nenhum cadastro com esse texto.</p>
+            )}
+          </section>
+        )}
+
         <div className="relative space-y-6 before:absolute before:bottom-2 before:left-[17px] before:top-2 before:w-px before:bg-border/40">
           {filteredHistory.length === 0 ? (
             <div role={error ? 'alert' : undefined} className="py-10 text-center text-sm italic text-muted-foreground">

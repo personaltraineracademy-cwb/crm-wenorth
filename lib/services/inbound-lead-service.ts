@@ -130,18 +130,34 @@ export interface InboundTracking {
   utm_campaign?: string | null
   utm_term?: string | null
   utm_content?: string | null
+  /** Só no contato (o negócio não tem essas colunas). */
+  utm_placement?: string | null
+  utm_track?: string | null
+  page_url?: string | null
   /** Texto curto da origem (ex.: "Formulário"). */
   origin?: string | null
 }
 
+const cutText = (value: string | null | undefined, max: number) => (value?.trim() ? value.trim().slice(0, max) : null)
+
+/** UTMs que o negócio também guarda. */
 function trackingColumns(tracking: InboundTracking | undefined) {
-  const cut = (value: string | null | undefined, max = 255) => (value?.trim() ? value.trim().slice(0, max) : null)
   return {
-    utm_source: cut(tracking?.utm_source),
-    utm_medium: cut(tracking?.utm_medium),
-    utm_campaign: cut(tracking?.utm_campaign),
-    utm_term: cut(tracking?.utm_term),
-    utm_content: cut(tracking?.utm_content),
+    utm_source: cutText(tracking?.utm_source, 255),
+    utm_medium: cutText(tracking?.utm_medium, 255),
+    utm_campaign: cutText(tracking?.utm_campaign, 255),
+    utm_term: cutText(tracking?.utm_term, 255),
+    utm_content: cutText(tracking?.utm_content, 255),
+  }
+}
+
+/** Origem completa do contato: UTMs, placement, track e página. */
+export function leadOriginColumns(tracking: InboundTracking | undefined) {
+  return {
+    ...trackingColumns(tracking),
+    utm_placement: cutText(tracking?.utm_placement, 500),
+    utm_track: cutText(tracking?.utm_track, 255),
+    page_url: cutText(tracking?.page_url, 2000),
   }
 }
 
@@ -432,7 +448,7 @@ export async function processInboundLead(
         job_title: payload.job_title ?? null,
         owner_id: owner.ownerId,
         status: 'new',
-        ...trackingColumns(options.tracking),
+        ...leadOriginColumns(options.tracking),
         origin: options.tracking?.origin?.trim().slice(0, 100) || null,
       })
       .select('id')

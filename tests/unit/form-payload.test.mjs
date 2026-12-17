@@ -10,7 +10,9 @@ import {
   isValidFieldMapTarget,
   normalizeKey,
   parseTextBody,
+  hasOriginData,
   parseUrlEncoded,
+  splitTracking,
 } from '../../lib/services/form-payload.ts'
 
 const values = (answers) => Object.fromEntries(answers.map((a) => [a.key, a.value]))
@@ -380,4 +382,56 @@ test('telefone com texto junto: fica o primeiro número', async () => {
   assert.equal(cleanFormPhone('11977775555 / 1133334444'), '11977775555')
   assert.equal(cleanFormPhone('(11) 97777-6666'), '(11) 97777-6666')
   assert.equal(cleanFormPhone('não tenho'), 'não tenho')
+})
+
+// ─── Origem: placement, página, extras (histórico de cadastros) ──────────────
+
+test('placement, utm_track, gbraid/wbraid e outros parâmetros de anúncio', () => {
+  const answers = flattenFormPayload({
+    nome: 'A',
+    utm_placement: 'Instagram_Stories',
+    utm_track: 't1',
+    utm_id: '123',
+    site_source_name: 'ig',
+    gbraid: 'gb',
+    wbraid: 'wb',
+  }).answers
+  assert.deepEqual(extractTracking(answers, {}), {
+    utm_placement: 'Instagram_Stories',
+    utm_track: 't1',
+    utm_id: '123',
+    site_source_name: 'ig',
+    gbraid: 'gb',
+    wbraid: 'wb',
+  })
+  // "placement" sozinho também vale como placement
+  assert.deepEqual(extractTracking(flattenFormPayload({ placement: 'Facebook_Mobile_Feed' }).answers, {}), { utm_placement: 'Facebook_Mobile_Feed' })
+})
+
+test('página: "url" e "pagina" só contam se forem endereço http(s); page_url explícito vence', () => {
+  const t = (body) => extractTracking(flattenFormPayload(body).answers, {})
+  assert.deepEqual(t({ url: 'https://www.site.com.br/?utm_source=x' }), { page_url: 'https://www.site.com.br/?utm_source=x' })
+  assert.deepEqual(t({ pagina: 'http://site.com/lp' }), { page_url: 'http://site.com/lp' })
+  assert.deepEqual(t({ url: 'meu site' }), {})
+  assert.deepEqual(t({ url: 'https://a.com/1', page_url: 'https://b.com/2' }), { page_url: 'https://b.com/2' })
+})
+
+test('separa o que vira coluna do que fica como extra', () => {
+  const { columns, extra } = splitTracking({
+    utm_source: 'facebook',
+    utm_placement: 'Instagram_Feed',
+    page_url: 'https://s.com',
+    gclid: 'g',
+    utm_id: '9',
+    site_source_name: 'ig',
+  })
+  assert.equal(columns.utm_source, 'facebook')
+  assert.equal(columns.utm_placement, 'Instagram_Feed')
+  assert.equal(columns.page_url, 'https://s.com')
+  assert.equal(columns.gclid, 'g')
+  assert.equal(columns.utm_medium, null)
+  assert.deepEqual(extra, { utm_id: '9', site_source_name: 'ig' })
+  assert.equal(hasOriginData({ gclid: 'g' }), false)
+  assert.equal(hasOriginData({ page_url: 'https://s.com' }), true)
+  assert.equal(hasOriginData({ utm_placement: 'x' }), true)
 })

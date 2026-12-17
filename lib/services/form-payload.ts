@@ -541,7 +541,12 @@ const TRACKING_ALIASES: Record<string, string> = {
   utmcampaign: 'utm_campaign',
   utmterm: 'utm_term',
   utmcontent: 'utm_content',
+  utmplacement: 'utm_placement',
+  placement: 'utm_placement',
+  utmtrack: 'utm_track',
   gclid: 'gclid',
+  gbraid: 'gbraid',
+  wbraid: 'wbraid',
   fbclid: 'fbclid',
   pageurl: 'page_url',
   paginaurl: 'page_url',
@@ -554,18 +559,121 @@ const TRACKING_ALIASES: Record<string, string> = {
   documentreferrer: 'referrer',
 }
 
-/** UTMs, gclid, fbclid, página e origem: primeiro do corpo, depois da URL do webhook. */
+/**
+ * Nomes curtos que costumam trazer o endereço da página ("url", "pagina").
+ * Só valem se o valor for um endereço http(s) e se nenhum campo explícito
+ * (page_url, landing_page...) tiver vindo.
+ */
+const WEAK_PAGE_KEYS = new Set(['url', 'pagina', 'page', 'paginadeorigem', 'urldapagina', 'pageorigin'])
+
+/** Parâmetros de anúncio guardados como estão (Meta e Google), além das UTMs. */
+const EXTRA_AD_KEYS = new Set([
+  'sitesourcename',
+  'campaignid',
+  'campaignname',
+  'adsetid',
+  'adsetname',
+  'adid',
+  'adname',
+  'adgroupid',
+  'network',
+  'device',
+  'keyword',
+  'matchtype',
+  'creative',
+])
+
+const MAX_EXTRA_KEYS = 30
+
+const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value)
+
+/** Nome guardado para um parâmetro extra: o último trecho da chave, em minúsculas ("utm_id", "site_source_name"). */
+function extraName(rawKey: string): string {
+  return (rawKey.split('.').pop() ?? rawKey).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 60)
+}
+
+/**
+ * UTMs (com placement), gclid/gbraid/wbraid, fbclid, página, referência e
+ * outros parâmetros de anúncio: primeiro do corpo, depois da URL do webhook.
+ */
 export function extractTracking(answers: FormAnswer[], query: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {}
+  let weakPage: string | undefined
+  let extras = 0
   const take = (rawKey: string, value: string) => {
     const text = value.trim()
     if (!text) return
-    const canonical = TRACKING_ALIASES[normalizeKey(rawKey)] ?? TRACKING_ALIASES[normalizeKey(rawKey.split('.').pop() ?? '')]
-    if (canonical && out[canonical] === undefined) out[canonical] = text.slice(0, 500)
+    const full = normalizeKey(rawKey)
+    const last = normalizeKey(rawKey.split('.').pop() ?? '')
+    const canonical = TRACKING_ALIASES[full] ?? TRACKING_ALIASES[last]
+    if (canonical) {
+      if (out[canonical] === undefined) out[canonical] = text.slice(0, 500)
+      return
+    }
+    if (WEAK_PAGE_KEYS.has(last)) {
+      if (weakPage === undefined && isHttpUrl(text)) weakPage = text.slice(0, 500)
+      return
+    }
+    if ((last.startsWith('utm') && last.length > 3) || EXTRA_AD_KEYS.has(last)) {
+      const name = extraName(rawKey)
+      if (name && out[name] === undefined && extras < MAX_EXTRA_KEYS) {
+        out[name] = text.slice(0, 500)
+        extras++
+      }
+    }
   }
   for (const a of answers) take(a.key, a.value)
   for (const [k, v] of Object.entries(query)) take(k, v)
+  if (out.page_url === undefined && weakPage !== undefined) out.page_url = weakPage
   return out
+}
+
+/** Colunas do histórico de cadastros (lead_conversions) e do contato. */
+export const TRACKING_COLUMNS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+  'utm_placement',
+  'utm_track',
+  'page_url',
+  'referrer',
+  'gclid',
+  'gbraid',
+  'wbraid',
+  'fbclid',
+] as const
+
+export type TrackingColumn = (typeof TRACKING_COLUMNS)[number]
+
+/** Separa o que tem coluna própria do resto (guardado em extra_tracking). */
+export function splitTracking(tracking: Record<string, string>): {
+  columns: Record<TrackingColumn, string | null>
+  extra: Record<string, string>
+} {
+  const columns = Object.fromEntries(TRACKING_COLUMNS.map((k) => [k, tracking[k] ?? null])) as Record<TrackingColumn, string | null>
+  const known = new Set<string>(TRACKING_COLUMNS)
+  const extra: Record<string, string> = {}
+  for (const [k, v] of Object.entries(tracking)) if (!known.has(k)) extra[k] = v
+  return { columns, extra }
+}
+
+/** Colunas de origem que a aba Contato mostra como "mais recentes". */
+export const ORIGIN_COLUMNS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+  'utm_placement',
+  'utm_track',
+  'page_url',
+] as const
+
+/** O envio trouxe página ou alguma UTM? Só então ele substitui a origem mostrada no contato. */
+export function hasOriginData(tracking: Record<string, string>): boolean {
+  return ORIGIN_COLUMNS.some((k) => typeof tracking[k] === 'string' && tracking[k].trim() !== '')
 }
 
 // ─── Nota do histórico ────────────────────────────────────────────────────────

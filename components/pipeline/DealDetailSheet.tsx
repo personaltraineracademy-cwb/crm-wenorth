@@ -12,7 +12,7 @@ import { useFormatters } from '@/components/providers/workspace-locale-provider'
 import { toDayKey, todayKey } from '@/lib/utils/locale'
 import type { DealRow } from '@/lib/actions/deals'
 import type { PipelineWithStages } from '@/lib/actions/pipelines'
-import type { DealActivity, Playbook, PlaybookActivity } from '@/types/supabase'
+import type { DealActivity, Playbook, PlaybookActivity, LeadConversion } from '@/types/supabase'
 import type { Database } from '@/types/supabase'
 type DealRow2 = Database['public']['Tables']['deals']['Row']
 type Formatters = ReturnType<typeof useFormatters>
@@ -433,6 +433,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
   const [fieldValues, setFieldValues] = useState<CustomFieldValue[]>([])
   const [history, setHistory] = useState<DealHistory[]>([])
   const [historyError, setHistoryError] = useState<string | null>(null)
+  const [conversions, setConversions] = useState<LeadConversion[]>([])
+  const [conversionsError, setConversionsError] = useState<string | null>(null)
   const [showFieldsManager, setShowFieldsManager] = useState<CustomFieldEntity | null>(null)
   const [ownerDialogOpen, setOwnerDialogOpen] = useState(false)
   const [selectedOwnerId, setSelectedOwnerId] = useState(deal.owner_id)
@@ -498,6 +500,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
         setCustomFields(data.customFields)
         setFieldValues(data.fieldValues)
         setContactOptions(data.contactOptions)
+        setConversions(data.conversions)
+        setConversionsError(data.conversionsError ?? null)
       } else if (tab === 'company') {
         setCompanyOptions(data.companyOptions)
         setCompany(data.company)
@@ -510,6 +514,10 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
       } else if (tab === 'notes' || tab === 'history') {
         setHistory(data.history)
         setHistoryError(data.historyError ?? null)
+        if (tab === 'history') {
+          setConversions(data.conversions)
+          setConversionsError(data.conversionsError ?? null)
+        }
       }
     } catch {
       if (dealRef.current.id === requestedDealId) {
@@ -536,6 +544,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
     setCustomFields([])
     setFieldValues([])
     setHistory([])
+    setConversions([])
+    setConversionsError(null)
   }
 
   function handleNavigateDeal(direction: 'previous' | 'next') {
@@ -1186,6 +1196,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
                 onCreateContact={handleCreateContact}
                 onLinkContact={handleLinkContact}
                 onContactUpdated={handleContactUpdated}
+                conversions={conversions}
+                conversionsError={conversionsError}
               />
             </div>
           )}
@@ -1277,6 +1289,8 @@ export function DealDetailSheet({ deal: initialDeal, pipeline, allDeals, members
                 history={history}
                 loading={loading}
                 error={historyError}
+                conversions={conversions}
+                conversionsError={conversionsError}
               />
             </div>
           )}

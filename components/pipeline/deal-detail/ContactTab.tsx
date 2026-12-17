@@ -9,13 +9,15 @@ import { TabHeader } from './TabHeader'
 import { CollapsibleSection } from './CollapsibleSection'
 import { FieldRow } from './FieldRow'
 import { CustomFieldsInline } from './CustomFieldsInline'
+import { LeadScoreCard } from './LeadScoreCard'
 import { FieldsSkeleton } from './FieldsSkeleton'
-import type { Contact, CustomFieldDefinition, CustomFieldValue } from '@/types/supabase'
+import type { Contact, CustomFieldDefinition, CustomFieldValue, LeadConversion } from '@/types/supabase'
 import { updateContact, type ContactOption } from '@/lib/actions/contacts'
 import { upsertCustomFieldValue } from '@/lib/actions/custom-fields'
 import { isDayKey } from '@/lib/utils/locale'
 import { useFormatters } from '@/components/providers/workspace-locale-provider'
 import { instagramHref } from '../deal-labels'
+import { computeLeadScore } from '@/lib/leads/score'
 
 interface ContactTabProps {
   contact: Contact | null
@@ -32,6 +34,9 @@ interface ContactTabProps {
   onCreateContact: (input: { name: string; email?: string; phone?: string; company?: string; instagram?: string; google_business?: string }) => Promise<void>
   onLinkContact: (contactId: string) => Promise<void>
   onContactUpdated: (contact: Contact) => void
+  /** Cadastros do lead pelos formulários (mais recentes primeiro): pontuação e último cadastro. */
+  conversions?: LeadConversion[]
+  conversionsError?: string | null
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -39,7 +44,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 type EditableContactKey =
   | 'name' | 'email' | 'phone' | 'whatsapp' | 'instagram' | 'google_business' | 'website'
   | 'job_title' | 'birthdate' | 'notes' | 'origin' | 'utm_source' | 'utm_medium'
-  | 'utm_campaign' | 'utm_term' | 'utm_content' | 'utm_track'
+  | 'utm_campaign' | 'utm_term' | 'utm_content' | 'utm_track' | 'utm_placement' | 'page_url'
 
 export function ContactTab({
   contact,
@@ -55,6 +60,8 @@ export function ContactTab({
   onCreateContact,
   onLinkContact,
   onContactUpdated,
+  conversions = [],
+  conversionsError = null,
 }: ContactTabProps) {
   const fmt = useFormatters()
   const [hideEmpty, setHideEmpty] = useState(false)
@@ -305,6 +312,15 @@ export function ContactTab({
       />
 
       <div className="flex-1 overflow-y-auto scrollbar-none">
+        <CollapsibleSection title="Pontuação do lead">
+          <LeadScoreCard score={computeLeadScore({ ...contact, conversions })} />
+          {conversionsError && (
+            <p role="alert" className="px-4 pb-3 text-xs text-destructive sm:px-5">
+              {conversionsError} A pontuação pode estar incompleta.
+            </p>
+          )}
+        </CollapsibleSection>
+
         <CollapsibleSection title="Informações Gerais">
           <FieldRow label="Nome" value={contact.name} onSave={(value) => handleUpdateField('name', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="E-mail" value={contact.email} onSave={(value) => handleUpdateField('email', value)} type="email" hideIfEmpty={hideEmpty} />
@@ -316,14 +332,27 @@ export function ContactTab({
           <FieldRow label="Cargo" value={contact.job_title} onSave={(value) => handleUpdateField('job_title', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="Data de Nascimento" value={contact.birthdate} displayValue={contact.birthdate ? fmt.date(contact.birthdate) : null} onSave={(value) => handleUpdateField('birthdate', value)} type="date" hideIfEmpty={hideEmpty} />
           <FieldRow label="Notas" value={contact.notes} onSave={(value) => handleUpdateField('notes', value)} type="textarea" hideIfEmpty={hideEmpty} />
+          <FieldRow label="Data de Criação" value={contact.created_at} displayValue={fmt.date(contact.created_at)} readOnly hideIfEmpty={hideEmpty} />
+        </CollapsibleSection>
+
+        <CollapsibleSection title={conversions.length > 0 ? 'Origem (último cadastro)' : 'Origem'}>
           <FieldRow label="Origem" value={contact.origin} onSave={(value) => handleUpdateField('origin', value)} hideIfEmpty={hideEmpty} />
+          <FieldRow label="Página de origem" value={contact.page_url} href={contact.page_url} onSave={(value) => handleUpdateField('page_url', value)} type="url" hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Source" value={contact.utm_source} onSave={(value) => handleUpdateField('utm_source', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Medium" value={contact.utm_medium} onSave={(value) => handleUpdateField('utm_medium', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Campaign" value={contact.utm_campaign} onSave={(value) => handleUpdateField('utm_campaign', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Term" value={contact.utm_term} onSave={(value) => handleUpdateField('utm_term', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Content" value={contact.utm_content} onSave={(value) => handleUpdateField('utm_content', value)} hideIfEmpty={hideEmpty} />
+          <FieldRow label="UTM Placement" value={contact.utm_placement} onSave={(value) => handleUpdateField('utm_placement', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Track" value={contact.utm_track} onSave={(value) => handleUpdateField('utm_track', value)} hideIfEmpty={hideEmpty} />
-          <FieldRow label="Data de Criação" value={contact.created_at} displayValue={fmt.date(contact.created_at)} readOnly hideIfEmpty={hideEmpty} />
+          <FieldRow label="Cadastros pelo formulário" value={conversions.length > 0 ? String(conversions.length) : null} readOnly hideIfEmpty={hideEmpty} />
+          <FieldRow
+            label="Último cadastro"
+            value={conversions[0]?.converted_at ?? null}
+            displayValue={conversions[0] ? fmt.dateTime(conversions[0].converted_at) : null}
+            readOnly
+            hideIfEmpty={hideEmpty}
+          />
         </CollapsibleSection>
 
         <CustomFieldsInline

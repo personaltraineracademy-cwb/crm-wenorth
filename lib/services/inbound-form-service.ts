@@ -5,7 +5,7 @@ import { formatIssues } from '@/lib/api/http'
 import { addHistoryNoteService } from './history-service'
 import { notifyNewLeadOwner } from '@/lib/notifications/team'
 import { warnWorkspaceLeadLimit } from '@/lib/channels/inbound'
-import { InboundFormLeadSchema, processInboundLead } from './inbound-lead-service'
+import { InboundFormLeadSchema, leadOriginColumns, processInboundLead } from './inbound-lead-service'
 import { validateFieldValue } from './custom-field-validation'
 import {
   buildAnswersNote,
@@ -13,6 +13,8 @@ import {
   detectContactFields,
   extractTracking,
   flattenFormPayload,
+  hasOriginData,
+  splitTracking,
   type FormAnswer,
   type FormFile,
 } from './form-payload'
@@ -250,6 +252,81 @@ async function saveCustomFields(
   }
 }
 
+// ─── Histórico de cadastros do lead ───────────────────────────────────────────
+
+const cutOrNull = (value: string | null, max: number) => (value ? value.slice(0, max) : null)
+
+/**
+ * Guarda o cadastro no histórico permanente do lead (lead_conversions): data e
+ * hora, página, UTMs com placement, códigos de clique e todas as respostas.
+ * Falha aqui não derruba o envio (o lead já foi criado ou atualizado).
+ */
+async function recordConversion(
+  supabase: Client,
+  params: {
+    config: InboundWebhookConfig
+    submissionId: string
+    contactId: string
+    dealId: string
+    isNewLead: boolean
+    tracking: Record<string, string>
+    answers: FormAnswer[]
+  }
+): Promise<void> {
+  const { columns, extra } = splitTracking(params.tracking)
+  const { error } = await supabase.from('lead_conversions').insert({
+    workspace_id: params.config.workspace_id,
+    lead_id: params.contactId,
+    deal_id: params.dealId,
+    webhook_id: params.config.id,
+    submission_id: params.submissionId,
+    source_name: params.config.name.slice(0, 200),
+    is_new_lead: params.isNewLead,
+    page_url: cutOrNull(columns.page_url, 2000),
+    referrer: cutOrNull(columns.referrer, 2000),
+    utm_source: cutOrNull(columns.utm_source, 500),
+    utm_medium: cutOrNull(columns.utm_medium, 500),
+    utm_campaign: cutOrNull(columns.utm_campaign, 500),
+    utm_term: cutOrNull(columns.utm_term, 500),
+    utm_content: cutOrNull(columns.utm_content, 500),
+    utm_placement: cutOrNull(columns.utm_placement, 500),
+    utm_track: cutOrNull(columns.utm_track, 500),
+    gclid: cutOrNull(columns.gclid, 500),
+    gbraid: cutOrNull(columns.gbraid, 500),
+    wbraid: cutOrNull(columns.wbraid, 500),
+    fbclid: cutOrNull(columns.fbclid, 500),
+    extra_tracking: toJson(extra) ?? {},
+    answers: answersForStorage(params.answers) ?? [],
+  })
+  if (error) console.error('[inbound-form] falha ao gravar o histórico de cadastros:', error.message)
+}
+
+/**
+ * Contato que já existia e se cadastrou de novo: a aba Contato passa a mostrar a
+ * origem deste cadastro (página e todas as UTMs juntas, para não misturar
+ * cadastros). Envio sem página nem UTM não apaga a origem anterior.
+ */
+async function refreshLeadOrigin(supabase: Client, workspaceId: string, contactId: string, tracking: Record<string, string>): Promise<void> {
+  if (!hasOriginData(tracking)) return
+  const { error } = await supabase
+    .from('leads')
+    .update(
+      leadOriginColumns({
+        utm_source: tracking.utm_source ?? null,
+        utm_medium: tracking.utm_medium ?? null,
+        utm_campaign: tracking.utm_campaign ?? null,
+        utm_term: tracking.utm_term ?? null,
+        utm_content: tracking.utm_content ?? null,
+        utm_placement: tracking.utm_placement ?? null,
+        utm_track: tracking.utm_track ?? null,
+        page_url: tracking.page_url ?? null,
+      })
+    )
+    .eq('id', contactId)
+    .eq('workspace_id', workspaceId)
+  if (error) console.error('[inbound-form] falha ao atualizar a origem do contato:', error.message)
+}
+
 // ─── Processamento ────────────────────────────────────────────────────────────
 
 const OPTIONAL_KEYS = new Set(['email', 'phone', 'company_name', 'job_title', 'estimated_value', 'product', 'notes', 'tags', 'stage_id', 'owner_id'])
@@ -379,6 +456,9 @@ export async function processFormSubmission(input: SubmissionInput): Promise<Sub
         utm_campaign: tracking.utm_campaign ?? null,
         utm_term: tracking.utm_term ?? null,
         utm_content: tracking.utm_content ?? null,
+        utm_placement: tracking.utm_placement ?? null,
+        utm_track: tracking.utm_track ?? null,
+        page_url: tracking.page_url ?? null,
         origin: 'Formulário',
       },
     })
@@ -406,6 +486,19 @@ export async function processFormSubmission(input: SubmissionInput): Promise<Sub
     await saveCustomFields(supabase, workspaceId, detected.custom, { contactId, dealId, companyId })
 
     const status: SubmissionStatus = action === 'contact_created_deal_created' ? 'lead_criado' : 'lead_existente'
+
+    // 6. Histórico de cadastros e origem mais recente no contato.
+    await recordConversion(supabase, {
+      config,
+      submissionId,
+      contactId,
+      dealId,
+      isNewLead: status === 'lead_criado',
+      tracking,
+      answers: flat.answers,
+    })
+    if (status === 'lead_existente') await refreshLeadOrigin(supabase, workspaceId, contactId, tracking)
+
     await finishSubmission(supabase, submissionId, { status, contactId, dealId })
     if (status === 'lead_criado') {
       await notifyNewLeadOwner(supabase, {

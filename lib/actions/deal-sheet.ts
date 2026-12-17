@@ -8,6 +8,7 @@ import type {
   DealActivity,
   DealHistory,
   Database,
+  LeadConversion,
 } from '@/types/supabase'
 import { getDealActivities } from '@/lib/actions/playbook'
 import { getContact, getContactsForSelect, type ContactOption } from '@/lib/actions/contacts'
@@ -15,6 +16,7 @@ import { getCompany, getCompanies, type CompanyWithStats } from '@/lib/actions/c
 import { getCustomFieldDefinitions, getCustomFieldValues } from '@/lib/actions/custom-fields'
 import { getOtherDealsOfContact } from '@/lib/actions/deals'
 import { getDealHistory } from '@/lib/actions/history'
+import { getLeadConversions } from '@/lib/actions/lead-conversions'
 
 type DealRowFull = Database['public']['Tables']['deals']['Row']
 
@@ -29,7 +31,9 @@ export interface DealSheetData {
   otherDeals: DealRowFull[]
   history: DealHistory[]
   /** Preenchido quando o histórico não pôde ser lido (a aba não deve mostrar "sem histórico"). */
-  historyError?: string
+  historyError?: string  /** Cadastros do lead pelos formulários (abas Contato e Histórico). */
+  conversions: LeadConversion[]
+  conversionsError?: string
 }
 
 const EMPTY: DealSheetData = {
@@ -42,6 +46,7 @@ const EMPTY: DealSheetData = {
   fieldValues: [],
   otherDeals: [],
   history: [],
+  conversions: [],
 }
 
 /**
@@ -63,6 +68,15 @@ async function activeFields(kind: 'contact' | 'company' | 'deal'): Promise<Custo
   return defs.filter((d) => d.is_active !== false)
 }
 
+/** Cadastros do lead; erro vira aviso na tela (nunca "nenhum cadastro" por engano). */
+function conversionsOf(leadId: string | null): Promise<{ rows: LeadConversion[]; error?: string }> {
+  if (!leadId) return Promise.resolve({ rows: [] })
+  return getLeadConversions(leadId).then(
+    (rows) => ({ rows }),
+    (err: unknown) => ({ rows: [] as LeadConversion[], error: err instanceof Error ? err.message : 'Não foi possível carregar o histórico de cadastros.' })
+  )
+}
+
 export async function getDealSheetData(params: {
   dealId: string
   leadId: string | null
@@ -74,14 +88,15 @@ export async function getDealSheetData(params: {
   const activitiesP = getDealActivities(dealId).catch(() => [] as DealActivity[])
 
   if (tab === 'contact') {
-    const [activities, contact, customFields, fieldValues, contactOptions] = await Promise.all([
+    const [activities, contact, customFields, fieldValues, contactOptions, conversions] = await Promise.all([
       activitiesP,
       leadId ? getContact(leadId).catch(() => null) : Promise.resolve(null),
       activeFields('contact'),
       leadId ? getCustomFieldValues(leadId).catch(() => [] as CustomFieldValue[]) : Promise.resolve([] as CustomFieldValue[]),
       leadId ? Promise.resolve([] as ContactOption[]) : getContactsForSelect().catch(() => [] as ContactOption[]),
+      conversionsOf(leadId),
     ])
-    return { ...EMPTY, activities, contact, customFields, fieldValues, contactOptions }
+    return { ...EMPTY, activities, contact, customFields, fieldValues, contactOptions, conversions: conversions.rows, conversionsError: conversions.error }
   }
 
   if (tab === 'company') {
@@ -106,14 +121,22 @@ export async function getDealSheetData(params: {
   }
 
   if (tab === 'notes' || tab === 'history') {
-    const [activities, history] = await Promise.all([
+    const [activities, history, conversions] = await Promise.all([
       activitiesP,
       getDealHistory(dealId).then(
         (rows) => ({ rows, error: undefined as string | undefined }),
         (err: unknown) => ({ rows: [] as DealHistory[], error: err instanceof Error ? err.message : 'Não foi possível carregar o histórico do negócio.' })
       ),
+      tab === 'history' ? conversionsOf(leadId) : Promise.resolve<{ rows: LeadConversion[]; error?: string }>({ rows: [] }),
     ])
-    return { ...EMPTY, activities, history: history.rows, historyError: history.error }
+    return {
+      ...EMPTY,
+      activities,
+      history: history.rows,
+      historyError: history.error,
+      conversions: conversions.rows,
+      conversionsError: conversions.error,
+    }
   }
 
   // 'activities' / 'messages' / fallback: só atividades. (Mensagens carrega

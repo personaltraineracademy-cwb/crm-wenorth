@@ -160,6 +160,8 @@ const TEXT_FIELDS = {
   utm_term: { max: 255, label: 'UTM Term' },
   utm_content: { max: 255, label: 'UTM Content' },
   utm_track: { max: 255, label: 'UTM Track' },
+  utm_placement: { max: 500, label: 'UTM Placement' },
+  page_url: { max: 2000, label: 'Página de origem' },
 } as const
 
 type TextField = keyof typeof TEXT_FIELDS

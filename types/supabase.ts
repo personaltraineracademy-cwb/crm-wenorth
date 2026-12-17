@@ -1169,6 +1169,130 @@ export type Database = {
           },
         ]
       }
+      lead_conversions: {
+        Row: {
+          answers: NonNullable<Json>
+          converted_at: string
+          created_at: string
+          deal_id: string | null
+          extra_tracking: NonNullable<Json>
+          fbclid: string | null
+          gbraid: string | null
+          gclid: string | null
+          id: string
+          is_new_lead: boolean
+          is_paid: boolean | null
+          lead_id: string
+          page_url: string | null
+          referrer: string | null
+          source_name: string | null
+          submission_id: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_placement: string | null
+          utm_source: string | null
+          utm_term: string | null
+          utm_track: string | null
+          wbraid: string | null
+          webhook_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          converted_at?: string
+          created_at?: string
+          deal_id?: string | null
+          extra_tracking?: NonNullable<Json>
+          fbclid?: string | null
+          gbraid?: string | null
+          gclid?: string | null
+          id?: string
+          is_new_lead?: boolean
+          is_paid?: never
+          lead_id: string
+          page_url?: string | null
+          referrer?: string | null
+          source_name?: string | null
+          submission_id?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_placement?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+          utm_track?: string | null
+          wbraid?: string | null
+          webhook_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          converted_at?: string
+          created_at?: string
+          deal_id?: string | null
+          extra_tracking?: NonNullable<Json>
+          fbclid?: string | null
+          gbraid?: string | null
+          gclid?: string | null
+          id?: string
+          is_new_lead?: boolean
+          is_paid?: never
+          lead_id?: string
+          page_url?: string | null
+          referrer?: string | null
+          source_name?: string | null
+          submission_id?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_placement?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+          utm_track?: string | null
+          wbraid?: string | null
+          webhook_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_conversions_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_conversions_lead_fkey"
+            columns: ["lead_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "lead_conversions_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: true
+            referencedRelation: "inbound_webhook_submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_conversions_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "inbound_webhooks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_conversions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
           birthdate: string | null
@@ -1195,6 +1319,8 @@ export type Database = {
           utm_source: string | null
           utm_term: string | null
           utm_track: string | null
+          utm_placement: string | null
+          page_url: string | null
           website: string | null
           whatsapp: string | null
           workspace_id: string
@@ -1224,6 +1350,8 @@ export type Database = {
           utm_source?: string | null
           utm_term?: string | null
           utm_track?: string | null
+          utm_placement?: string | null
+          page_url?: string | null
           website?: string | null
           whatsapp?: string | null
           workspace_id: string
@@ -1253,6 +1381,8 @@ export type Database = {
           utm_source?: string | null
           utm_term?: string | null
           utm_track?: string | null
+          utm_placement?: string | null
+          page_url?: string | null
           website?: string | null
           whatsapp?: string | null
           workspace_id?: string
@@ -2422,6 +2552,7 @@ export type Lead = Database['public']['Tables']['leads']['Row']
 export type InsertLead = Database['public']['Tables']['leads']['Insert']
 export type UpdateLead = Database['public']['Tables']['leads']['Update']
 export type Contact = Database['public']['Tables']['leads']['Row']
+export type LeadConversion = Database['public']['Tables']['lead_conversions']['Row']
 export type Company = Database['public']['Tables']['companies']['Row']
 export type InsertCompany = Database['public']['Tables']['companies']['Insert']
 export type UpdateCompany = Database['public']['Tables']['companies']['Update']
