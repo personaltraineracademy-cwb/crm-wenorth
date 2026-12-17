@@ -13,6 +13,7 @@ import {
   hasOriginData,
   parseUrlEncoded,
   splitTracking,
+  withPageUrlParams,
 } from '../../lib/services/form-payload.ts'
 
 const values = (answers) => Object.fromEntries(answers.map((a) => [a.key, a.value]))
@@ -434,4 +435,44 @@ test('separa o que vira coluna do que fica como extra', () => {
   assert.equal(hasOriginData({ gclid: 'g' }), false)
   assert.equal(hasOriginData({ page_url: 'https://s.com' }), true)
   assert.equal(hasOriginData({ utm_placement: 'x' }), true)
+})
+
+test('UTMs, placement e cliques que vêm só dentro do endereço da página também são lidos', () => {
+  const url = 'https://www.site.com.br/lp?utm_source=facebook&utm_medium=paid&utm_campaign=c1&utm_placement=Instagram_Stories&fbclid=FB1&utm_id=77&gclid=G1'
+  const t = withPageUrlParams(extractTracking(flattenFormPayload({ nome: 'Ana', url }).answers, {}))
+  assert.equal(t.page_url, url)
+  assert.equal(t.utm_source, 'facebook')
+  assert.equal(t.utm_medium, 'paid')
+  assert.equal(t.utm_campaign, 'c1')
+  assert.equal(t.utm_placement, 'Instagram_Stories')
+  assert.equal(t.fbclid, 'FB1')
+  assert.equal(t.gclid, 'G1')
+  assert.equal(t.utm_id, '77')
+})
+
+test('campo enviado no corpo vence o que está no endereço da página', () => {
+  const t = withPageUrlParams(extractTracking(flattenFormPayload({
+    url: 'https://s.com/?utm_source=url&utm_placement=Feed',
+    utm_source: 'corpo',
+  }).answers, {}))
+  assert.equal(t.utm_source, 'corpo')
+  assert.equal(t.utm_placement, 'Feed')
+})
+
+test('endereço sem parâmetros, inválido ou ausente não muda nada', () => {
+  assert.deepEqual(withPageUrlParams({ page_url: 'https://s.com/lp' }), { page_url: 'https://s.com/lp' })
+  assert.deepEqual(withPageUrlParams({ page_url: 'não é endereço', utm_source: 'x' }), { page_url: 'não é endereço', utm_source: 'x' })
+  assert.deepEqual(withPageUrlParams({ utm_source: 'x' }), { utm_source: 'x' })
+})
+
+test('endereço longo da página é guardado inteiro (até 2000 caracteres)', () => {
+  const url = 'https://s.com/lp?utm_source=x&fbclid=' + 'a'.repeat(1500)
+  assert.equal(extractTracking(flattenFormPayload({ url }).answers, {}).page_url, url)
+  assert.equal(extractTracking(flattenFormPayload({ page_url: url }).answers, {}).page_url, url)
+})
+
+test('caractere nulo é removido da origem', () => {
+  const t = extractTracking(flattenFormPayload({ utm_source: 'face\u0000book', page_url: 'https://s.com/\u0000x' }).answers, {})
+  assert.equal(t.utm_source, 'facebook')
+  assert.equal(t.page_url, 'https://s.com/x')
 })

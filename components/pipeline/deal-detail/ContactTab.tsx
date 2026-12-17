@@ -332,12 +332,12 @@ export function ContactTab({
           <FieldRow label="Cargo" value={contact.job_title} onSave={(value) => handleUpdateField('job_title', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="Data de Nascimento" value={contact.birthdate} displayValue={contact.birthdate ? fmt.date(contact.birthdate) : null} onSave={(value) => handleUpdateField('birthdate', value)} type="date" hideIfEmpty={hideEmpty} />
           <FieldRow label="Notas" value={contact.notes} onSave={(value) => handleUpdateField('notes', value)} type="textarea" hideIfEmpty={hideEmpty} />
+          <FieldRow label="Origem" value={contact.origin} onSave={(value) => handleUpdateField('origin', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="Data de Criação" value={contact.created_at} displayValue={fmt.date(contact.created_at)} readOnly hideIfEmpty={hideEmpty} />
         </CollapsibleSection>
 
-        <CollapsibleSection title={conversions.length > 0 ? 'Origem (último cadastro)' : 'Origem'}>
-          <FieldRow label="Origem" value={contact.origin} onSave={(value) => handleUpdateField('origin', value)} hideIfEmpty={hideEmpty} />
-          <FieldRow label="Página de origem" value={contact.page_url} href={contact.page_url} onSave={(value) => handleUpdateField('page_url', value)} type="url" hideIfEmpty={hideEmpty} />
+        <CollapsibleSection title={conversions.length > 0 ? 'Página e UTMs (último cadastro)' : 'Página e UTMs'}>
+          <FieldRow label="Página de origem" value={contact.page_url} onSave={(value) => handleUpdateField('page_url', value)} type="url" hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Source" value={contact.utm_source} onSave={(value) => handleUpdateField('utm_source', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Medium" value={contact.utm_medium} onSave={(value) => handleUpdateField('utm_medium', value)} hideIfEmpty={hideEmpty} />
           <FieldRow label="UTM Campaign" value={contact.utm_campaign} onSave={(value) => handleUpdateField('utm_campaign', value)} hideIfEmpty={hideEmpty} />

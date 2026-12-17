@@ -585,6 +585,9 @@ const EXTRA_AD_KEYS = new Set([
 
 const MAX_EXTRA_KEYS = 30
 
+/** Endereços (página e referência) cabem até 2000 caracteres; o resto, 500. */
+const URL_KEYS = new Set(['page_url', 'referrer'])
+
 const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value)
 
 /** Nome guardado para um parâmetro extra: o último trecho da chave, em minúsculas ("utm_id", "site_source_name"). */
@@ -601,17 +604,17 @@ export function extractTracking(answers: FormAnswer[], query: Record<string, str
   let weakPage: string | undefined
   let extras = 0
   const take = (rawKey: string, value: string) => {
-    const text = value.trim()
+    const text = value.replace(/\u0000/g, '').trim()
     if (!text) return
     const full = normalizeKey(rawKey)
     const last = normalizeKey(rawKey.split('.').pop() ?? '')
     const canonical = TRACKING_ALIASES[full] ?? TRACKING_ALIASES[last]
     if (canonical) {
-      if (out[canonical] === undefined) out[canonical] = text.slice(0, 500)
+      if (out[canonical] === undefined) out[canonical] = text.slice(0, URL_KEYS.has(canonical) ? 2000 : 500)
       return
     }
     if (WEAK_PAGE_KEYS.has(last)) {
-      if (weakPage === undefined && isHttpUrl(text)) weakPage = text.slice(0, 500)
+      if (weakPage === undefined && isHttpUrl(text)) weakPage = text.slice(0, 2000)
       return
     }
     if ((last.startsWith('utm') && last.length > 3) || EXTRA_AD_KEYS.has(last)) {
@@ -625,6 +628,37 @@ export function extractTracking(answers: FormAnswer[], query: Record<string, str
   for (const a of answers) take(a.key, a.value)
   for (const [k, v] of Object.entries(query)) take(k, v)
   if (out.page_url === undefined && weakPage !== undefined) out.page_url = weakPage
+  return out
+}
+
+/**
+ * Completa a origem com o que vem dentro do endereço da página
+ * (?utm_source=...&utm_placement=...&fbclid=...): muitos sites mandam só o
+ * endereço. O que veio como campo do formulário vence o que está no endereço.
+ */
+export function withPageUrlParams(tracking: Record<string, string>): Record<string, string> {
+  const page = tracking.page_url
+  if (!page || !isHttpUrl(page)) return tracking
+  const params: Record<string, string> = {}
+  try {
+    new URL(page).searchParams.forEach((value, key) => {
+      if (params[key] === undefined) params[key] = value
+    })
+  } catch {
+    return tracking
+  }
+  const fromUrl = extractTracking([], params)
+  const out = { ...tracking }
+  const isColumn = (key: string) => (TRACKING_COLUMNS as readonly string[]).includes(key)
+  let extras = Object.keys(out).filter((key) => !isColumn(key)).length
+  for (const [key, value] of Object.entries(fromUrl)) {
+    if (key === 'page_url' || key === 'referrer' || out[key] !== undefined) continue
+    if (!isColumn(key)) {
+      if (extras >= MAX_EXTRA_KEYS) continue
+      extras++
+    }
+    out[key] = value
+  }
   return out
 }
 

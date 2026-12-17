@@ -345,6 +345,23 @@ O CRM busca os resultados por campanha e dia (investimento, impressões, cliques
 
 Em **Configurações → Desenvolvedores** você cria um endereço de entrada. Ele aceita **qualquer** formulário (JSON ou formulário comum, do Typeform, do Google Forms e dos Lead Ads da Meta), guarda todas as respostas e cria o lead.
 
+**De onde a pessoa veio.** Mande junto com as respostas, com estes nomes:
+
+| O que é | Nomes aceitos |
+|---|---|
+| Página do cadastro | `page_url` (ou `url` / `pagina`, só se for um endereço `http…`) |
+| UTMs | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `utm_placement` (ou `placement`), `utm_track` |
+| Cliques de anúncio | `gclid`, `gbraid`, `wbraid` (Google) e `fbclid` (Meta) |
+| Outros dados do anúncio | qualquer outro `utm_*`, `campaign_id`, `adset_name`, `ad_name`, `site_source_name` etc. (até 30, guardados à parte) |
+
+**Histórico de cadastros.** Cada envio fica guardado para sempre, com data e hora, página, todas as UTMs e **todas as respostas**. Se a mesma pessoa (mesmo e-mail ou telefone) se cadastrar de novo, o lead não se repete: o novo cadastro entra no histórico. Na ficha do lead, a aba **Histórico** mostra um cartão por cadastro, e a aba **Contato** mostra a origem do cadastro mais recente que trouxe página ou UTM.
+
+**Pontuação do lead (0 a 100).** Fica no topo da aba Contato, com a explicação de cada ponto:
+
+- Perfil, até 40: e-mail, telefone ou WhatsApp, empresa e cargo, 10 cada.
+- Interesse, até 60: primeiro cadastro 20, cada cadastro a mais 10 (até 20), veio de anúncio 10, cadastro nos últimos 7 dias 10. O interesse cai pela metade a cada 90 dias sem cadastro novo.
+- Frio até 39, morno de 40 a 69, quente a partir de 70.
+
 Também dá para criar chaves de API e webhooks de saída, para avisar outros sistemas quando algo muda no CRM.
 
 </details>

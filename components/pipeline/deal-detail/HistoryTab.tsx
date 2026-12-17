@@ -61,7 +61,9 @@ function conversionText(c: LeadConversion): string {
   return parts.filter((p) => typeof p === 'string').join(' ').toLowerCase()
 }
 
-function ConversionCard({ conversion, open }: { conversion: LeadConversion; open: boolean }) {
+const isHttpUrl = (value: string) => /^https?:\/\//i.test(value)
+
+function ConversionCard({ conversion, open, oldest }: { conversion: LeadConversion; open: boolean; oldest: boolean }) {
   const fmt = useFormatters()
   const answers = answersOf(conversion.answers)
   const extras = extrasOf(conversion.extra_tracking)
@@ -74,7 +76,10 @@ function ConversionCard({ conversion, open }: { conversion: LeadConversion; open
     <article className="rounded-xl border border-border/30 bg-background p-3 sm:p-4" aria-label={`Cadastro de ${fmt.dateTime(conversion.converted_at)}`}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[13px] font-bold text-foreground">{conversion.is_new_lead ? 'Primeiro cadastro' : 'Cadastrou de novo'}</p>
+          <p className="text-[13px] font-bold text-foreground">
+            {conversion.is_new_lead ? 'Primeiro cadastro' : oldest ? 'Primeiro cadastro pelo formulário' : 'Cadastrou de novo'}
+          </p>
+          {!conversion.is_new_lead && oldest && <p className="text-[11px] text-muted-foreground">O contato já existia no CRM.</p>}
           {conversion.source_name && <p className="truncate text-[11px] text-muted-foreground">Formulário: {conversion.source_name}</p>}
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -94,11 +99,13 @@ function ConversionCard({ conversion, open }: { conversion: LeadConversion; open
       <dl className="mt-3 grid gap-x-4 gap-y-1.5 text-[12px] sm:grid-cols-[minmax(8rem,auto)_1fr]">
         <dt className="text-muted-foreground">Página</dt>
         <dd className="min-w-0 break-all text-foreground">
-          {conversion.page_url ? (
+          {conversion.page_url && isHttpUrl(conversion.page_url) ? (
             <a href={conversion.page_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-brand-light hover:underline">
               {conversion.page_url}
               <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
             </a>
+          ) : conversion.page_url ? (
+            <span>{conversion.page_url}</span>
           ) : (
             <span className="italic text-muted-foreground">não informada</span>
           )}
@@ -243,7 +250,7 @@ export function HistoryTab({ history, loading = false, error = null, conversions
               <p role="alert" className="text-sm text-destructive">{conversionsError}</p>
             )}
             {filteredConversions.map((c, i) => (
-              <ConversionCard key={c.id} conversion={c} open={i === 0} />
+              <ConversionCard key={c.id} conversion={c} open={i === 0} oldest={c.id === conversions[conversions.length - 1]?.id} />
             ))}
             {conversions.length > 0 && filteredConversions.length === 0 && (
               <p className="text-sm italic text-muted-foreground">Nenhum cadastro com esse texto.</p>

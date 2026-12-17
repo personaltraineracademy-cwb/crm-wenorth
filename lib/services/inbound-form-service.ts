@@ -15,6 +15,7 @@ import {
   flattenFormPayload,
   hasOriginData,
   splitTracking,
+  withPageUrlParams,
   type FormAnswer,
   type FormFile,
 } from './form-payload'
@@ -257,6 +258,31 @@ async function saveCustomFields(
 const cutOrNull = (value: string | null, max: number) => (value ? value.slice(0, max) : null)
 
 /**
+ * O mesmo corpo já virou cadastro neste webhook há pouco (duplo clique, ou
+ * reenvio enquanto o primeiro ainda processava)? Evita dois cartões iguais no
+ * histórico e pontos a mais.
+ */
+async function sameBodyAlreadyRecorded(supabase: Client, webhookId: string, submissionId: string, bodyHash: string | null): Promise<boolean> {
+  if (!bodyHash) return false
+  const since = new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString()
+  const { data: twins } = await supabase
+    .from('inbound_webhook_submissions')
+    .select('id')
+    .eq('webhook_id', webhookId)
+    .eq('body_hash', bodyHash)
+    .neq('id', submissionId)
+    .gte('received_at', since)
+    .limit(20)
+  if (!twins || twins.length === 0) return false
+  const { data } = await supabase
+    .from('lead_conversions')
+    .select('id')
+    .in('submission_id', twins.map((t) => t.id))
+    .limit(1)
+  return (data?.length ?? 0) > 0
+}
+
+/**
  * Guarda o cadastro no histórico permanente do lead (lead_conversions): data e
  * hora, página, UTMs com placement, códigos de clique e todas as respostas.
  * Falha aqui não derruba o envio (o lead já foi criado ou atualizado).
@@ -271,8 +297,10 @@ async function recordConversion(
     isNewLead: boolean
     tracking: Record<string, string>
     answers: FormAnswer[]
+    bodyHash: string | null
   }
 ): Promise<void> {
+  if (await sameBodyAlreadyRecorded(supabase, params.config.id, params.submissionId, params.bodyHash)) return
   const { columns, extra } = splitTracking(params.tracking)
   const { error } = await supabase.from('lead_conversions').insert({
     workspace_id: params.config.workspace_id,
@@ -337,7 +365,7 @@ export async function processFormSubmission(input: SubmissionInput): Promise<Sub
   const workspaceId = config.workspace_id
 
   const flat = flattenFormPayload(input.payload, input.files ?? [])
-  const tracking = extractTracking(flat.answers, input.query ?? {})
+  const tracking = withPageUrlParams(extractTracking(flat.answers, input.query ?? {}))
   const detected = detectContactFields(flat.answers, toFieldMap(config.field_map))
   const f = detected.fields
 
@@ -496,6 +524,7 @@ export async function processFormSubmission(input: SubmissionInput): Promise<Sub
       isNewLead: status === 'lead_criado',
       tracking,
       answers: flat.answers,
+      bodyHash: input.bodyHash ?? null,
     })
     if (status === 'lead_existente') await refreshLeadOrigin(supabase, workspaceId, contactId, tracking)
 
