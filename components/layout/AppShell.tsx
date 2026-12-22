@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getInboxNotifications, getUnreadConversationsCount } from '@/lib/actions/inbox'
 import { getActiveWorkspaceId } from '@/lib/supabase/workspace'
+import { getPlatformAccess } from '@/lib/platform/access'
+import { MasterBanner } from '@/components/platform/MasterBanner'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
 import { DensityProvider } from './DensityProvider'
@@ -22,6 +24,8 @@ async function getAppData(): Promise<{
   inboxUnreadCount: number
   locale: WorkspaceLocale
   isAdmin: boolean
+  isMaster: boolean
+  inMasterEntry: boolean
 }> {
   const supabase = await createClient()
 
@@ -30,12 +34,12 @@ async function getAppData(): Promise<{
   const { data: claimsData } = await supabase.auth.getClaims()
   const claims = claimsData?.claims
   const user = claims ? { id: claims.sub as string, email: (claims.email as string) ?? '' } : null
-  if (!user) return { workspaces: [], currentWorkspaceId: '', user: null, pipelines: [], notifications: [], unreadCount: 0, inboxUnreadCount: 0, locale: DEFAULT_LOCALE, isAdmin: false }
+  if (!user) return { workspaces: [], currentWorkspaceId: '', user: null, pipelines: [], notifications: [], unreadCount: 0, inboxUnreadCount: 0, locale: DEFAULT_LOCALE, isAdmin: false, isMaster: false, inMasterEntry: false }
 
   // Single query: workspace memberships + workspace details + profile.
   // Filter by user and dedupe by workspace id so repeated memberships never
   // render the same workspace twice in the switcher.
-  const [{ data: members, error: membersError }, { data: profile }] = await Promise.all([
+  const [{ data: members, error: membersError }, { data: profile }, platform] = await Promise.all([
     supabase
       .from('workspace_members')
       .select('workspace_id, role, workspaces(id, name, plan, timezone, currency)')
@@ -43,6 +47,7 @@ async function getAppData(): Promise<{
       .order('workspace_id'),
     // Filtrar pelo próprio id: a RLS também mostra os perfis dos colegas.
     supabase.from('profiles').select('full_name, id').eq('id', user.id).maybeSingle(),
+    getPlatformAccess(user.id),
   ])
 
   const workspaceMap = new Map<string, WorkspaceItem>()
@@ -65,10 +70,33 @@ async function getAppData(): Promise<{
       })
   }
 
+  // Login mestre dentro da conta de um cliente: o menu mostra só essa conta, com
+  // papel de admin, mesmo que a pessoa também tenha conta própria.
+  const entryId = platform.activeWorkspaceId
+  if (entryId) {
+    const { data: entered, error: enteredError } = await supabase
+      .from('workspaces')
+      .select('id, name, plan, timezone, currency')
+      .eq('id', entryId)
+      .maybeSingle()
+    // O banco já não reconhece a entrada (venceu neste instante): volta ao painel.
+    if (!entered && !enteredError) redirect('/master')
+    workspaceMap.clear()
+    workspaceMap.set(entryId, {
+      id: entryId,
+      name: entered?.name ?? 'Conta do cliente',
+      plan: entered?.plan === 'pro' ? 'pro' : 'free',
+      initials: '',
+      color: '',
+    })
+    localeMap.set(entryId, normalizeLocale(entered))
+    roleMap.set(entryId, 'admin')
+  }
+
   const workspaces: WorkspaceItem[] = Array.from(workspaceMap.values())
 
   // Saiu ou foi removido do último workspace: o app não tem o que mostrar.
-  if (!membersError && workspaces.length === 0) redirect('/onboarding')
+  if (!membersError && workspaces.length === 0) redirect(platform.isPlatformAdmin ? '/master' : '/onboarding')
 
   let currentWorkspaceId = ''
   try {
@@ -109,15 +137,24 @@ async function getAppData(): Promise<{
     inboxUnreadCount: conversationUnreadCount,
     locale: localeMap.get(currentWorkspaceId) ?? DEFAULT_LOCALE,
     isAdmin: roleMap.get(currentWorkspaceId) === 'admin',
+    isMaster: platform.isPlatformAdmin,
+    inMasterEntry: Boolean(entryId),
   }
 }
+
+/**
+ * Altura da faixa do login mestre. Fica numa variável CSS porque telas que
+ * calculam a própria altura (caixa de entrada) precisam descontá-la; sem a
+ * faixa, a variável não existe e o desconto é zero.
+ */
+const MASTER_BANNER_HEIGHT = '50px'
 
 interface AppShellProps {
   children: React.ReactNode
 }
 
 export async function AppShell({ children }: AppShellProps) {
-  const { workspaces, currentWorkspaceId, user, pipelines, notifications, unreadCount, inboxUnreadCount, locale, isAdmin } = await getAppData()
+  const { workspaces, currentWorkspaceId, user, pipelines, notifications, unreadCount, inboxUnreadCount, locale, isAdmin, isMaster, inMasterEntry } = await getAppData()
   // Estado da sidebar vem do cookie: o HTML do servidor já sai colapsado ou
   // expandido conforme a preferência — sem "pulo" na hidratação.
   const cookieStore = await cookies()
@@ -126,32 +163,48 @@ export async function AppShell({ children }: AppShellProps) {
 
   return (
     <WorkspaceLocaleProvider locale={locale}>
-    <div className="flex h-screen overflow-hidden bg-bunker text-geyser">
-      <DensityProvider />
-      <WorkspaceSync currentWorkspaceId={currentWorkspaceId} />
-      <Sidebar
-        workspaces={workspaces}
-        currentWorkspaceId={currentWorkspaceId}
-        user={user}
-        pipelines={pipelines}
-        inboxUnreadCount={inboxUnreadCount}
-        isAdmin={isAdmin}
-        initialCollapsed={sidebarCollapsed}
-        initialNotifications={notifications}
-        initialUnreadCount={unreadCount}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header
+    <div
+      className="flex h-screen flex-col overflow-hidden bg-bunker text-geyser"
+      style={inMasterEntry ? ({ '--master-banner-h': MASTER_BANNER_HEIGHT } as React.CSSProperties) : undefined}
+    >
+      {inMasterEntry && (
+        <div className="flex h-[var(--master-banner-h)] flex-shrink-0">
+          <MasterBanner workspaceName={workspaces[0]?.name ?? 'Conta do cliente'} />
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1">
+        <DensityProvider />
+        <WorkspaceSync currentWorkspaceId={currentWorkspaceId} isMaster={isMaster} />
+        <Sidebar
           workspaces={workspaces}
           currentWorkspaceId={currentWorkspaceId}
           user={user}
-          initialNotifications={notifications}
-          initialUnreadCount={unreadCount}
           pipelines={pipelines}
           inboxUnreadCount={inboxUnreadCount}
           isAdmin={isAdmin}
+          isMaster={isMaster}
+          inMasterEntry={inMasterEntry}
+          initialCollapsed={sidebarCollapsed}
+          initialNotifications={notifications}
+          initialUnreadCount={unreadCount}
         />
-        <main className="flex-1 overflow-y-auto p-5 lg:p-8" style={{ background: 'rgb(var(--pf-bunker))' }}>{children}</main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header
+            workspaces={workspaces}
+            currentWorkspaceId={currentWorkspaceId}
+            user={user}
+            initialNotifications={notifications}
+            initialUnreadCount={unreadCount}
+            pipelines={pipelines}
+            inboxUnreadCount={inboxUnreadCount}
+            isAdmin={isAdmin}
+            isMaster={isMaster}
+            inMasterEntry={inMasterEntry}
+          />
+          {/* Trocou de cliente em outra aba: a tela recomeça do zero, sem guardar
+              na memória dados do cliente anterior. Fora do login mestre a chave é fixa. */}
+          <main key={inMasterEntry ? currentWorkspaceId : 'conta-propria'} className="flex-1 overflow-y-auto p-5 lg:p-8" style={{ background: 'rgb(var(--pf-bunker))' }}>{children}</main>
+        </div>
       </div>
     </div>
     </WorkspaceLocaleProvider>

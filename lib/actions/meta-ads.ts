@@ -87,7 +87,7 @@ export async function connectMetaAds(input: unknown): Promise<Result<{ rows: num
     return { ok: false, error: 'Uma das contas escolhidas não está disponível para este token.' }
   }
 
-  const { workspaceId, userId } = guard.ctx
+  const { workspaceId, defaultOwnerId } = guard.ctx
   const db = createMetaServiceClient()
   const now = new Date().toISOString()
 
@@ -102,7 +102,7 @@ export async function connectMetaAds(input: unknown): Promise<Result<{ rows: num
         status: 'connected',
         last_error: null,
         last_sync_started_at: null,
-        connected_by: userId,
+        connected_by: defaultOwnerId,
         updated_at: now,
       },
       { onConflict: 'workspace_id' },

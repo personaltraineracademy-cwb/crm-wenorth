@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { ACTIVE_WORKSPACE_COOKIE, ACTIVE_WORKSPACE_MAX_AGE } from '@/lib/supabase/workspace'
 import { HAS_WORKSPACE_COOKIE, HAS_WORKSPACE_MAX_AGE } from '@/lib/supabase/middleware'
+import { getPlatformAccess } from '@/lib/platform/access'
 import { toUserMessage } from '@/lib/utils/errors'
 import { workspaceNameSchema } from '@/app/auth/rules'
 
@@ -50,6 +51,11 @@ export async function createWorkspace(name: string): Promise<string | null> {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return 'Sua sessão expirou. Entre novamente.'
+
+  // O login mestre só entra nas contas dos clientes; não tem empresa própria.
+  if ((await getPlatformAccess(user.id)).isPlatformAdmin) {
+    return 'O login mestre não cria workspace. Para isso, use um login comum.'
+  }
 
   const service = createServiceClient()
   const slug = `${toSlug(workspaceName)}-${Math.random().toString(36).slice(2, 7)}`

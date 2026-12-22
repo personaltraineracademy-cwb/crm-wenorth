@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto'
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@/lib/supabase/service'
 import { toUserMessage } from '@/lib/utils/errors'
 import { isDayKey, todayKey, zonedTimeToUtc, addDays } from '@/lib/utils/locale'
 import { getWorkspaceLocaleById } from '@/lib/supabase/workspace-locale'
@@ -64,7 +65,7 @@ export async function createApiToken(input: {
 }): Promise<{ token?: string; data?: ApiTokenListItem; error?: string }> {
   const guard = await requireAdmin('Apenas administradores podem criar tokens de API.')
   if (!guard.ok) return { error: guard.error }
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, isPlatformAdmin, defaultOwnerId } = guard.ctx
 
   const parsed = CreateTokenSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }
@@ -83,11 +84,16 @@ export async function createApiToken(input: {
 
   const rawToken = 'pf_' + randomBytes(32).toString('base64url')
 
-  const { data, error } = await supabase
+  // O token só funciona enquanto quem o criou for admin da equipe. Pelo login
+  // mestre ele fica em nome do dono da conta; como o banco só deixa cada pessoa
+  // criar token em nome próprio, esse caso grava com a chave de serviço (o
+  // papel e o workspace já foram conferidos acima).
+  const writer = isPlatformAdmin ? createServiceClient() : supabase
+  const { data, error } = await writer
     .from('api_tokens')
     .insert({
       workspace_id: workspaceId,
-      created_by: userId,
+      created_by: defaultOwnerId,
       name: parsed.data.name,
       token_hash: hashApiToken(rawToken),
       scopes: parsed.data.scopes,

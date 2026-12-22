@@ -46,6 +46,7 @@ export default async function WorkspaceSettingsPage() {
       invites={invites}
       currentUserId={session.userId}
       currentUserRole={session.role}
+      inMasterEntry={session.isPlatformAdmin}
       memberSlotsLeft={memberQuota.remaining}
       memberSlotsUsed={memberQuota.used}
       memberSlotsLimit={memberQuota.limit}

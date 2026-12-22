@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Check, ChevronsUpDown, Loader2, Plus } from 'lucide-react'
+import { ArrowLeft, Check, ChevronsUpDown, Loader2, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label'
 import { switchWorkspace } from '@/lib/actions/collaboration'
 import { announceWorkspaceChange } from '@/lib/workspace-broadcast'
 import { createWorkspace } from '@/lib/actions/workspace'
+import { useExitAccount } from '@/components/platform/useExitAccount'
 import { toast } from 'sonner'
 import { WORKSPACE_NAME_MAX } from '@/app/auth/rules'
 
@@ -42,6 +43,10 @@ interface WorkspaceSwitcherProps {
   currentWorkspaceId: string
   /** Menu lateral recolhido: só as iniciais do workspace. */
   compact?: boolean
+  /** Login mestre: não cria workspace. */
+  isMaster?: boolean
+  /** Dentro da conta de um cliente pelo login mestre: só dá para voltar ao painel. */
+  inMasterEntry?: boolean
 }
 
 function getInitials(name: string): string {
@@ -55,7 +60,13 @@ function getInitials(name: string): string {
     .toUpperCase()
 }
 
-export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = false }: WorkspaceSwitcherProps) {
+export function WorkspaceSwitcher({
+  workspaces,
+  currentWorkspaceId,
+  compact = false,
+  isMaster = false,
+  inMasterEntry = false,
+}: WorkspaceSwitcherProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [isPending, startTransition] = useTransition()
@@ -64,6 +75,8 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
   const [newWsOpen, setNewWsOpen] = useState(false)
   const [newWsName, setNewWsName] = useState('')
   const [creating, setCreating] = useState(false)
+  const { exit: exitAccount, pending: exiting } = useExitAccount()
+  const busy = isPending || exiting
 
   const enriched = workspaces.map((w) => ({
     ...w,
@@ -122,7 +135,7 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`Workspace atual: ${current.name}. Trocar de workspace`}
+          aria-label={inMasterEntry ? `Conta atual: ${current.name}` : `Workspace atual: ${current.name}. Trocar de workspace`}
           title={compact ? current.name : undefined}
           className={
             compact
@@ -147,7 +160,7 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
               Pro
             </Badge>
           )}
-          {isPending ? (
+          {busy ? (
             <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-slate" />
           ) : (
             !compact && <ChevronsUpDown className="h-3.5 w-3.5 flex-shrink-0 text-slate" />
@@ -157,7 +170,7 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
         <DropdownMenuContent align="start" side={compact ? 'right' : undefined} sideOffset={6} className="min-w-[230px]">
           <DropdownMenuGroup>
             <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate">
-              Workspaces
+              {inMasterEntry ? 'Conta do cliente' : 'Workspaces'}
             </DropdownMenuLabel>
 
             {enriched.map((ws) => (
@@ -180,20 +193,35 @@ export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, compact = fa
             ))}
           </DropdownMenuGroup>
 
-          <DropdownMenuSeparator />
+          {inMasterEntry && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="gap-2.5 py-2 text-slate" onClick={exitAccount} disabled={exiting}>
+                <span className="flex h-6 w-6 items-center justify-center">
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-sm">Voltar ao painel mestre</span>
+              </DropdownMenuItem>
+            </>
+          )}
 
-          <DropdownMenuItem
-            className="gap-2.5 py-2 text-slate"
-            onClick={() => setNewWsOpen(true)}
-          >
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-md"
-              style={{ border: '1px dashed rgb(var(--pf-line)/0.20)' }}
-            >
-              <Plus className="h-3 w-3" />
-            </span>
-            <span className="text-sm">Novo workspace</span>
-          </DropdownMenuItem>
+          {!isMaster && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="gap-2.5 py-2 text-slate"
+                onClick={() => setNewWsOpen(true)}
+              >
+                <span
+                  className="flex h-6 w-6 items-center justify-center rounded-md"
+                  style={{ border: '1px dashed rgb(var(--pf-line)/0.20)' }}
+                >
+                  <Plus className="h-3 w-3" />
+                </span>
+                <span className="text-sm">Novo workspace</span>
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

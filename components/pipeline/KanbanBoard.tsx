@@ -50,6 +50,8 @@ interface KanbanBoardProps {
   initialMembers?: { id: string; name: string }[]
   currentUserId?: string
   isAdmin?: boolean
+  /** Login mestre na conta de um cliente: não há "Minhas negociações". */
+  inMasterEntry?: boolean
 }
 
 type StatusFilter = 'all' | 'open' | 'won' | 'lost'
@@ -115,7 +117,7 @@ function replaceUrlOnly(params: URLSearchParams) {
   window.history.replaceState(null, '',rest ? `/pipeline?${rest}` : '/pipeline')
 }
 
-export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], currentUserId, isAdmin = false }: KanbanBoardProps) {
+export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], currentUserId, isAdmin = false, inMasterEntry = false }: KanbanBoardProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -575,7 +577,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
                     {selectedOwners.length !== 0 && <span className="w-3.5" />}
                     Todas as negociações
                   </button>
-                  {currentUserId && (
+                  {currentUserId && !inMasterEntry && (
                     <button
                       type="button"
                       onClick={selectMyDeals}

@@ -113,6 +113,10 @@ interface CalendarViewProps {
   members: { id: string; name: string }[]
   currentUserId: string
   isAdmin: boolean
+  /** Login mestre na conta de um cliente: não há "Minhas atividades". */
+  inMasterEntry: boolean
+  /** Responsável já marcado ao criar uma atividade. */
+  defaultAssigneeId: string
 }
 
 export function CalendarView({
@@ -124,21 +128,24 @@ export function CalendarView({
   members,
   currentUserId,
   isAdmin,
+  inMasterEntry,
+  defaultAssigneeId,
 }: CalendarViewProps) {
+  const initialAssignee: AssigneeFilter = inMasterEntry ? 'all' : 'me'
   const fmt = useFormatters()
   const timezone = fmt.timezone
 
   const [view, setView] = useState<CalendarViewMode>('week')
   const [selectedDay, setSelectedDay] = useState(initialDay)
-  const [assignee, setAssignee] = useState<AssigneeFilter>('me')
+  const [assignee, setAssignee] = useState<AssigneeFilter>(initialAssignee)
   const [activities, setActivities] = useState(initialActivities)
   const [loadError, setLoadError] = useState<string | null>(initialError)
   const [truncated, setTruncated] = useState(initialTruncated)
   const [isFetching, setIsFetching] = useState(false)
-  // Período/filtro a que `activities` e `loadError` se referem (o servidor carrega a semana de hoje, "Minhas").
+  // Período/filtro a que `activities` e `loadError` se referem (o servidor carrega a semana de hoje, com o filtro inicial).
   const [loadedKey, setLoadedKey] = useState(() => {
     const p = periodFor('week', initialDay)
-    return periodKey(p.from, p.to, 'me')
+    return periodKey(p.from, p.to, initialAssignee)
   })
   const [isPending, startTransition] = useTransition()
   const [now, setNow] = useState(() => new Date(initialNow))
@@ -337,12 +344,12 @@ export function CalendarView({
 
   const assigneeItems = useMemo(
     () => [
-      { value: 'me', label: 'Minhas atividades' },
+      ...(inMasterEntry ? [] : [{ value: 'me', label: 'Minhas atividades' }]),
       { value: 'all', label: isAdmin ? 'Todos os responsáveis' : 'Todas dos meus negócios' },
       { value: 'none', label: 'Sem responsável' },
       ...members.filter((m) => m.id !== currentUserId).map((m) => ({ value: m.id, label: m.name })),
     ],
-    [members, currentUserId, isAdmin]
+    [members, currentUserId, isAdmin, inMasterEntry]
   )
 
   const busy = isFetching || isPending || stale
@@ -695,7 +702,7 @@ export function CalendarView({
         <QuickCreateActivityModal
           initialDay={createInitialDay}
           members={members}
-          currentUserId={currentUserId}
+          currentUserId={defaultAssigneeId}
           onClose={() => setShowCreateModal(false)}
           onCreated={() => {
             setShowCreateModal(false)

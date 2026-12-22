@@ -7,6 +7,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/supabase/workspace'
 import { HAS_WORKSPACE_COOKIE, safeNextPath } from '@/lib/supabase/middleware'
 import { acceptInvite } from '@/lib/actions/collaboration'
+import { closeMasterEntry, getPlatformAccess } from '@/lib/platform/access'
+import { MASTER_ENTRY_COOKIE, postLoginTarget } from '@/lib/platform/rules'
 import { checkRateLimitKey, LOGIN_FAILURE_LIMIT, peekRateLimitKey, resetRateLimitKey } from '@/lib/api/rate-limit'
 import {
   authErrorMessage,
@@ -30,6 +32,7 @@ async function clearWorkspaceCookies(): Promise<void> {
   const cookieStore = await cookies()
   cookieStore.delete(HAS_WORKSPACE_COOKIE)
   cookieStore.delete(ACTIVE_WORKSPACE_COOKIE)
+  cookieStore.delete(MASTER_ENTRY_COOKIE)
 }
 
 async function hasAnyWorkspace(userId: string): Promise<boolean> {
@@ -108,10 +111,10 @@ export async function signIn(
     redirect('/dashboard')
   }
 
-  // Sem workspace → onboarding direto (sem segundo redirecionamento do middleware).
-  if (!(await hasAnyWorkspace(data.user.id))) redirect('/onboarding')
-
-  redirect(destination ?? '/dashboard')
+  // Direto para a tela certa (sem segundo redirecionamento do middleware):
+  // sem workspace → onboarding; login mestre → painel mestre.
+  const [isMember, platform] = await Promise.all([hasAnyWorkspace(data.user.id), getPlatformAccess(data.user.id)])
+  redirect(postLoginTarget({ next: destination, isMember, isPlatformAdmin: platform.isPlatformAdmin }))
 }
 
 export async function signUp(
@@ -172,6 +175,7 @@ export async function signUp(
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient()
+  await closeMasterEntry(supabase)
   await supabase.auth.signOut()
   await clearWorkspaceCookies()
   const cookieStore = await cookies()
@@ -229,6 +233,7 @@ export async function completePasswordReset(
 
   // Fecha a sessão aberta pelo link e manda entrar com a senha nova.
   cookieStore.delete(RECOVERY_COOKIE)
+  await closeMasterEntry(supabase)
   await supabase.auth.signOut()
   await clearWorkspaceCookies()
   redirect('/login?senha=redefinida')

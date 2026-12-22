@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getActiveWorkspaceId } from '@/lib/supabase/workspace'
+import { getPlatformAccess } from '@/lib/platform/access'
+import { pickDefaultOwner } from '@/lib/platform/rules'
 import type { Database } from '@/types/supabase'
 
 /**
@@ -13,6 +15,10 @@ import type { Database } from '@/types/supabase'
  *   Membro → os próprios leads e negócios (e o que pende deles).
  * O banco aplica a mesma regra por RLS; estas guardas existem para responder
  * com uma mensagem clara antes de tentar a operação.
+ *
+ * Login mestre (equipe do CRM dentro da conta de um cliente): age como Admin,
+ * mas não faz parte da equipe da conta. Por isso `userId` serve para autoria
+ * (quem escreveu, quem mudou) e `defaultOwnerId` para responsável.
  */
 export type SessionContext = {
   /** Cliente com a sessão do usuário (respeita RLS). */
@@ -22,6 +28,10 @@ export type SessionContext = {
   workspaceId: string
   role: 'admin' | 'member'
   isAdmin: boolean
+  /** Está nesta conta pelo login mestre (e não como parte da equipe). */
+  isPlatformAdmin: boolean
+  /** Responsável padrão do que for criado: o próprio usuário; no login mestre, o dono da conta. */
+  defaultOwnerId: string
 }
 
 export type Guard = { ok: true; ctx: SessionContext } | { ok: false; error: string }
@@ -29,6 +39,31 @@ export type Guard = { ok: true; ctx: SessionContext } | { ok: false; error: stri
 export const NOT_AUTHENTICATED = 'Sua sessão expirou. Entre novamente.'
 export const NO_WORKSPACE = 'Nenhum workspace encontrado para a sua conta.'
 export const ADMIN_ONLY = 'Apenas administradores podem fazer isso.'
+/** Login mestre fora de qualquer conta (a entrada venceu ou foi encerrada em outra aba). */
+export const MASTER_ENTRY_CLOSED =
+  'Seu acesso a esta conta terminou. Volte ao painel mestre e entre de novo.'
+
+/** Dono da conta (se for da equipe) ou, na falta dele, o admin mais antigo. */
+async function accountOwnerId(workspaceId: string, fallbackUserId: string): Promise<string> {
+  const service = createServiceClient()
+  const [{ data: workspace }, { data: members }] = await Promise.all([
+    service.from('workspaces').select('owner_id').eq('id', workspaceId).maybeSingle(),
+    service.from('workspace_members').select('user_id, role, joined_at').eq('workspace_id', workspaceId),
+  ])
+  const ownerId = workspace?.owner_id ?? null
+  // Conta sem nenhum admin na equipe: fica o dono, e o banco responde se não aceitar.
+  return pickDefaultOwner(ownerId, members ?? []) ?? ownerId ?? fallbackUserId
+}
+
+/**
+ * Responsável padrão para o que o usuário criar neste workspace (para rotas que
+ * recebem o id; nas ações use `ctx.defaultOwnerId`). Quem é da equipe responde
+ * por si; pelo login mestre é o dono da conta, porque o banco só aceita como
+ * responsável quem faz parte da equipe.
+ */
+export async function getDefaultOwnerId(workspaceId: string, userId: string): Promise<string> {
+  return (await hasMasterEntry(workspaceId, userId)) ? accountOwnerId(workspaceId, userId) : userId
+}
 
 /** Contexto da sessão, resolvido uma vez por requisição. Devolve { error } sem sessão ou sem workspace. */
 export const getSessionContext = cache(async (): Promise<SessionContext | { error: string }> => {
@@ -42,28 +77,51 @@ export const getSessionContext = cache(async (): Promise<SessionContext | { erro
   try {
     workspaceId = await getActiveWorkspaceId()
   } catch {
-    return { error: NO_WORKSPACE }
+    const access = await getPlatformAccess(userId)
+    return { error: access.isPlatformAdmin ? MASTER_ENTRY_CLOSED : NO_WORKSPACE }
   }
 
-  // getActiveWorkspaceId já validou o vínculo; aqui só lemos o papel.
-  const service = createServiceClient()
-  const { data: member } = await service
-    .from('workspace_members')
-    .select('role')
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', userId)
-    .maybeSingle()
+  const email = typeof claims?.email === 'string' ? claims.email : ''
 
-  if (!member) return { error: NO_WORKSPACE }
+  // getActiveWorkspaceId já validou o vínculo; aqui só lemos o papel. As duas
+  // juntas, porque dentro de uma ação o cache do React não vale e a consulta do
+  // login mestre se repete: em paralelo ela não atrasa quem não é mestre.
+  const service = createServiceClient()
+  const [access, { data: member }] = await Promise.all([
+    getPlatformAccess(userId),
+    service
+      .from('workspace_members')
+      .select('role')
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ])
+
+  if (access.activeWorkspaceId === workspaceId) {
+    return {
+      supabase,
+      userId,
+      email,
+      workspaceId,
+      role: 'admin',
+      isAdmin: true,
+      isPlatformAdmin: true,
+      defaultOwnerId: await accountOwnerId(workspaceId, userId),
+    }
+  }
+
+  if (!member) return { error: access.isPlatformAdmin ? MASTER_ENTRY_CLOSED : NO_WORKSPACE }
 
   const role = member.role === 'admin' ? 'admin' : 'member'
   return {
     supabase,
     userId,
-    email: typeof claims?.email === 'string' ? claims.email : '',
+    email,
     workspaceId,
     role,
     isAdmin: role === 'admin',
+    isPlatformAdmin: false,
+    defaultOwnerId: userId,
   }
 })
 
@@ -82,7 +140,12 @@ export async function requireAdmin(message: string = ADMIN_ONLY): Promise<Guard>
   return { ok: true, ctx }
 }
 
-/** O usuário é admin do workspace informado? (para rotas que recebem o id) */
+/** A entrada mestre do usuário está aberta nesta conta? */
+async function hasMasterEntry(workspaceId: string, userId: string): Promise<boolean> {
+  return (await getPlatformAccess(userId)).activeWorkspaceId === workspaceId
+}
+
+/** O usuário é admin do workspace informado, ou está nele pelo login mestre? (para rotas que recebem o id) */
 export async function isWorkspaceAdmin(workspaceId: string, userId: string): Promise<boolean> {
   const service = createServiceClient()
   const { data } = await service
@@ -91,10 +154,10 @@ export async function isWorkspaceAdmin(workspaceId: string, userId: string): Pro
     .eq('workspace_id', workspaceId)
     .eq('user_id', userId)
     .maybeSingle()
-  return data?.role === 'admin'
+  return data?.role === 'admin' || (await hasMasterEntry(workspaceId, userId))
 }
 
-/** O usuário é membro (qualquer papel) do workspace informado? */
+/** O usuário é membro (qualquer papel) do workspace informado, ou está nele pelo login mestre? */
 export async function isWorkspaceMember(workspaceId: string, userId: string): Promise<boolean> {
   const service = createServiceClient()
   const { count } = await service
@@ -102,5 +165,5 @@ export async function isWorkspaceMember(workspaceId: string, userId: string): Pr
     .select('*', { count: 'exact', head: true })
     .eq('workspace_id', workspaceId)
     .eq('user_id', userId)
-  return (count ?? 0) > 0
+  return (count ?? 0) > 0 || (await hasMasterEntry(workspaceId, userId))
 }

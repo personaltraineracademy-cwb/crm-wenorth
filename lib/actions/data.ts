@@ -167,7 +167,7 @@ export async function importLeadsCSV(
 ): Promise<{ data?: ImportResult; error: string | null }> {
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, defaultOwnerId } = guard.ctx
 
   const result: ImportResult = {
     imported: 0,
@@ -278,7 +278,7 @@ export async function importLeadsCSV(
         name: fields.value.name ?? '',
         company: companyName || null,
         workspace_id: workspaceId,
-        owner_id: userId,
+        owner_id: defaultOwnerId,
       },
     })
   })

@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { getActiveWorkspaceForSync } from '@/lib/actions/collaboration'
-import { TAB_ID, WORKSPACE_CHANNEL, type WorkspaceChangeMessage } from '@/lib/workspace-broadcast'
+import { LEFT_TO_MASTER_PANEL, TAB_ID, WORKSPACE_CHANNEL, type WorkspaceChangeMessage } from '@/lib/workspace-broadcast'
 
 /**
  * O layout do app (menu, seletor, funis) não é refeito a cada navegação.
@@ -12,8 +12,17 @@ import { TAB_ID, WORKSPACE_CHANNEL, type WorkspaceChangeMessage } from '@/lib/wo
  * workspace, esta aba ficaria mostrando o menu antigo com dados do novo.
  * A cada navegação e ao voltar para a aba, confere no servidor e, se mudou,
  * atualiza o layout (ou cai no onboarding/login pelo caminho normal).
+ * No login mestre vale o mesmo para a conta do cliente: se a entrada venceu ou
+ * foi fechada em outra aba, esta sai das telas do cliente e vai ao painel mestre.
  */
-export function WorkspaceSync({ currentWorkspaceId }: { currentWorkspaceId: string }) {
+export function WorkspaceSync({
+  currentWorkspaceId,
+  isMaster = false,
+}: {
+  currentWorkspaceId: string
+  /** Login mestre: o aviso fala em "conta", que é a palavra do painel dele. */
+  isMaster?: boolean
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const firstRender = useRef(true)
@@ -53,8 +62,16 @@ export function WorkspaceSync({ currentWorkspaceId }: { currentWorkspaceId: stri
       channel = new BroadcastChannel(WORKSPACE_CHANNEL)
       channel.onmessage = (event: MessageEvent<Partial<WorkspaceChangeMessage>>) => {
         if (event.data?.from === TAB_ID) return
+        if (event.data?.workspaceId === LEFT_TO_MASTER_PANEL) {
+          // Vai direto ao painel: só atualizar mostraria a conta própria de um
+          // mestre que também tenha uma. O painel não ouve este canal: sem laço.
+          toast.message('Você saiu da conta em outra aba.')
+          router.replace('/master')
+          router.refresh()
+          return
+        }
         if (event.data?.workspaceId && event.data.workspaceId !== currentWorkspaceId) {
-          toast.message('Você trocou de workspace em outra aba. Esta tela foi atualizada.')
+          toast.message(`Você trocou de ${isMaster ? 'conta' : 'workspace'} em outra aba. Esta tela foi atualizada.`)
           router.refresh()
         }
       }
@@ -66,7 +83,7 @@ export function WorkspaceSync({ currentWorkspaceId }: { currentWorkspaceId: stri
       window.removeEventListener('focus', onFocus)
       channel?.close()
     }
-  }, [pathname, currentWorkspaceId, router])
+  }, [pathname, currentWorkspaceId, isMaster, router])
 
   return null
 }

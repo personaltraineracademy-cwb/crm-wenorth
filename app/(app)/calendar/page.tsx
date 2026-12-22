@@ -16,7 +16,12 @@ export default async function CalendarPage() {
   const weekStart = startOfWeek(today, 1)
 
   const [activitiesRes, membersRes] = await Promise.all([
-    getCalendarActivities({ from: weekStart, to: addDays(weekStart, 6) }),
+    getCalendarActivities({
+      from: weekStart,
+      to: addDays(weekStart, 6),
+      // O login mestre não é responsável por nada na conta: começa com todos.
+      assignee: ctx.isPlatformAdmin ? 'all' : undefined,
+    }),
     getCalendarMembers(),
   ])
 
@@ -40,6 +45,8 @@ export default async function CalendarPage() {
         members={membersRes.data ?? []}
         currentUserId={ctx.userId}
         isAdmin={ctx.isAdmin}
+        inMasterEntry={ctx.isPlatformAdmin}
+        defaultAssigneeId={ctx.defaultOwnerId}
       />
     </div>
   )

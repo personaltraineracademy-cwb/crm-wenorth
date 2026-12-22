@@ -50,7 +50,7 @@ export default async function InboxPage({ searchParams }: InboxPageProps) {
   const initialConversations = [...page.data, ...leadConversations.data.filter((c) => !known.has(c.id))]
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100dvh-64px)] overflow-hidden">
+    <div className="flex-1 flex flex-col h-[calc(100dvh_-_64px_-_var(--master-banner-h,0px))] overflow-hidden">
       <InboxView
         initialConversations={initialConversations}
         workspaceId={workspaceId}

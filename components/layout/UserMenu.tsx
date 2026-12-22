@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { LogOut, Settings, UserRound } from 'lucide-react'
+import { LogOut, Settings, ShieldCheck, UserRound } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -18,6 +18,8 @@ interface UserMenuProps {
   user: { name: string; email: string } | null
   /** Menu lateral recolhido: só o avatar. */
   compact?: boolean
+  /** Login mestre: mostra o atalho para o painel mestre. */
+  isMaster?: boolean
 }
 
 function getInitials(name: string): string {
@@ -31,7 +33,7 @@ function getInitials(name: string): string {
     .toUpperCase()
 }
 
-export function UserMenu({ user, compact = false }: UserMenuProps) {
+export function UserMenu({ user, compact = false, isMaster = false }: UserMenuProps) {
   const router = useRouter()
   const displayName = user?.name ?? 'Usuário'
   const displayEmail = user?.email ?? ''
@@ -77,6 +79,12 @@ export function UserMenu({ user, compact = false }: UserMenuProps) {
             <Settings className="h-4 w-4 text-slate" />
             <span>Configurações</span>
           </DropdownMenuItem>
+          {isMaster && (
+            <DropdownMenuItem className="gap-2.5 py-2 text-sm" onClick={() => router.push('/master')}>
+              <ShieldCheck className="h-4 w-4 text-slate" />
+              <span>Painel mestre</span>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem

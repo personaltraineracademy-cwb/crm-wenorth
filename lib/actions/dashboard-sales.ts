@@ -3,6 +3,7 @@
 import { requireMember } from '@/lib/auth/guards'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { getWorkspaceLocaleById } from '@/lib/supabase/workspace-locale'
+import { loadMasterNames } from '@/lib/platform/access'
 import { loadMemberNames } from '@/lib/services/dashboard-people'
 import {
   buildSalesInsights,
@@ -89,7 +90,7 @@ async function loadDeals(
 export async function getSalesInsights(query: OverviewQuery): Promise<SalesInsightsData> {
   const { supabase, workspaceId, range, isAdmin, userId } = await loadContext(query)
 
-  const [pipelinesResult, stagesResult, dealsResult, users] = await Promise.all([
+  const [pipelinesResult, stagesResult, dealsResult, members, masters] = await Promise.all([
     fetchAllRows<SalesPipeline>((from, to) =>
       supabase.from('pipelines').select('id, name').eq('workspace_id', workspaceId)
         .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)
@@ -100,6 +101,7 @@ export async function getSalesInsights(query: OverviewQuery): Promise<SalesInsig
     ),
     loadDeals(supabase, workspaceId, query.pipelineId),
     loadMemberNames(supabase, workspaceId),
+    loadMasterNames(workspaceId),
   ])
   if (pipelinesResult.error || stagesResult.error) {
     console.error('[dashboard-vendas] funis', pipelinesResult.error ?? stagesResult.error)
@@ -149,7 +151,8 @@ export async function getSalesInsights(query: OverviewQuery): Promise<SalesInsig
     history,
     stages,
     pipelines,
-    users,
+    // Só para dar nome às atividades: o login mestre registra, mas não é vendedor.
+    users: [...members, ...masters],
     // Com um funil escolhido, só as tarefas dos negócios dele; os registros de contato não têm funil.
     dealActivities: dealActivitiesResult.data
       .filter((a) => !query.pipelineId || dealIds.has(a.deal_id))

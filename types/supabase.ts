@@ -1795,6 +1795,80 @@ export type Database = {
           },
         ]
       }
+      platform_access_sessions: {
+        Row: {
+          admin_email: string
+          admin_id: string | null
+          ended_at: string | null
+          ended_reason: string | null
+          entered_at: string
+          expires_at: string
+          id: string
+          workspace_id: string | null
+          workspace_name: string
+        }
+        Insert: {
+          admin_email: string
+          admin_id?: string | null
+          ended_at?: string | null
+          ended_reason?: string | null
+          entered_at?: string
+          expires_at: string
+          id?: string
+          workspace_id?: string | null
+          workspace_name: string
+        }
+        Update: {
+          admin_email?: string
+          admin_id?: string | null
+          ended_at?: string | null
+          ended_reason?: string | null
+          entered_at?: string
+          expires_at?: string
+          id?: string
+          workspace_id?: string | null
+          workspace_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_access_sessions_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "auth_user_emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_access_sessions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "auth_user_emails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       playbook_activities: {
         Row: {
           action_label: string | null
@@ -2286,6 +2360,45 @@ export type Database = {
         Args: { p_connection_id: string; p_patch: Json }
         Returns: undefined
       }
+      platform_access_history: {
+        Args: { p_limit?: number }
+        Returns: {
+          admin_email: string
+          ended_at: string | null
+          ended_reason: string | null
+          entered_at: string
+          expires_at: string
+          id: string
+          workspace_id: string | null
+          workspace_name: string
+        }[]
+      }
+      platform_accounts: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          is_test: boolean
+          last_activity_at: string | null
+          leads: number
+          leads_30d: number
+          members: number
+          name: string
+          open_deals: number
+          open_value: number
+          owner_email: string | null
+          owner_last_sign_in_at: string | null
+          owner_name: string | null
+          plan: string
+          whatsapp_connected: boolean
+          won_deals_30d: number
+        }[]
+      }
+      platform_active_workspace: { Args: never; Returns: string | null }
+      platform_enter: { Args: { p_workspace_id: string }; Returns: string }
+      platform_exit: { Args: never; Returns: undefined }
+      platform_is_admin: { Args: never; Returns: boolean }
+      platform_visible_profile_ids: { Args: never; Returns: string[] }
       route_new_conversation: {
         Args: {
           p_contact_name?: string | null

@@ -30,6 +30,7 @@ painel de resultados e Meta Ads, tudo num só lugar.
 - [Tour pelas telas](#tour-pelas-telas)
 - [Como funciona por dentro](#como-funciona-por-dentro)
 - [Planos](#planos)
+- [Login mestre](#login-mestre)
 - [Rodar no seu computador](#rodar-no-seu-computador)
 - [Variáveis de configuração](#variáveis-de-configuração)
 - [Publicar numa VM (produção atual)](#publicar-numa-vm-produção-atual)
@@ -184,6 +185,33 @@ O pagamento usa o Stripe Checkout, e o cliente troca ou cancela o plano pelo por
 
 ---
 
+## Login mestre
+
+É o login da equipe do CRM para acompanhar as contas dos clientes. Quem tem esse acesso cai em **`/master`** depois de entrar; para qualquer outro login a página não existe (404).
+
+| No painel mestre | Dentro da conta de um cliente |
+|---|---|
+| Todas as contas: dono, plano, última atividade, leads, negócios, equipe e WhatsApp | Vê e faz tudo o que o administrador da conta faz |
+| Busca, ordenação e contas de teste separadas | Faixa fixa no topo com o nome da conta e o botão de voltar |
+| Últimos acessos: quem entrou, em qual conta e por quanto tempo | O que ele escreve sai com o nome dele; o que ele cria fica com o dono da conta |
+
+**Regras, todas garantidas pelo banco:**
+
+- **Uma conta por vez.** Fora dela o mestre não lê nem grava nada. A entrada vale 12 horas e só no navegador que entrou: com o mesmo login em dois aparelhos, uma tela antiga nunca grava na conta errada. Para duas pessoas trabalharem ao mesmo tempo, crie um login mestre para cada uma.
+- **Não faz parte da equipe do cliente:** não ocupa vaga do plano nem aparece na lista de membros.
+- **Só olhar não muda nada:** abrir uma conversa não zera as não lidas nem envia os tiques azuis.
+- **O registro de acessos não pode ser editado nem apagado pelo app.**
+- **Ninguém vira mestre pelo app.** Só com SQL direto no banco:
+
+```sql
+-- dar o acesso (o usuário precisa existir)
+insert into public.platform_admins (user_id) select id from auth.users where email = 'pessoa@empresa.com';
+-- tirar o acesso (vale na hora, mesmo com uma conta aberta)
+delete from public.platform_admins where user_id = (select id from auth.users where email = 'pessoa@empresa.com');
+```
+
+---
+
 ## Rodar no seu computador
 
 **Você vai precisar de:** Node.js 22, npm, Docker (para o Supabase local) e a [CLI do Supabase](https://supabase.com/docs/guides/cli).
@@ -287,7 +315,7 @@ O repositório já vem preparado: Node 22 (`package.json`) e funções em Montre
 
 ## Banco de dados
 
-O banco é um **Postgres no Supabase**. Toda a estrutura está em [`supabase/migrations/`](supabase/migrations): são 58 arquivos SQL aplicados em ordem.
+O banco é um **Postgres no Supabase**. Toda a estrutura está em [`supabase/migrations/`](supabase/migrations): são 60 arquivos SQL aplicados em ordem.
 
 ```mermaid
 erDiagram
@@ -305,7 +333,7 @@ erDiagram
     WORKSPACES ||--o{ META_ADS_INSIGHTS_DAILY : "resultados Meta"
 ```
 
-- **Isolamento:** toda tabela tem regras de acesso (RLS). Quem não é membro do workspace não lê nem escreve nada dele.
+- **Isolamento:** toda tabela tem regras de acesso (RLS). Quem não é membro do workspace não lê nem escreve nada dele. A única exceção é o [login mestre](#login-mestre), na conta em que ele entrou.
 - **Agendamentos:** o `pg_cron` dispara lembretes de atividades, a sincronização do WhatsApp e a do Meta Ads (de hora em hora).
 - **Tempo real:** conversas e mensagens chegam na tela sem recarregar (Supabase Realtime).
 
@@ -385,6 +413,7 @@ crm-wenorth/
 │   ├── (landing)/      → site público: início, preços, privacidade
 │   ├── (auth)/         → entrar, cadastro, senha, convite, boas-vindas
 │   ├── (app)/          → o CRM: dashboard, inbox, leads, pipeline, calendar, settings
+│   ├── (platform)/     → painel do login mestre
 │   ├── (developers)/   → documentação da API
 │   └── api/            → webhooks (WhatsApp, Stripe, formulários), cron e API pública
 ├── components/         → peças de tela por área (pipeline, dashboard, inbox, settings…)

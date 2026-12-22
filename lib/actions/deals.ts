@@ -414,7 +414,7 @@ export async function createDeal(input: CreateDealInput): Promise<{ error?: stri
 
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, userId, defaultOwnerId } = guard.ctx
   const data = parsed.data
 
   const stage = await findStageInPipeline(supabase, workspaceId, data.pipeline_id, data.stage_id)
@@ -432,7 +432,7 @@ export async function createDeal(input: CreateDealInput): Promise<{ error?: stri
     stage_id: data.stage_id,
     lost_reason: stage.status_kind === 'lost' ? (data.lost_reason ?? null) : null,
     workspace_id: workspaceId,
-    owner_id: userId,
+    owner_id: defaultOwnerId,
   }
 
   const { data: created, error } = await supabase.from('deals').insert(insert).select('*').single()
@@ -460,7 +460,7 @@ export async function createDealFromLead(input: {
 
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, userId, defaultOwnerId } = guard.ctx
 
   const { data: lead } = await supabase
     .from('leads')
@@ -505,7 +505,7 @@ export async function createDealFromLead(input: {
       pipeline_id: pipelineId,
       stage_id: stages[0].id,
       workspace_id: workspaceId,
-      owner_id: userId,
+      owner_id: defaultOwnerId,
     })
     .select('*')
     .single()

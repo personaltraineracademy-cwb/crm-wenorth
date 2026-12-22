@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAppUrl } from '@/lib/app-url'
-import { isWorkspaceAdmin } from '@/lib/auth/guards'
+import { getDefaultOwnerId, isWorkspaceAdmin } from '@/lib/auth/guards'
 import { safeEqual } from '@/lib/channels/inbound'
 import { canConnectChannel, isConnectedElsewhere } from '@/lib/channels/limits'
 import {
@@ -36,7 +36,7 @@ function friendlyFailure(error: unknown): string {
  * Registra a falha sem estragar um canal que já funciona: se o WhatsApp do
  * workspace está conectado, ele continua conectado (só a nova tentativa falhou).
  */
-async function recordFailure(workspaceId: string, userId: string, message: string) {
+async function recordFailure(workspaceId: string, connectedBy: string, message: string) {
   const service = createServiceClient()
   const { data: existing } = await service
     .from('channel_connections')
@@ -57,7 +57,7 @@ async function recordFailure(workspaceId: string, userId: string, message: strin
     return
   }
   await service.from('channel_connections').insert({
-    connected_by: userId,
+    connected_by: connectedBy,
     error_message: message,
     provider: 'whatsapp_cloud',
     status: 'error',
@@ -92,6 +92,8 @@ export async function GET(req: NextRequest) {
     const denied = searchParams.get('error') === 'access_denied' || searchParams.get('error_reason') === 'user_denied'
     return done(appUrl, `error=${denied || !searchParams.get('error') ? 'whatsapp_cloud_denied' : 'whatsapp_cloud_onboarding_failed'}`)
   }
+
+  const connectedBy = await getDefaultOwnerId(workspaceId, userId)
 
   const hints = {
     businessId: searchParams.get('business_id') ?? searchParams.get('businessId'),
@@ -155,7 +157,7 @@ export async function GET(req: NextRequest) {
       account_avatar: null,
       account_handle: asset.displayPhoneNumber,
       account_name: asset.verifiedName || asset.wabaName || 'WhatsApp Business',
-      connected_by: userId,
+      connected_by: connectedBy,
       error_message: null,
       external_config: externalConfig,
       status: 'connected' as const,
@@ -172,14 +174,14 @@ export async function GET(req: NextRequest) {
     if (saveError?.code === 'PF004') return done(appUrl, 'error=channel_limit_reached')
     if (saveError) {
       console.error('[WhatsApp Cloud] Não foi possível salvar a conexão', saveError.code)
-      await recordFailure(workspaceId, userId, GENERIC_FAILURE)
+      await recordFailure(workspaceId, connectedBy, GENERIC_FAILURE)
       return done(appUrl, 'error=whatsapp_cloud_callback_failed')
     }
 
     return done(appUrl, 'success=whatsapp_cloud_connected')
   } catch (error) {
     console.error('[WhatsApp Cloud] Falha ao concluir a conexão')
-    await recordFailure(workspaceId, userId, friendlyFailure(error))
+    await recordFailure(workspaceId, connectedBy, friendlyFailure(error))
     return done(appUrl, 'error=whatsapp_cloud_callback_failed')
   }
 }

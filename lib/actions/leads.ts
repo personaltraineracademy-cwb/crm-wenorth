@@ -285,7 +285,7 @@ export async function createLead(input: CreateLeadInput): Promise<{ error?: stri
 
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, defaultOwnerId } = guard.ctx
 
   if (!(await canAddLead(workspaceId))) return { error: LEAD_LIMIT_MESSAGE }
 
@@ -300,7 +300,7 @@ export async function createLead(input: CreateLeadInput): Promise<{ error?: stri
       company_id: company.id ?? null,
       company: company.name ?? null,
       workspace_id: workspaceId,
-      owner_id: userId,
+      owner_id: defaultOwnerId,
     })
     .select('id')
     .single()

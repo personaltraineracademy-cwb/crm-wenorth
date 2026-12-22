@@ -137,7 +137,7 @@ async function getAccessibleConversation(conversationId: string) {
   if (!guard.ok) return { error: guard.error }
   if (!idSchema.safeParse(conversationId).success) return { error: 'Conversa não encontrada.' }
 
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, userId, defaultOwnerId, isPlatformAdmin } = guard.ctx
   const { data } = await supabase
     .from('conversations')
     .select('*')
@@ -146,7 +146,7 @@ async function getAccessibleConversation(conversationId: string) {
     .maybeSingle()
 
   if (!data) return { error: 'Conversa não encontrada ou você não tem acesso a ela.' }
-  return { conversation: data, supabase, workspaceId, userId }
+  return { conversation: data, supabase, workspaceId, userId, defaultOwnerId, isPlatformAdmin }
 }
 
 /**
@@ -282,6 +282,9 @@ export async function getMessages(
 export async function markConversationAsRead(conversationId: string): Promise<{ error: string | null }> {
   const access = await getAccessibleConversation(conversationId)
   if ('error' in access) return { error: access.error ?? 'Conversa não encontrada.' }
+  // Login mestre: olhar não pode mudar nada para o cliente. A conversa continua
+  // não lida para a equipe dele e o contato não vê os tiques azuis.
+  if (access.isPlatformAdmin) return { error: null }
   if (access.conversation.unread_count === 0) return { error: null }
 
   const { error } = await access.supabase
@@ -355,7 +358,7 @@ export async function createInboxContact(params: {
 
   const access = await getAccessibleConversation(input.conversationId)
   if ('error' in access) return { error: access.error }
-  const { supabase, workspaceId, userId, conversation } = access
+  const { supabase, workspaceId, defaultOwnerId, conversation } = access
   if (conversation.lead_id) return { error: 'Esta conversa já tem um lead vinculado.' }
 
   // Funil e etapa do workspace, e a etapa precisa ser do funil.
@@ -403,7 +406,7 @@ export async function createInboxContact(params: {
         whatsapp: phone ? `+${phone}` : null,
         instagram: instagramHandle,
         workspace_id: workspaceId,
-        owner_id: userId,
+        owner_id: defaultOwnerId,
         status: 'new' as const,
       })
       .select('id')
@@ -423,7 +426,7 @@ export async function createInboxContact(params: {
       stage_id: input.stageId,
       lead_id: leadId,
       workspace_id: workspaceId,
-      owner_id: userId,
+      owner_id: defaultOwnerId,
     })
     .select('id')
     .single()

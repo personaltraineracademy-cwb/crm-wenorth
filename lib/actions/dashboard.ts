@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { ADMIN_ONLY, requireAdmin, requireMember, type SessionContext } from '@/lib/auth/guards'
+import { loadMasterNames } from '@/lib/platform/access'
 import { fetchAllRows, fetchByIds } from '@/lib/supabase/fetch-all'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getWorkspaceLocaleById } from '@/lib/supabase/workspace-locale'
@@ -561,7 +562,7 @@ export interface DashboardBuilderOptions {
 export async function getDashboardBuilderData(dashboardId?: string, opts: DashboardBuilderOptions = {}): Promise<DashboardBuilderData> {
   const guard = await requireMember()
   if (!guard.ok) throw new Error(guard.error)
-  const { supabase, workspaceId, userId, isAdmin } = guard.ctx
+  const { supabase, workspaceId, userId, isAdmin, defaultOwnerId } = guard.ctx
 
   const now = new Date()
   const locale = await getWorkspaceLocaleById(workspaceId)
@@ -574,7 +575,7 @@ export async function getDashboardBuilderData(dashboardId?: string, opts: Dashbo
   // derrubar o resumo da tela.
   let dashboards: Dashboard[] = []
   try {
-    dashboards = await ensureDashboards(workspaceId, userId)
+    dashboards = await ensureDashboards(workspaceId, defaultOwnerId)
   } catch (error) {
     console.error('[dashboard] não foi possível garantir os painéis padrão', error)
   }
@@ -681,7 +682,7 @@ async function readDashboards(supabase: Db, workspaceId: string, fresh = false):
 async function insertTemplateDashboards(
   supabase: Db,
   workspaceId: string,
-  userId: string,
+  createdBy: string,
   templates: DashboardTemplate[],
   opts: { markDefault: boolean; pipelineIds?: string[]; defaultFilters?: DashboardFilters }
 ): Promise<{ id: string; template_key: string | null }[]> {
@@ -696,7 +697,7 @@ async function insertTemplateDashboards(
     default_filters: { ...(opts.defaultFilters ?? DEFAULT_FILTERS), pipelineIds } as Json,
     is_default: opts.markDefault && template.key === DEFAULT_TEMPLATE_KEY,
     sort_order: Math.max(0, TEMPLATES.findIndex((t) => t.key === template.key)),
-    created_by: userId,
+    created_by: createdBy,
   }))
 
   const { data, error } = await supabase
@@ -764,7 +765,7 @@ async function ensureSingleDefault(supabase: Db, workspaceId: string, list: Dash
  * chama já validou a sessão (requireMember) e o workspace vem SEMPRE do contexto
  * do servidor, nunca do cliente.
  */
-async function ensureDashboards(workspaceId: string, userId: string): Promise<Dashboard[]> {
+async function ensureDashboards(workspaceId: string, createdBy: string): Promise<Dashboard[]> {
   const supabase = createServiceClient()
   const existing = await readDashboards(supabase, workspaceId)
 
@@ -773,7 +774,7 @@ async function ensureDashboards(workspaceId: string, userId: string): Promise<Da
   // sozinho na próxima visita. A criação dos 8 é um único insert (tudo ou nada).
   let list = existing
   if (existing.length === 0) {
-    await insertTemplateDashboards(supabase, workspaceId, userId, TEMPLATES, { markDefault: true })
+    await insertTemplateDashboards(supabase, workspaceId, createdBy, TEMPLATES, { markDefault: true })
     list = await readDashboards(supabase, workspaceId, true)
   }
   return ensureSingleDefault(supabase, workspaceId, list)
@@ -809,7 +810,7 @@ export async function createDashboard(input: unknown): Promise<{ id?: string } &
   if (!guard.ok) return guard.result
   const parsed = DashboardInputSchema.safeParse(input)
   if (!parsed.success) return invalid(parsed.error)
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, defaultOwnerId } = guard.ctx
 
   // Marcar como padrão desmarca os outros no próprio banco (gatilho).
   const { count } = await supabase.from('dashboards').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId)
@@ -825,7 +826,7 @@ export async function createDashboard(input: unknown): Promise<{ id?: string } &
       default_filters: (parsed.data.defaultFilters ?? DEFAULT_FILTERS) as Json,
       is_default: parsed.data.isDefault ?? (count ?? 0) === 0,
       sort_order: count ?? 0,
-      created_by: userId,
+      created_by: defaultOwnerId,
     })
     .select('id')
     .single()
@@ -846,7 +847,7 @@ export async function createDashboardFromTemplate(input: unknown): Promise<{ id?
   if (!guard.ok) return guard.result
   const parsed = TemplateInputSchema.safeParse(input)
   if (!parsed.success) return invalid(parsed.error)
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, defaultOwnerId } = guard.ctx
   const template = TEMPLATES.find((t) => t.key === parsed.data.templateKey)
   if (!template) return fail('invalid', 'Modelo não encontrado.')
 
@@ -860,7 +861,7 @@ export async function createDashboardFromTemplate(input: unknown): Promise<{ id?
     const existing = await readDashboards(supabase, workspaceId)
     const already = existing.find((d) => d.template_key === template.key)
     if (already) return { id: already.id }
-    const inserted = await insertTemplateDashboards(supabase, workspaceId, userId, [template], {
+    const inserted = await insertTemplateDashboards(supabase, workspaceId, defaultOwnerId, [template], {
       markDefault: !existing.some((d) => d.is_default),
       pipelineIds,
       defaultFilters: parsed.data.defaultFilters,
@@ -918,7 +919,7 @@ export async function duplicateDashboard(id: string): Promise<{ id?: string } & 
   const guard = await adminGuard()
   if (!guard.ok) return guard.result
   if (!uuidSchema.safeParse(id).success) return fail('not_found', 'Painel não encontrado.')
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, defaultOwnerId } = guard.ctx
 
   const dashboard = await findDashboard(supabase, workspaceId, id)
   if (!dashboard) return fail('not_found', 'Painel não encontrado.')
@@ -943,7 +944,7 @@ export async function duplicateDashboard(id: string): Promise<{ id?: string } & 
       default_filters: sanitizeFilters(dashboard.default_filters) as Json,
       is_default: false,
       sort_order: count ?? 0,
-      created_by: userId,
+      created_by: defaultOwnerId,
     })
     .select('id')
     .single()
@@ -982,13 +983,13 @@ export async function restoreDefaultDashboards(confirm: true): Promise<{ id?: st
   if (confirm !== true) return fail('invalid', 'Confirmação necessária.')
   const guard = await adminGuard()
   if (!guard.ok) return guard.result
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, defaultOwnerId } = guard.ctx
 
   const { error } = await supabase.from('dashboards').delete().eq('workspace_id', workspaceId)
   if (error) return fail('failed', toUserMessage(error, 'Não foi possível restaurar os painéis.'))
 
   try {
-    await insertTemplateDashboards(supabase, workspaceId, userId, TEMPLATES, { markDefault: true })
+    await insertTemplateDashboards(supabase, workspaceId, defaultOwnerId, TEMPLATES, { markDefault: true })
     const list = await ensureSingleDefault(supabase, workspaceId, await readDashboards(supabase, workspaceId, true))
     revalidatePath('/dashboard')
     return { id: list.find((d) => d.is_default)?.id }
@@ -1345,7 +1346,8 @@ interface MetricSource {
 }
 
 async function getMetricSource(supabase: Db, workspaceId: string, users: DashboardUser[], timezone: string, now: Date): Promise<MetricSource> {
-  const [deals, leads, activities, dealActivities, pipelines, tags, dealTags] = await Promise.all([
+  const [masters, deals, leads, activities, dealActivities, pipelines, tags, dealTags] = await Promise.all([
+    loadMasterNames(workspaceId),
     fetchAllRows<DealRow>((from, to) => supabase.from('deals').select('*').eq('workspace_id', workspaceId).order('id', { ascending: true }).range(from, to)),
     fetchAllRows<LeadRow>((from, to) => supabase.from('leads').select('*').eq('workspace_id', workspaceId).order('id', { ascending: true }).range(from, to)),
     fetchAllRows<ActivityRow>((from, to) => supabase.from('activities').select('*').eq('workspace_id', workspaceId).order('id', { ascending: true }).range(from, to)),
@@ -1386,7 +1388,8 @@ async function getMetricSource(supabase: Db, workspaceId: string, users: Dashboa
     stages: stages.data,
     tags: tags.data,
     tagIdsByDeal,
-    users,
+    // Só para dar nome ao que o login mestre fez; na lista de vendedores ele não entra.
+    users: [...users, ...masters.map((m) => ({ ...m, role: 'admin' }))],
     timezone,
     today: todayKey(timezone, now),
   }

@@ -6,6 +6,8 @@ import {
   HAS_WORKSPACE_COOKIE,
   HAS_WORKSPACE_MAX_AGE,
 } from '@/lib/supabase/middleware'
+import { appRouteTarget, loadPlatformAccess, MASTER_ENTRY_COOKIE } from '@/lib/platform/rules'
+import type { Database } from '@/types/supabase'
 
 // Rotas que exigem sessão.
 const AUTH_REQUIRED = [
@@ -17,9 +19,11 @@ const AUTH_REQUIRED = [
   '/onboarding',
   '/calendar',
   '/inbox',
+  '/master',
 ]
-// Rotas que, além da sessão, exigem pertencer a algum workspace.
-const WORKSPACE_REQUIRED = AUTH_REQUIRED.filter((r) => r !== '/onboarding')
+// Rotas que, além da sessão, exigem pertencer a algum workspace. O painel
+// mestre confere sozinho quem pode abrir (404 para quem não é mestre).
+const WORKSPACE_REQUIRED = AUTH_REQUIRED.filter((r) => r !== '/onboarding' && r !== '/master')
 
 // Rotas de máquina: autenticam sozinhas (token da API, segredo do cron,
 // assinatura do webhook) e não usam cookie de sessão. Passam direto.
@@ -29,13 +33,16 @@ function matches(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`)
 }
 
-async function userHasWorkspace(userId: string): Promise<boolean> {
-  const service = createServiceClient(
+function serviceClient() {
+  return createServiceClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { persistSession: false } }
   )
-  const { count, error } = await service
+}
+
+async function userHasWorkspace(userId: string): Promise<boolean> {
+  const { count, error } = await serviceClient()
     .from('workspace_members')
     .select('*', { count: 'exact', head: true })
     .eq('user_id', userId)
@@ -43,6 +50,32 @@ async function userHasWorkspace(userId: string): Promise<boolean> {
   // sem workspace, manda para o onboarding.
   if (error) return true
   return (count ?? 0) > 0
+}
+
+/**
+ * Para onde mandar quem abriu uma tela do app ou o onboarding (null = segue).
+ * O login mestre só é consultado para quem não faz parte de nenhuma equipe.
+ */
+async function resolveTarget(
+  area: 'app' | 'onboarding',
+  userId: string,
+  entryId: string | null,
+  isServerAction: boolean
+) {
+  const isMember = await userHasWorkspace(userId)
+  const platform = isMember ? null : await loadPlatformAccess(serviceClient(), userId, entryId)
+  return {
+    isMember,
+    target: appRouteTarget(
+      area,
+      {
+        isMember,
+        isPlatformAdmin: platform?.isPlatformAdmin ?? false,
+        hasOpenEntry: Boolean(platform?.activeWorkspaceId),
+      },
+      { isServerAction }
+    ),
+  }
 }
 
 /**
@@ -88,7 +121,8 @@ export async function middleware(request: NextRequest) {
   // A própria ação confere a sessão e responde "Sua sessão expirou. Entre
   // novamente."; o redirecionamento devolvia uma página de login no lugar do
   // resultado e a tela quebrava. Toda ação tem a sua guarda: nada fica aberto.
-  if (!user && request.method === 'POST' && request.headers.has('next-action')) return supabaseResponse
+  const isServerAction = request.method === 'POST' && request.headers.has('next-action')
+  if (!user && isServerAction) return supabaseResponse
 
   // Sem sessão → login, guardando o caminho E os parâmetros para voltar depois.
   if (needsAuth && !user) {
@@ -105,12 +139,14 @@ export async function middleware(request: NextRequest) {
     return redirectTo(request, target, supabaseResponse)
   }
 
-  // /onboarding: quem já tem workspace volta para o app. Aqui sempre consulta
-  // o banco (nunca o cookie), para não criar laço quando o cookie está velho.
+  const masterEntryId = request.cookies.get(MASTER_ENTRY_COOKIE)?.value ?? null
+
+  // /onboarding: quem já tem workspace volta para o app, e o login mestre vai
+  // para o painel dele. Aqui sempre consulta o banco (nunca o cookie), para não
+  // criar laço quando o cookie está velho.
   if (matches(pathname, '/onboarding')) {
-    if (await userHasWorkspace(user.id)) {
-      return redirectTo(request, '/dashboard', supabaseResponse)
-    }
+    const { target } = await resolveTarget('onboarding', user.id, masterEntryId, isServerAction)
+    if (target) return redirectTo(request, target, supabaseResponse)
     supabaseResponse.cookies.delete(HAS_WORKSPACE_COOKIE)
     return supabaseResponse
   }
@@ -118,20 +154,24 @@ export async function middleware(request: NextRequest) {
   // Rotas do app: precisa ter workspace. O cookie é só um atalho para não
   // consultar o banco a cada navegação; ele guarda o id do usuário e dura
   // poucos minutos. A autorização de verdade é feita nas páginas/ações.
+  // Entrada mestre não grava o cookie: ela vence, e o próximo clique já percebe.
   if (needsWorkspace) {
     const cached = request.cookies.get(HAS_WORKSPACE_COOKIE)?.value === user.id
     if (!cached) {
-      if (!(await userHasWorkspace(user.id))) {
-        const response = redirectTo(request, '/onboarding', supabaseResponse)
+      const { isMember, target } = await resolveTarget('app', user.id, masterEntryId, isServerAction)
+      if (target) {
+        const response = redirectTo(request, target, supabaseResponse)
         response.cookies.delete(HAS_WORKSPACE_COOKIE)
         return response
       }
-      supabaseResponse.cookies.set(HAS_WORKSPACE_COOKIE, user.id, {
-        maxAge: HAS_WORKSPACE_MAX_AGE,
-        httpOnly: true,
-        sameSite: 'lax',
-        path: '/',
-      })
+      if (isMember) {
+        supabaseResponse.cookies.set(HAS_WORKSPACE_COOKIE, user.id, {
+          maxAge: HAS_WORKSPACE_MAX_AGE,
+          httpOnly: true,
+          sameSite: 'lax',
+          path: '/',
+        })
+      }
     }
   }
 

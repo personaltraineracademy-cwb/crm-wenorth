@@ -21,6 +21,10 @@ interface SidebarProps {
   inboxUnreadCount: number
   /** Papel lido no servidor: só admin vê "Criar novo funil". */
   isAdmin: boolean
+  /** O login é o mestre (equipe do CRM). */
+  isMaster: boolean
+  /** Está dentro da conta de um cliente pelo login mestre. */
+  inMasterEntry: boolean
   initialCollapsed?: boolean
   initialNotifications: InboxNotification[]
   initialUnreadCount: number
@@ -33,6 +37,8 @@ export function Sidebar({
   pipelines,
   inboxUnreadCount,
   isAdmin,
+  isMaster,
+  inMasterEntry,
   initialCollapsed = false,
   initialNotifications,
   initialUnreadCount,
@@ -66,7 +72,7 @@ export function Sidebar({
   return (
     <>
     <aside
-      className="sticky top-0 hidden h-screen flex-shrink-0 flex-col bg-sidebar-bg transition-[width] duration-200 ease-out lg:flex"
+      className="sticky top-0 hidden h-full flex-shrink-0 flex-col bg-sidebar-bg transition-[width] duration-200 ease-out lg:flex"
       style={{
         width: collapsed ? 76 : 'var(--sidebar-w)',
         borderRight: '1px solid rgb(var(--pf-line)/0.08)',
@@ -128,9 +134,11 @@ export function Sidebar({
           <WorkspaceSwitcher
             workspaces={workspaces}
             currentWorkspaceId={currentWorkspaceId}
+            isMaster={isMaster}
+            inMasterEntry={inMasterEntry}
           />
           <div className="my-1.5 h-px" style={{ background: 'rgb(var(--pf-line)/0.07)' }} />
-          <UserMenu user={user} />
+          <UserMenu user={user} isMaster={isMaster} />
         </div>
       )}
       {collapsed && (
@@ -162,8 +170,14 @@ export function Sidebar({
           <div className="my-1 h-px w-8" style={{ background: 'rgb(var(--pf-line)/0.07)' }} />
 
           {/* Recolhido também deixa trocar de workspace e abrir a conta (perfil, sair). */}
-          <WorkspaceSwitcher workspaces={workspaces} currentWorkspaceId={currentWorkspaceId} compact />
-          <UserMenu user={user} compact />
+          <WorkspaceSwitcher
+            workspaces={workspaces}
+            currentWorkspaceId={currentWorkspaceId}
+            isMaster={isMaster}
+            inMasterEntry={inMasterEntry}
+            compact
+          />
+          <UserMenu user={user} isMaster={isMaster} compact />
         </div>
       )}
     </aside>

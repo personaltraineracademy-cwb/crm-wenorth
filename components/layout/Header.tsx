@@ -25,6 +25,10 @@ interface HeaderProps {
   inboxUnreadCount: number
   /** Papel lido no servidor: só admin vê "Criar novo funil". */
   isAdmin: boolean
+  /** O login é o mestre (equipe do CRM). */
+  isMaster: boolean
+  /** Está dentro da conta de um cliente pelo login mestre. */
+  inMasterEntry: boolean
 }
 
 export function Header({
@@ -36,6 +40,8 @@ export function Header({
   pipelines,
   inboxUnreadCount,
   isAdmin,
+  isMaster,
+  inMasterEntry,
 }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -131,9 +137,11 @@ export function Header({
               <WorkspaceSwitcher
                 workspaces={workspaces}
                 currentWorkspaceId={currentWorkspaceId}
+                isMaster={isMaster}
+                inMasterEntry={inMasterEntry}
               />
               <div className="my-1.5 h-px" style={{ background: 'rgb(var(--pf-line)/0.07)' }} />
-              <UserMenu user={user} />
+              <UserMenu user={user} isMaster={isMaster} />
             </div>
           </div>
         </SheetContent>

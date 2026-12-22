@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { acceptInvite, type AcceptInviteErrorCode } from '@/lib/actions/collaboration'
 import { FREE_MEMBER_LIMIT } from '@/lib/limits'
+import { closeMasterEntry, getPlatformAccess } from '@/lib/platform/access'
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
@@ -23,6 +24,7 @@ const ACCEPT_ERRORS: Record<AcceptInviteErrorCode, string> = {
   'outro-email': 'Este convite foi enviado para outro e-mail. Entre com a conta desse e-mail para aceitar.',
   limite:
     'O workspace atingiu o limite de pessoas do plano Free. Peça ao administrador para liberar uma vaga ou fazer upgrade para o Pro.',
+  mestre: 'O login mestre não aceita convites. Para ver esta conta, entre pelo painel mestre.',
   falha: 'Não foi possível aceitar o convite agora. Tente de novo em instantes.',
 }
 
@@ -131,6 +133,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
     const switchAccount = async () => {
       'use server'
       const client = await createClient()
+      await closeMasterEntry(client)
       await client.auth.signOut()
       redirect(`/login?next=${encodeURIComponent(invitePath)}`)
     }
@@ -163,6 +166,11 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
         </Card>
       </div>
     )
+  }
+
+  // Login mestre: não entra na equipe de ninguém (acceptInvite também recusa).
+  if ((await getPlatformAccess(user.id)).isPlatformAdmin) {
+    return <InviteError message={ACCEPT_ERRORS.mestre} loggedIn />
   }
 
   // Aviso antecipado do limite do plano (o banco também barra no aceite).

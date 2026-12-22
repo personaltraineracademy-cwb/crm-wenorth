@@ -47,7 +47,7 @@ function json(body: Record<string, unknown>, status = 200) {
 export async function POST(request: NextRequest) {
   const guard = await requireAdmin(ADMIN_ONLY)
   if (!guard.ok) return json({ error: guard.error }, 403)
-  const { workspaceId, userId } = guard.ctx
+  const { workspaceId, defaultOwnerId } = guard.ctx
 
   if (!isWahaConfigured()) return json({ state: 'not_configured', error: NOT_AVAILABLE }, 503)
 
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
         workspace_id: workspaceId,
         provider: 'whatsapp_waha',
         status: 'disconnected',
-        connected_by: userId,
+        connected_by: defaultOwnerId,
         account_name: 'WhatsApp',
         external_config: { sessionName: wahaSessionName(id) },
       })
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
     const pairing: Partial<WahaChannelConfig> = {
       sessionName,
       pairingStartedAt: new Date().toISOString(),
-      pairingBy: userId,
+      pairingBy: defaultOwnerId,
       needsQr: false,
       limitHold: false,
       ...(fresh ? { phone: null, acceptFrom: null, lastSyncAt: null } : {}),

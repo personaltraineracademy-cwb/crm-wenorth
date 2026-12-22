@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export async function POST() {
   const guard = await requireAdmin('Apenas administradores podem conectar canais.')
   if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: 403 })
-  const { workspaceId, userId } = guard.ctx
+  const { workspaceId, defaultOwnerId } = guard.ctx
   // Canal só é gravado pelo servidor (o banco não aceita escrita do usuário).
   const supabase = createServiceClient()
 
@@ -36,7 +36,7 @@ export async function POST() {
   if (!connection) {
     const { data: created } = await supabase
       .from('channel_connections')
-      .insert({ workspace_id: workspaceId, provider: 'whatsapp_zapi', status: 'disconnected', connected_by: userId })
+      .insert({ workspace_id: workspaceId, provider: 'whatsapp_zapi', status: 'disconnected', connected_by: defaultOwnerId })
       .select('id')
       .single()
     if (!created) return NextResponse.json({ error: 'Não foi possível criar a conexão.' }, { status: 500 })

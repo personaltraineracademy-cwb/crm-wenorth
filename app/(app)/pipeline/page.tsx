@@ -63,6 +63,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           initialMembers={membersRes.data ?? []}
           currentUserId={session.userId}
           isAdmin={session.isAdmin}
+          inMasterEntry={session.isPlatformAdmin}
         />
       </Suspense>
     </div>

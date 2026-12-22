@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAppUrl } from '@/lib/app-url'
-import { isWorkspaceAdmin } from '@/lib/auth/guards'
+import { getDefaultOwnerId, isWorkspaceAdmin } from '@/lib/auth/guards'
 import { canConnectChannel, isConnectedElsewhere } from '@/lib/channels/limits'
 import { INSTAGRAM_STATE_COOKIE, verifyOAuthState } from '@/lib/channels/oauth-state'
 import { createClient } from '@/lib/supabase/server'
@@ -159,7 +159,12 @@ export async function GET(req: NextRequest) {
       ? await service.from('channel_connections').update(fields).eq('id', existing.id).eq('workspace_id', workspaceId)
       : await service
           .from('channel_connections')
-          .insert({ ...fields, workspace_id: workspaceId, provider: 'instagram', connected_by: userId })
+          .insert({
+            ...fields,
+            workspace_id: workspaceId,
+            provider: 'instagram',
+            connected_by: await getDefaultOwnerId(workspaceId, userId),
+          })
 
     // 23505: o índice único do banco recusou (a conta foi conectada em outro workspace ao mesmo tempo).
     if (saveError?.code === '23505') return done(appUrl, 'error=account_connected_elsewhere')

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getSessionContext, NO_WORKSPACE } from '@/lib/auth/guards'
+import { getSessionContext, NOT_AUTHENTICATED } from '@/lib/auth/guards'
 import { settingsGetCustomFields } from '@/lib/actions/custom-fields'
 import { CustomFieldsManager } from '@/components/settings/CustomFieldsManager'
 import type { CustomFieldEntity } from '@/types/supabase'
@@ -10,7 +10,7 @@ const ENTITY_TYPES: CustomFieldEntity[] = ['contact', 'company', 'deal']
 
 export default async function CustomFieldsSettingsPage() {
   const session = await getSessionContext()
-  if ('error' in session) redirect(session.error === NO_WORKSPACE ? '/onboarding' : '/login')
+  if ('error' in session) redirect(session.error === NOT_AUTHENTICATED ? '/login' : '/onboarding')
 
   const [contactFields, companyFields, dealFields] = await Promise.all(
     ENTITY_TYPES.map((e) => settingsGetCustomFields(e))

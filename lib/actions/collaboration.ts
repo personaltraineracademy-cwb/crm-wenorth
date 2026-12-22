@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getActiveWorkspaceId, ACTIVE_WORKSPACE_COOKIE } from '@/lib/supabase/workspace'
 import { requireAdmin, requireMember, NOT_AUTHENTICATED } from '@/lib/auth/guards'
+import { getPlatformAccess } from '@/lib/platform/access'
 import { getMemberQuota, getPlanLimitMessage, MEMBER_LIMIT_MESSAGE } from '@/lib/limits'
 import { toUserMessage } from '@/lib/utils/errors'
 import { getAppUrl } from '@/lib/app-url'
@@ -58,6 +59,12 @@ export async function switchWorkspace(workspaceId: string): Promise<{ error: str
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: NOT_AUTHENTICATED }
+
+  // Com a entrada mestre aberta, a conta do cliente continuaria valendo mesmo
+  // depois de trocar o cookie: a tela diria uma conta e gravaria em outra.
+  if ((await getPlatformAccess(user.id)).activeWorkspaceId) {
+    return { error: 'Você está na conta de um cliente pelo login mestre. Volte ao painel mestre para trocar de conta.' }
+  }
 
   // Confere o vínculo com service role (a checagem é nossa, pelo id do usuário logado).
   const service = createServiceClient()
@@ -216,6 +223,7 @@ export type AcceptInviteErrorCode =
   | 'vencido'
   | 'outro-email'
   | 'limite'
+  | 'mestre'
   | 'falha'
 
 export type AcceptInviteResult = {
@@ -260,6 +268,11 @@ export async function acceptInvite(
     userEmail = data.user.email
   } else {
     return { error: 'Entre na sua conta para aceitar o convite.', code: 'nao-logado' }
+  }
+
+  // O login mestre não entra na equipe de ninguém: ocuparia vaga do plano do cliente.
+  if ((await getPlatformAccess(userId)).isPlatformAdmin) {
+    return { error: 'O login mestre não aceita convites. Para ver esta conta, entre pelo painel mestre.', code: 'mestre' }
   }
 
   // O convite é lido com service role: quem aceita ainda não é membro.
@@ -404,7 +417,11 @@ export async function removeMember(memberId: string): Promise<{ error: string | 
 export async function leaveWorkspace(): Promise<{ error: string | null; redirectTo?: string }> {
   const guard = await requireMember()
   if (!guard.ok) return { error: guard.error }
-  const { supabase, workspaceId, userId } = guard.ctx
+  const { supabase, workspaceId, userId, isPlatformAdmin } = guard.ctx
+
+  if (isPlatformAdmin) {
+    return { error: 'Você está nesta conta pelo login mestre. Para sair dela, use "Voltar ao painel mestre".' }
+  }
 
   const ownerId = await getWorkspaceOwnerId(workspaceId)
   if (ownerId === userId) {

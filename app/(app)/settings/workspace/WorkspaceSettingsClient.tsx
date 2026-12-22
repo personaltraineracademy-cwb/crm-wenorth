@@ -93,6 +93,8 @@ interface WorkspaceSettingsClientProps {
   invites: PendingInvite[]
   currentUserId: string
   currentUserRole: Role
+  /** Login mestre na conta de um cliente: não faz parte da equipe, então não há de onde "sair". */
+  inMasterEntry: boolean
   /** Vagas restantes no plano (membros + convites pendentes). null = sem limite. */
   memberSlotsLeft: number | null
   /** Vagas ocupadas (membros + convites pendentes válidos) e o limite do plano (null = sem limite). */
@@ -157,6 +159,7 @@ export function WorkspaceSettingsClient({
   invites,
   currentUserId,
   currentUserRole,
+  inMasterEntry,
   memberSlotsLeft,
   memberSlotsUsed,
   memberSlotsLimit,
@@ -480,23 +483,25 @@ export function WorkspaceSettingsClient({
             </form>
           </Section>
 
-          <Section
-            title="Sair do workspace"
-            description={isOwner
-              ? 'Você é o dono deste workspace, por isso não pode sair dele.'
-              : 'Você perde o acesso a este workspace. Para voltar, será preciso um novo convite.'}
-          >
-            {isOwner ? (
-              <p className="text-sm text-slate">
-                O dono continua sempre como administrador. Se não quiser mais usar este workspace, fale com o suporte.
-              </p>
-            ) : (
-              <Button variant="outline" className="gap-2" onClick={() => setConfirmLeave(true)}>
-                <LogOut className="h-4 w-4" />
-                Sair do workspace
-              </Button>
-            )}
-          </Section>
+          {!inMasterEntry && (
+            <Section
+              title="Sair do workspace"
+              description={isOwner
+                ? 'Você é o dono deste workspace, por isso não pode sair dele.'
+                : 'Você perde o acesso a este workspace. Para voltar, será preciso um novo convite.'}
+            >
+              {isOwner ? (
+                <p className="text-sm text-slate">
+                  O dono continua sempre como administrador. Se não quiser mais usar este workspace, fale com o suporte.
+                </p>
+              ) : (
+                <Button variant="outline" className="gap-2" onClick={() => setConfirmLeave(true)}>
+                  <LogOut className="h-4 w-4" />
+                  Sair do workspace
+                </Button>
+              )}
+            </Section>
+          )}
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { requireMember } from '@/lib/auth/guards'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { getWorkspaceLocaleById } from '@/lib/supabase/workspace-locale'
+import { loadMasterNames } from '@/lib/platform/access'
 import { loadMemberNames, type PersonName } from '@/lib/services/dashboard-people'
 import {
   buildAttendanceMetrics,
@@ -70,7 +71,7 @@ export async function getAttendanceDashboard(query: OverviewQuery): Promise<Atte
   const windowStart = new Date(startMs).toISOString()
   const windowEnd = new Date(Math.max(endMs, startMs)).toISOString()
 
-  const [conversationsResult, messagesResult, waitingResult, people] = await Promise.all([
+  const [conversationsResult, messagesResult, waitingResult, members, masters] = await Promise.all([
     fetchAllRows<{ id: string; provider: string; created_at: string; assigned_to: string | null }>((from, to) =>
       supabase.from('conversations').select('id, provider, created_at, assigned_to')
         .eq('workspace_id', workspaceId).gte('last_message_at', windowStart)
@@ -91,6 +92,7 @@ export async function getAttendanceDashboard(query: OverviewQuery): Promise<Atte
     ),
     (supabase as unknown as RpcCaller).rpc('attendance_waiting_conversations', { p_workspace_id: workspaceId }),
     loadMemberNames(supabase, workspaceId),
+    loadMasterNames(workspaceId),
   ])
 
   // Pontas fora da janela: espera que começou antes e resposta que veio depois.
@@ -152,7 +154,7 @@ export async function getAttendanceDashboard(query: OverviewQuery): Promise<Atte
     timezone: locale.timezone,
     metrics,
     waiting: rankWaiting(waitingRows, now, WAITING_LIST_SIZE),
-    people,
+    people: [...members, ...masters],
     truncated: messagesResult.truncated || conversationsResult.truncated,
   }
 }

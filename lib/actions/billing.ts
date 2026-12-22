@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
-import { requireAdmin, requireMember, NOT_AUTHENTICATED } from '@/lib/auth/guards'
+import { requireAdmin, requireMember, NOT_AUTHENTICATED, type SessionContext } from '@/lib/auth/guards'
 import { createCheckoutSession, ensureStripeCustomer } from '@/lib/stripe/checkout'
 import { createPortalSession } from '@/lib/stripe/portal'
 import { FREE_LEAD_LIMIT, FREE_MEMBER_LIMIT, getLeadQuota, getMemberQuota } from '@/lib/limits'
@@ -63,10 +63,20 @@ function redirectForGuardError(error: string): never {
   redirect(`${BILLING_PATH}?erro=permissao`)
 }
 
+/**
+ * Pessoa e e-mail que vão para a cobrança. Pelo login mestre é o dono da conta:
+ * recibos e avisos de pagamento são do cliente, nunca da equipe do CRM.
+ */
+async function billingContact(ctx: SessionContext): Promise<{ userId: string; email: string }> {
+  if (!ctx.isPlatformAdmin) return { userId: ctx.userId, email: ctx.email }
+  const { data } = await createServiceClient().auth.admin.getUserById(ctx.defaultOwnerId)
+  return { userId: ctx.defaultOwnerId, email: data.user?.email ?? '' }
+}
+
 export async function startUpgrade(): Promise<void> {
   const guard = await requireAdmin()
   if (!guard.ok) redirectForGuardError(guard.error)
-  const { workspaceId, userId, email } = guard.ctx
+  const { workspaceId } = guard.ctx
 
   const workspace = await loadWorkspaceBilling(workspaceId)
   if (!workspace) redirect(`${BILLING_PATH}?erro=checkout`)
@@ -79,6 +89,7 @@ export async function startUpgrade(): Promise<void> {
 
   let checkoutUrl: string | null = null
   try {
+    const { userId, email } = await billingContact(guard.ctx)
     const customerId = await ensureStripeCustomer(workspaceId, email, workspace.stripe_customer_id)
     checkoutUrl = await createCheckoutSession(workspaceId, userId, customerId)
   } catch (err) {

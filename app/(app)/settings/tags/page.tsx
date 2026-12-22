@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getSessionContext, NO_WORKSPACE } from '@/lib/auth/guards'
+import { getSessionContext, NOT_AUTHENTICATED } from '@/lib/auth/guards'
 import { getTags } from '@/lib/actions/tags'
 import { TagsManager } from '@/components/settings/TagsManager'
 
@@ -7,7 +7,7 @@ export const metadata = { title: 'Etiquetas' }
 
 export default async function TagsSettingsPage() {
   const session = await getSessionContext()
-  if ('error' in session) redirect(session.error === NO_WORKSPACE ? '/onboarding' : '/login')
+  if ('error' in session) redirect(session.error === NOT_AUTHENTICATED ? '/login' : '/onboarding')
 
   const tags = await getTags()
 

@@ -5,6 +5,12 @@
  */
 export const WORKSPACE_CHANNEL = 'wenorth-workspace'
 
+/**
+ * Valor que chega no lugar do id quando o login mestre sai da conta do cliente
+ * (enviado por components/platform/useExitAccount.ts): não há conta nova.
+ */
+export const LEFT_TO_MASTER_PANEL = 'painel-mestre'
+
 /** Identifica esta aba: o aviso também chega à própria aba, que deve ignorá-lo. */
 export const TAB_ID = Math.random().toString(36).slice(2)
 
