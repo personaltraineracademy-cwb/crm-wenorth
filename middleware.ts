@@ -7,6 +7,7 @@ import {
   HAS_WORKSPACE_MAX_AGE,
 } from '@/lib/supabase/middleware'
 import { appRouteTarget, loadPlatformAccess, MASTER_ENTRY_COOKIE } from '@/lib/platform/rules'
+import { SCREEN_WORKSPACE_HEADER } from '@/lib/workspace-screen'
 import type { Database } from '@/types/supabase'
 
 // Rotas que exigem sessão.
@@ -37,7 +38,8 @@ function serviceClient() {
   return createServiceClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false } }
+    // Sem o relógio de renovação: ele prenderia na memória um cliente por clique.
+    { auth: { persistSession: false, autoRefreshToken: false } }
   )
 }
 
@@ -62,8 +64,12 @@ async function resolveTarget(
   entryId: string | null,
   isServerAction: boolean
 ) {
+  const readPlatform = () => loadPlatformAccess(serviceClient(), userId, entryId)
+  // Com entrada mestre neste navegador as duas consultas vão juntas: o atalho do
+  // cookie não vale para o mestre, e isto roda a cada clique dele.
+  const early = entryId ? readPlatform() : null
   const isMember = await userHasWorkspace(userId)
-  const platform = isMember ? null : await loadPlatformAccess(serviceClient(), userId, entryId)
+  const platform = isMember ? null : await (early ?? readPlatform())
   return {
     isMember,
     target: appRouteTarget(
@@ -108,6 +114,11 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (MACHINE_ROUTES.some((r) => matches(pathname, r))) return NextResponse.next()
+
+  // A conta da tela só interessa para gravar. Depois de um redirect() o Next abre a
+  // tela seguinte repassando os cabeçalhos da ação: ao criar uma empresa, a tela
+  // da empresa nova seria recusada por ter vindo da antiga.
+  if (request.method === 'GET') request.headers.delete(SCREEN_WORKSPACE_HEADER)
 
   const { supabaseResponse, user } = await updateSession(request)
 

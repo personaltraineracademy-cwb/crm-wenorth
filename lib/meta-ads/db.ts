@@ -104,7 +104,8 @@ export type MetaDb = SupabaseClient<MetaDatabase>
 
 export function createMetaServiceClient(): MetaDb {
   return createClient<MetaDatabase>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false },
+    // Mesma razão do createServiceClient: o relógio de renovação prenderia o cliente na memória.
+    auth: { persistSession: false, autoRefreshToken: false },
     global: {
       // Mesma razão do createServiceClient: o Next 14 guardaria as leituras em cache.
       fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: 'no-store' }),

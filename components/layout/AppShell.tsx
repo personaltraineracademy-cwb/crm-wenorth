@@ -161,9 +161,12 @@ export async function AppShell({ children }: AppShellProps) {
   // Mesmo nome usado pelo Sidebar (client) ao gravar o cookie.
   const sidebarCollapsed = cookieStore.get('pf_sidebar_collapsed')?.value === '1'
 
+  // A chave é a conta: ao trocar, a tela inteira recomeça (menu e janelas abertas
+  // também), e nada digitado para uma conta sobra na tela da outra.
   return (
     <WorkspaceLocaleProvider locale={locale}>
     <div
+      key={currentWorkspaceId}
       className="flex h-screen flex-col overflow-hidden bg-bunker text-geyser"
       style={inMasterEntry ? ({ '--master-banner-h': MASTER_BANNER_HEIGHT } as React.CSSProperties) : undefined}
     >
@@ -201,9 +204,7 @@ export async function AppShell({ children }: AppShellProps) {
             isMaster={isMaster}
             inMasterEntry={inMasterEntry}
           />
-          {/* Trocou de cliente em outra aba: a tela recomeça do zero, sem guardar
-              na memória dados do cliente anterior. Fora do login mestre a chave é fixa. */}
-          <main key={inMasterEntry ? currentWorkspaceId : 'conta-propria'} className="flex-1 overflow-y-auto p-5 lg:p-8" style={{ background: 'rgb(var(--pf-bunker))' }}>{children}</main>
+          <main className="flex-1 overflow-y-auto p-5 lg:p-8" style={{ background: 'rgb(var(--pf-bunker))' }}>{children}</main>
         </div>
       </div>
     </div>

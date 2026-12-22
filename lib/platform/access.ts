@@ -48,3 +48,8 @@ export async function loadMasterNames(workspaceId: string): Promise<{ id: string
   const { data: profiles } = await service.from('profiles').select('id, full_name').in('id', ids)
   return (profiles ?? []).flatMap((p) => (p.full_name?.trim() ? [{ id: p.id, name: p.full_name.trim() }] : []))
 }
+
+/** Nome do login mestre para os scripts ([SEU NOME]): ele não está na equipe da conta. */
+export async function loadMasterName(workspaceId: string, userId: string): Promise<string | null> {
+  return (await loadMasterNames(workspaceId)).find((m) => m.id === userId)?.name ?? null
+}

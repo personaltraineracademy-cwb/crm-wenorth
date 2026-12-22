@@ -6,7 +6,7 @@ import {
   hasConnectedWhatsApp,
 } from '@/lib/actions/inbox'
 import { InboxView } from '@/components/inbox/InboxView'
-import { getActiveWorkspaceId } from '@/lib/supabase/workspace'
+import { resolveActiveWorkspace } from '@/lib/supabase/workspace'
 
 export const metadata = {
   title: 'Caixa de entrada',
@@ -20,7 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function InboxPage({ searchParams }: InboxPageProps) {
   // Sem sessão ou sem workspace, a própria função redireciona (login ou onboarding).
-  const workspaceId = await getActiveWorkspaceId()
+  const { workspaceId, platform } = await resolveActiveWorkspace()
 
   const leadId = searchParams?.leadId && UUID.test(searchParams.leadId) ? searchParams.leadId : undefined
 
@@ -60,6 +60,7 @@ export default async function InboxPage({ searchParams }: InboxPageProps) {
         canStartWhatsApp={canStartWhatsApp}
         initialHasMore={Boolean(page.hasMore)}
         initialUnreadTotal={unreadTotal}
+        keepUnread={platform.activeWorkspaceId === workspaceId}
       />
     </div>
   )

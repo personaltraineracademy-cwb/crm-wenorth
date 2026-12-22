@@ -115,6 +115,8 @@ interface CalendarViewProps {
   isAdmin: boolean
   /** Login mestre na conta de um cliente: não há "Minhas atividades". */
   inMasterEntry: boolean
+  /** Nome do login mestre, que não está em `members`. */
+  masterName: string | null
   /** Responsável já marcado ao criar uma atividade. */
   defaultAssigneeId: string
 }
@@ -129,6 +131,7 @@ export function CalendarView({
   currentUserId,
   isAdmin,
   inMasterEntry,
+  masterName,
   defaultAssigneeId,
 }: CalendarViewProps) {
   const initialAssignee: AssigneeFilter = inMasterEntry ? 'all' : 'me'
@@ -719,7 +722,7 @@ export function CalendarView({
           members={members}
           isAdmin={isAdmin}
           currentUserId={currentUserId}
-          currentUserName={members.find((m) => m.id === currentUserId)?.name ?? null}
+          currentUserName={members.find((m) => m.id === currentUserId)?.name ?? masterName}
           initialActivityId={sheetActivityId}
           onClose={() => { setSheetDeal(null); reload() }}
           onUpdate={(updated) => setSheetDeal(updated)}

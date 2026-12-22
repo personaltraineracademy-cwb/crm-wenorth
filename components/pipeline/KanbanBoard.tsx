@@ -52,6 +52,8 @@ interface KanbanBoardProps {
   isAdmin?: boolean
   /** Login mestre na conta de um cliente: não há "Minhas negociações". */
   inMasterEntry?: boolean
+  /** Nome do login mestre, que não está em `initialMembers`. */
+  masterName?: string | null
 }
 
 type StatusFilter = 'all' | 'open' | 'won' | 'lost'
@@ -117,7 +119,7 @@ function replaceUrlOnly(params: URLSearchParams) {
   window.history.replaceState(null, '',rest ? `/pipeline?${rest}` : '/pipeline')
 }
 
-export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], currentUserId, isAdmin = false, inMasterEntry = false }: KanbanBoardProps) {
+export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], currentUserId, isAdmin = false, inMasterEntry = false, masterName = null }: KanbanBoardProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -411,7 +413,7 @@ export function KanbanBoard({ pipelines, initialDeals, initialMembers = [], curr
     setDetailDeal(deal)
   }
 
-  const currentUserName = initialMembers.find((m) => m.id === currentUserId)?.name ?? null
+  const currentUserName = initialMembers.find((m) => m.id === currentUserId)?.name ?? masterName
   const dealCountsByStage = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const d of deals) counts[d.stage_id] = (counts[d.stage_id] ?? 0) + 1

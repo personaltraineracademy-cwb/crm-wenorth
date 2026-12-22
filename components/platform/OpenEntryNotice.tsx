@@ -1,34 +1,19 @@
 'use client'
 
-import { useTransition } from 'react'
 import { ShieldAlert } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { enterAccount } from '@/lib/actions/platform'
-import { announceWorkspaceChange } from '@/lib/workspace-broadcast'
+import { useEnterAccount } from './useEnterAccount'
 import { useExitAccount } from './useExitAccount'
 
 /** Linha no topo do painel quando uma entrada ainda está aberta. */
 export function OpenEntryNotice({ workspaceId, workspaceName }: { workspaceId: string; workspaceName: string }) {
   const { exit, pending } = useExitAccount({ anyDevice: true })
-  const [entering, startTransition] = useTransition()
+  const { enter, enteringId } = useEnterAccount()
+  const entering = enteringId !== null
 
   // "Entrar" de novo na mesma conta devolve a entrada que já existe. É o que faz
   // o botão funcionar quando ela foi aberta em outro aparelho.
-  function resume() {
-    startTransition(async () => {
-      try {
-        const result = await enterAccount(workspaceId)
-        if (result?.error) {
-          toast.error(result.error)
-          return
-        }
-        announceWorkspaceChange(workspaceId)
-      } catch {
-        toast.error('Não foi possível falar com o servidor. Confira a conexão e tente de novo.')
-      }
-    })
-  }
+  const resume = () => enter(workspaceId)
 
   return (
     <section

@@ -197,7 +197,7 @@ O pagamento usa o Stripe Checkout, e o cliente troca ou cancela o plano pelo por
 
 **Regras, todas garantidas pelo banco:**
 
-- **Uma conta por vez.** Fora dela o mestre não lê nem grava nada. A entrada vale 12 horas e só no navegador que entrou: com o mesmo login em dois aparelhos, uma tela antiga nunca grava na conta errada. Para duas pessoas trabalharem ao mesmo tempo, crie um login mestre para cada uma.
+- **Uma conta por vez.** Fora dela o mestre não lê nem grava nada. A entrada vale 12 horas e só no navegador que entrou: com o mesmo login em dois aparelhos ou em duas abas, uma tela antiga nunca grava na conta errada. Toda gravação leva junto a conta da tela, e o servidor recusa se ela não for a que está aberta. Para duas pessoas trabalharem ao mesmo tempo, crie um login mestre para cada uma.
 - **Não faz parte da equipe do cliente:** não ocupa vaga do plano nem aparece na lista de membros.
 - **Só olhar não muda nada:** abrir uma conversa não zera as não lidas nem envia os tiques azuis.
 - **O registro de acessos não pode ser editado nem apagado pelo app.**
@@ -208,6 +208,8 @@ O pagamento usa o Stripe Checkout, e o cliente troca ou cancela o plano pelo por
 insert into public.platform_admins (user_id) select id from auth.users where email = 'pessoa@empresa.com';
 -- tirar o acesso (vale na hora, mesmo com uma conta aberta)
 delete from public.platform_admins where user_id = (select id from auth.users where email = 'pessoa@empresa.com');
+-- fechar no registro a conta que estava aberta (senão aparece como "ainda dentro" até vencer)
+update public.platform_access_sessions set ended_at = now() where ended_at is null and admin_email = 'pessoa@empresa.com';
 ```
 
 ---

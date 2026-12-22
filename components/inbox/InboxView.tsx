@@ -37,6 +37,8 @@ interface InboxViewProps {
   canStartWhatsApp?: boolean
   /** O lead do deep-link não existe ou o usuário não tem acesso a ele. */
   initialLeadMissing?: boolean
+  /** Login mestre: olhar não marca como lida, e a tela mostra o número verdadeiro do cliente. */
+  keepUnread?: boolean
 }
 
 // Larguras dos painéis redimensionáveis (px). Persistidas em localStorage.
@@ -120,6 +122,7 @@ export function InboxView({
   initialActiveId = null,
   canStartWhatsApp = false,
   initialLeadMissing = false,
+  keepUnread = false,
 }: InboxViewProps) {
   const [conversations, setConversations] = useState<Conversation[]>(() =>
     [...initialConversations].sort(compareConversations)
@@ -251,12 +254,12 @@ export function InboxView({
     setPendingLeadId(null)
     setCrmOpen(false)
     // Mostra como lida na hora; o servidor marca quando a conversa carrega.
-    setConversations((prev) => prev.map((c) => (c.id === id && c.unread_count > 0 ? { ...c, unread_count: 0 } : c)))
+    if (!keepUnread) setConversations((prev) => prev.map((c) => (c.id === id && c.unread_count > 0 ? { ...c, unread_count: 0 } : c)))
     // Conversa achada só pela busca (ainda não carregada na lista): continua aberta ao limpar a busca.
     const found = searchResultsRef.current.find((c) => c.id === id)
-    setOpenedFromSearch(found ? { ...found, unread_count: 0 } : null)
-    setSearchResults((prev) => prev.map((c) => (c.id === id && c.unread_count > 0 ? { ...c, unread_count: 0 } : c)))
-  }, [])
+    setOpenedFromSearch(found && !keepUnread ? { ...found, unread_count: 0 } : found ?? null)
+    if (!keepUnread) setSearchResults((prev) => prev.map((c) => (c.id === id && c.unread_count > 0 ? { ...c, unread_count: 0 } : c)))
+  }, [keepUnread])
 
   const refreshUnreadTotal = useCallback(async () => {
     try {
@@ -274,18 +277,19 @@ export function InboxView({
       return
     }
     const activeConversationId = activeIdRef.current
+    const marksAsRead = !keepUnread && isPageVisible()
     const active = activeConversationId ? data.find((c) => c.id === activeConversationId) : null
-    if (active && active.unread_count > 0 && isPageVisible()) {
+    if (active && active.unread_count > 0 && marksAsRead) {
       markConversationAsRead(active.id).catch(() => {})
     }
     setConversations((prev) =>
       mergeConversations(
         prev,
-        data.map((c) => (c.id === activeConversationId && isPageVisible() ? { ...c, unread_count: 0 } : c))
+        data.map((c) => (c.id === activeConversationId && marksAsRead ? { ...c, unread_count: 0 } : c))
       )
     )
     void refreshUnreadTotal()
-  }, [refreshUnreadTotal])
+  }, [keepUnread, refreshUnreadTotal])
 
   const loadMoreConversations = useCallback(async () => {
     const oldest = conversations[conversations.length - 1]
@@ -327,11 +331,11 @@ export function InboxView({
           const updated = payload.new as Conversation | null
           if (!updated?.id) return
           const isActive = activeIdRef.current === updated.id
-          const visible = isPageVisible()
-          const next = isActive && visible && updated.unread_count > 0 ? { ...updated, unread_count: 0 } : updated
+          const marksAsRead = isActive && !keepUnread && isPageVisible()
+          const next = marksAsRead && updated.unread_count > 0 ? { ...updated, unread_count: 0 } : updated
 
           setConversations((prev) => mergeConversations(prev, [next]))
-          if (isActive && visible && updated.unread_count > 0) {
+          if (marksAsRead && updated.unread_count > 0) {
             markConversationAsRead(updated.id).catch(() => {})
           }
           void refreshUnreadTotal()
@@ -344,7 +348,7 @@ export function InboxView({
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [workspaceId, refreshConversations, refreshUnreadTotal])
+  }, [workspaceId, keepUnread, refreshConversations, refreshUnreadTotal])
 
   // Reserva para quando o tempo real falha.
   useEffect(() => {

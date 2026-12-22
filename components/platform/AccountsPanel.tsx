@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { CheckCircle2, LogIn, MinusCircle, Search } from 'lucide-react'
-import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,9 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState, PANEL_DIVIDER, PANEL_STYLE } from '@/components/dashboard/dashboard-ui'
-import { enterAccount } from '@/lib/actions/platform'
 import { foldAccents } from '@/lib/utils/search'
-import { announceWorkspaceChange } from '@/lib/workspace-broadcast'
 import {
   SORT_OPTIONS,
   filterAccounts,
@@ -21,6 +18,7 @@ import {
   type AccountFacts,
   type SortKey,
 } from './accounts-view'
+import { useEnterAccount } from './useEnterAccount'
 
 /** Uma conta com os textos de data e valor já prontos (feitos no servidor). */
 export interface AccountItem extends AccountFacts {
@@ -41,30 +39,12 @@ export function AccountsPanel({ accounts }: { accounts: AccountItem[] }) {
   const [tab, setTab] = useState<Tab>('clients')
   const [term, setTerm] = useState('')
   const [sort, setSort] = useState<SortKey>('activity')
-  const [enteringId, setEnteringId] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
+  const { enter, enteringId } = useEnterAccount()
 
   const groups = splitByKind(accounts)
   const inTab = tab === 'clients' ? groups.clients : groups.tests
   const visible = sortAccounts(filterAccounts(inTab, term, foldAccents), sort)
-  const entering = pending ? accounts.find((a) => a.id === enteringId) : undefined
-
-  function enter(id: string) {
-    if (pending) return
-    setEnteringId(id)
-    startTransition(async () => {
-      try {
-        const result = await enterAccount(id)
-        if (result?.error) {
-          toast.error(result.error)
-          return
-        }
-        announceWorkspaceChange(id)
-      } catch {
-        toast.error('Não foi possível falar com o servidor. Confira a conexão e tente de novo.')
-      }
-    })
-  }
+  const entering = accounts.find((a) => a.id === enteringId)
 
   const enterButton = (account: AccountItem, className?: string) => (
     <Button
@@ -72,12 +52,12 @@ export function AccountsPanel({ accounts }: { accounts: AccountItem[] }) {
       size="sm"
       className={className}
       onClick={() => enter(account.id)}
-      loading={pending && enteringId === account.id}
-      disabled={pending}
+      loading={enteringId === account.id}
+      disabled={enteringId !== null}
       aria-label={`Entrar na conta ${account.name}`}
     >
-      {!(pending && enteringId === account.id) && <LogIn aria-hidden />}
-      {pending && enteringId === account.id ? 'Entrando…' : 'Entrar'}
+      {enteringId !== account.id && <LogIn aria-hidden />}
+      {enteringId === account.id ? 'Entrando…' : 'Entrar'}
     </Button>
   )
 
@@ -124,13 +104,13 @@ export function AccountsPanel({ accounts }: { accounts: AccountItem[] }) {
         </div>
 
         <p className="sr-only" aria-live="polite">
-          {entering ? `Entrando na conta ${entering.name}…` : term.trim() ? `${visible.length} contas encontradas` : ''}
+          {entering ? `Entrando na conta ${entering.name}…` : term.trim() ? `${visible.length} ${visible.length === 1 ? 'conta encontrada' : 'contas encontradas'}` : ''}
         </p>
 
         <TabsContent value={tab} className="mt-0">
           {visible.length === 0 ? (
             term.trim() ? (
-              <div className="flex flex-col items-center pb-6">
+              <div className="flex flex-col items-center pb-6 [overflow-wrap:anywhere]">
                 <EmptyState>Nenhuma conta encontrada para “{term.trim()}” nesta aba.</EmptyState>
                 <Button type="button" variant="secondary" size="sm" onClick={() => setTerm('')}>
                   Limpar busca

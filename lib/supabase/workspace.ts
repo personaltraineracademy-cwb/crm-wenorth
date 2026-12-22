@@ -4,8 +4,12 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { HAS_WORKSPACE_COOKIE, safeNextPath } from '@/lib/supabase/middleware'
-import { getPlatformAccess } from '@/lib/platform/access'
+import { getPlatformAccess, type PlatformAccess } from '@/lib/platform/access'
 import { chooseActiveWorkspace } from '@/lib/platform/rules'
+import { SCREEN_WORKSPACE_HEADER, isScreenOfWorkspace } from '@/lib/workspace-screen'
+
+/** A tela que mandou gravar é de uma conta e a ativa já é outra (trocada em outra aba). */
+export class ScreenOfAnotherWorkspaceError extends Error {}
 
 export const ACTIVE_WORKSPACE_COOKIE = 'pf_active_workspace'
 export const ACTIVE_WORKSPACE_MAX_AGE = 60 * 60 * 24 * 30
@@ -46,7 +50,9 @@ async function currentPathFromReferer(): Promise<string | null> {
 }
 
 /**
- * Workspace ativo do usuário logado. Memoizado por requisição.
+ * Workspace ativo do usuário logado, e se ele está ali pelo login mestre.
+ * Memoizado por requisição nas telas; nas ações o cache do React não vale, e
+ * por isso o acesso mestre já lido volta junto, para ninguém consultar de novo.
  *
  * - O cookie é só uma preferência: o vínculo é sempre conferido no banco.
  *   Se o usuário saiu ou foi removido daquele workspace, cai no primeiro
@@ -59,7 +65,7 @@ async function currentPathFromReferer(): Promise<string | null> {
  * Quem chama dentro de try/catch continua recebendo um erro (o redirecionamento
  * do Next é lançado como exceção) e pode tratar como antes.
  */
-export const getActiveWorkspaceId = cache(async (): Promise<string> => {
+export const resolveActiveWorkspace = cache(async (): Promise<{ workspaceId: string; platform: PlatformAccess }> => {
   const cookieStore = await cookies()
   const fromCookie = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value
 
@@ -117,7 +123,16 @@ export const getActiveWorkspaceId = cache(async (): Promise<string> => {
     redirect(choice.redirectTo)
   }
 
+  if (!isScreenOfWorkspace((await headers()).get(SCREEN_WORKSPACE_HEADER), choice.workspaceId)) {
+    throw new ScreenOfAnotherWorkspaceError('A tela é de outra conta.')
+  }
+
   // O cookie guarda só a conta da própria pessoa; a do cliente nunca vai para ele.
   if (firstWorkspaceId) await trySetActiveCookie(firstWorkspaceId)
-  return choice.workspaceId
+  return { workspaceId: choice.workspaceId, platform }
 })
+
+/** Só o id do workspace ativo (mesmas regras de `resolveActiveWorkspace`). */
+export async function getActiveWorkspaceId(): Promise<string> {
+  return (await resolveActiveWorkspace()).workspaceId
+}

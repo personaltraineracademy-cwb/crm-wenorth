@@ -16,7 +16,12 @@ import { MASTER_ENTRY_COOKIE, MASTER_ENTRY_MAX_AGE } from '@/lib/platform/rules'
 
 const workspaceIdSchema = z.guid()
 
-export async function enterAccount(workspaceId: string): Promise<{ error: string } | void> {
+/**
+ * Abre a conta. Quem chama leva a pessoa ao /dashboard com uma navegação completa
+ * (useEnterAccount): com `redirect()` o servidor busca a tela por dentro, e se
+ * outra aba abrir outra conta no mesmo instante ele traz a tela de login.
+ */
+export async function enterAccount(workspaceId: string): Promise<{ error?: string }> {
   const parsed = workspaceIdSchema.safeParse(workspaceId)
   if (!parsed.success) return { error: 'Conta inválida. Atualize a página e tente de novo.' }
 
@@ -38,9 +43,7 @@ export async function enterAccount(workspaceId: string): Promise<{ error: string
     sameSite: 'lax',
     path: '/',
   })
-
-  revalidatePath('/', 'layout')
-  redirect('/dashboard')
+  return {}
 }
 
 /**

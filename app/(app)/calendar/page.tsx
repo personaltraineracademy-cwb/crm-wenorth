@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getSessionContext, NOT_AUTHENTICATED } from '@/lib/auth/guards'
+import { loadMasterName } from '@/lib/platform/access'
 import { getWorkspaceLocaleById } from '@/lib/supabase/workspace-locale'
 import { getCalendarActivities, getCalendarMembers } from '@/lib/actions/calendar'
 import { addDays, startOfWeek, todayKey } from '@/lib/utils/locale'
@@ -15,7 +16,7 @@ export default async function CalendarPage() {
   const today = todayKey(timezone, now)
   const weekStart = startOfWeek(today, 1)
 
-  const [activitiesRes, membersRes] = await Promise.all([
+  const [activitiesRes, membersRes, masterName] = await Promise.all([
     getCalendarActivities({
       from: weekStart,
       to: addDays(weekStart, 6),
@@ -23,6 +24,7 @@ export default async function CalendarPage() {
       assignee: ctx.isPlatformAdmin ? 'all' : undefined,
     }),
     getCalendarMembers(),
+    ctx.isPlatformAdmin ? loadMasterName(ctx.workspaceId, ctx.userId) : null,
   ])
 
   return (
@@ -46,6 +48,7 @@ export default async function CalendarPage() {
         currentUserId={ctx.userId}
         isAdmin={ctx.isAdmin}
         inMasterEntry={ctx.isPlatformAdmin}
+        masterName={masterName}
         defaultAssigneeId={ctx.defaultOwnerId}
       />
     </div>

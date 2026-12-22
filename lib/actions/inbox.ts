@@ -13,6 +13,7 @@ import { toWhatsAppE164 } from '@/lib/channels/phone'
 import { describeSendFailure, isSessionWindowOpen } from '@/lib/channels/send'
 import { requireMember } from '@/lib/auth/guards'
 import { getPlanLimitMessage } from '@/lib/limits'
+import { recordDealHistory } from '@/lib/services/history-service'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { createServiceClient } from '@/lib/supabase/service'
 import { toUserMessage } from '@/lib/utils/errors'
@@ -358,7 +359,7 @@ export async function createInboxContact(params: {
 
   const access = await getAccessibleConversation(input.conversationId)
   if ('error' in access) return { error: access.error }
-  const { supabase, workspaceId, defaultOwnerId, conversation } = access
+  const { supabase, workspaceId, userId, defaultOwnerId, conversation } = access
   if (conversation.lead_id) return { error: 'Esta conversa já tem um lead vinculado.' }
 
   // Funil e etapa do workspace, e a etapa precisa ser do funil.
@@ -437,6 +438,14 @@ export async function createInboxContact(params: {
     }
     return { error: toUserMessage(dealErr, 'Não foi possível criar o negócio.') }
   }
+
+  await recordDealHistory(supabase, {
+    dealId: newDeal.id,
+    workspaceId,
+    eventType: 'deal_created',
+    details: `Negócio "${input.name}" criado pela caixa de entrada.`,
+    userId,
+  })
 
   const { error: linkErr } = await supabase
     .from('conversations')

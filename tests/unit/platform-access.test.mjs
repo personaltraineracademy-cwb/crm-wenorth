@@ -61,9 +61,14 @@ const failed = { data: null, error: { code: '42P01', message: 'tabela não exist
 
 test('usuário comum: uma consulta só, e nada de acesso mestre', async () => {
   const db = fakeDb({ platform_admins: found(null), platform_access_sessions: found({ id: ENTRADA, workspace_id: CLIENTE, expires_at: at(HOUR) }) })
-  assert.deepEqual(await loadPlatformAccess(db, 'u1', ENTRADA, NOW), { isPlatformAdmin: false, activeWorkspaceId: null })
+  assert.deepEqual(await loadPlatformAccess(db, 'u1', null, NOW), { isPlatformAdmin: false, activeWorkspaceId: null })
   assert.deepEqual(db.calls.map((c) => c.table), ['platform_admins'])
   assert.deepEqual(db.calls[0].filters, [['user_id', 'u1']])
+})
+
+test('usuário comum que forja o cookie da entrada continua sem acesso', async () => {
+  const db = fakeDb({ platform_admins: found(null), platform_access_sessions: found({ id: ENTRADA, workspace_id: CLIENTE, expires_at: at(HOUR) }) })
+  assert.deepEqual(await loadPlatformAccess(db, 'u1', ENTRADA, NOW), { isPlatformAdmin: false, activeWorkspaceId: null })
 })
 
 test('mestre: com entrada aberta traz a conta; sem entrada, só diz que é mestre', async () => {
@@ -151,8 +156,8 @@ test('cadastro da empresa: só para quem não tem conta nenhuma e não é mestre
 test('entrada vencida no meio do uso: o botão clicado recebe a resposta da ação, não um desvio de tela', () => {
   assert.equal(appRouteTarget('app', mestre, { isServerAction: true }), null)
   assert.equal(appRouteTarget('app', mestre, { isServerAction: false }), '/master')
-  // Quem não é mestre continua como sempre foi.
-  assert.equal(appRouteTarget('app', novo, { isServerAction: true }), '/onboarding')
+  // Vale também para quem não é mestre e acabou de ficar sem conta.
+  assert.equal(appRouteTarget('app', novo, { isServerAction: true }), null)
   assert.equal(appRouteTarget('app', comum, { isServerAction: true }), null)
 })
 
@@ -194,4 +199,17 @@ test('responsável padrão na conta do cliente: o dono, se for da equipe; senão
   // Sem nenhum admin na equipe não há a quem passar.
   assert.equal(pickDefaultOwner('dono', [m('vendedor', 'member', at(0))]), null)
   assert.equal(pickDefaultOwner('dono', []), null)
+})
+
+test('gravação de uma tela de outra conta é recusada; sem o cabeçalho não há o que conferir', async () => {
+  const { isScreenOfWorkspace } = await import('../../lib/workspace-screen.ts')
+  assert.equal(isScreenOfWorkspace('conta-a', 'conta-a'), true)
+  assert.equal(isScreenOfWorkspace('conta-a', 'conta-b'), false)
+  assert.equal(isScreenOfWorkspace(null, 'conta-b'), true)
+})
+
+test('botão clicado por quem perdeu o acesso não é desviado: a ação responde com aviso', () => {
+  const semConta = { isMember: false, isPlatformAdmin: false, hasOpenEntry: false }
+  assert.equal(appRouteTarget('app', semConta, { isServerAction: true }), null)
+  assert.equal(appRouteTarget('app', semConta), '/onboarding')
 })

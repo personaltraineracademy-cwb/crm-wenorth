@@ -2,7 +2,7 @@ import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { getActiveWorkspaceId } from '@/lib/supabase/workspace'
+import { resolveActiveWorkspace, ScreenOfAnotherWorkspaceError } from '@/lib/supabase/workspace'
 import { getPlatformAccess } from '@/lib/platform/access'
 import { pickDefaultOwner } from '@/lib/platform/rules'
 import type { Database } from '@/types/supabase'
@@ -43,6 +43,10 @@ export const ADMIN_ONLY = 'Apenas administradores podem fazer isso.'
 export const MASTER_ENTRY_CLOSED =
   'Seu acesso a esta conta terminou. Volte ao painel mestre e entre de novo.'
 
+/** A conta foi trocada em outra aba e esta tela ainda é da anterior: nada pode ser gravado. */
+export const SCREEN_OUTDATED =
+  'Você trocou de conta em outra aba e esta tela é da anterior. Nada foi salvo: atualize a página.'
+
 /** Dono da conta (se for da equipe) ou, na falta dele, o admin mais antigo. */
 async function accountOwnerId(workspaceId: string, fallbackUserId: string): Promise<string> {
   const service = createServiceClient()
@@ -73,31 +77,19 @@ export const getSessionContext = cache(async (): Promise<SessionContext | { erro
   const userId = typeof claims?.sub === 'string' ? claims.sub : null
   if (!userId) return { error: NOT_AUTHENTICATED }
 
-  let workspaceId: string
+  let active: Awaited<ReturnType<typeof resolveActiveWorkspace>>
   try {
-    workspaceId = await getActiveWorkspaceId()
-  } catch {
+    active = await resolveActiveWorkspace()
+  } catch (error) {
+    if (error instanceof ScreenOfAnotherWorkspaceError) return { error: SCREEN_OUTDATED }
     const access = await getPlatformAccess(userId)
     return { error: access.isPlatformAdmin ? MASTER_ENTRY_CLOSED : NO_WORKSPACE }
   }
+  const { workspaceId, platform } = active
 
   const email = typeof claims?.email === 'string' ? claims.email : ''
 
-  // getActiveWorkspaceId já validou o vínculo; aqui só lemos o papel. As duas
-  // juntas, porque dentro de uma ação o cache do React não vale e a consulta do
-  // login mestre se repete: em paralelo ela não atrasa quem não é mestre.
-  const service = createServiceClient()
-  const [access, { data: member }] = await Promise.all([
-    getPlatformAccess(userId),
-    service
-      .from('workspace_members')
-      .select('role')
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', userId)
-      .maybeSingle(),
-  ])
-
-  if (access.activeWorkspaceId === workspaceId) {
+  if (platform.activeWorkspaceId === workspaceId) {
     return {
       supabase,
       userId,
@@ -110,7 +102,16 @@ export const getSessionContext = cache(async (): Promise<SessionContext | { erro
     }
   }
 
-  if (!member) return { error: access.isPlatformAdmin ? MASTER_ENTRY_CLOSED : NO_WORKSPACE }
+  // O vínculo já foi conferido acima; aqui só lemos o papel.
+  const service = createServiceClient()
+  const { data: member } = await service
+    .from('workspace_members')
+    .select('role')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (!member) return { error: platform.isPlatformAdmin ? MASTER_ENTRY_CLOSED : NO_WORKSPACE }
 
   const role = member.role === 'admin' ? 'admin' : 'member'
   return {

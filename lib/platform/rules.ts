@@ -47,20 +47,19 @@ export async function loadPlatformAccess(
   nowMs: number = Date.now()
 ): Promise<PlatformAccess> {
   try {
-    const { data: admin, error: adminError } = await service
-      .from('platform_admins')
-      .select('user_id')
-      .eq('user_id', userId)
-      .maybeSingle()
-    if (adminError || !admin) return NO_ACCESS
-
-    const { data: entry, error: entryError } = await service
-      .from('platform_access_sessions')
-      .select('id, workspace_id, expires_at')
-      .eq('admin_id', userId)
-      .is('ended_at', null)
-      .maybeSingle()
-    if (entryError) return NO_ACCESS
+    // Juntas, porque isto roda a cada clique. Sem o cookie não há entrada neste navegador.
+    const [{ data: admin, error: adminError }, { data: entry, error: entryError }] = await Promise.all([
+      service.from('platform_admins').select('user_id').eq('user_id', userId).maybeSingle(),
+      entryId
+        ? service
+            .from('platform_access_sessions')
+            .select('id, workspace_id, expires_at')
+            .eq('admin_id', userId)
+            .is('ended_at', null)
+            .maybeSingle()
+        : { data: null, error: null },
+    ])
+    if (adminError || !admin || entryError) return NO_ACCESS
 
     const openedHere = entry && entry.id === entryId ? entry : null
     return { isPlatformAdmin: true, activeWorkspaceId: openEntryWorkspaceId(openedHere, nowMs) }
@@ -86,9 +85,10 @@ export function chooseActiveWorkspace(input: {
 
 /**
  * Para onde o middleware manda quem abre uma tela do app ou o cadastro da
- * empresa. null = pode seguir. Botão clicado (ação do servidor) com a entrada
- * mestre já vencida também segue: a própria ação confere e responde com um
- * aviso; o desvio devolveria uma página no lugar do resultado e a tela quebraria.
+ * empresa. null = pode seguir. Botão clicado (ação do servidor) por quem acabou
+ * de ficar sem conta (entrada mestre vencida, acesso retirado) também segue: a
+ * própria ação confere e responde com um aviso; o desvio devolveria uma página no
+ * lugar do resultado e a tela quebraria.
  */
 export function appRouteTarget(
   area: 'app' | 'onboarding',
@@ -98,8 +98,8 @@ export function appRouteTarget(
   const hasAccount = person.isMember || person.hasOpenEntry
   if (area === 'app') {
     if (hasAccount) return null
-    if (!person.isPlatformAdmin) return '/onboarding'
-    return isServerAction ? null : '/master'
+    if (isServerAction) return null
+    return person.isPlatformAdmin ? '/master' : '/onboarding'
   }
   if (hasAccount) return '/dashboard'
   return person.isPlatformAdmin ? '/master' : null

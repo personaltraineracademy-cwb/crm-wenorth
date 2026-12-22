@@ -6,6 +6,7 @@ import { getDeals } from '@/lib/actions/deals'
 import { getPipelines } from '@/lib/actions/pipelines'
 import { getCalendarMembers } from '@/lib/actions/calendar'
 import { getSessionContext } from '@/lib/auth/guards'
+import { loadMasterName } from '@/lib/platform/access'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -43,10 +44,11 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
     }
   }
 
-  const [deals, pipelines, membersRes] = await Promise.all([
+  const [deals, pipelines, membersRes, masterName] = await Promise.all([
     getDeals(),
     getPipelines(),
     getCalendarMembers().catch(() => ({ data: [] as { id: string; name: string }[] })),
+    session.isPlatformAdmin ? loadMasterName(session.workspaceId, session.userId) : null,
   ])
 
   // Os modelos de atividade (templates) não são mais semeados a cada visita ao
@@ -64,6 +66,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           currentUserId={session.userId}
           isAdmin={session.isAdmin}
           inMasterEntry={session.isPlatformAdmin}
+          masterName={masterName}
         />
       </Suspense>
     </div>
