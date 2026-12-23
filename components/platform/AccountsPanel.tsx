@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { CheckCircle2, LogIn, MinusCircle, Search } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -18,6 +18,7 @@ import {
   type AccountFacts,
   type SortKey,
 } from './accounts-view'
+import { PlanBadge } from './account/ui'
 import { useEnterAccount } from './useEnterAccount'
 
 /** Uma conta com os textos de data e valor já prontos (feitos no servidor). */
@@ -35,11 +36,33 @@ export interface AccountItem extends AccountFacts {
 
 type Tab = 'clients' | 'tests'
 
+const VIEW_KEY = 'master-accounts-view'
+
 export function AccountsPanel({ accounts }: { accounts: AccountItem[] }) {
   const [tab, setTab] = useState<Tab>('clients')
   const [term, setTerm] = useState('')
   const [sort, setSort] = useState<SortKey>('activity')
   const { enter, enteringId } = useEnterAccount()
+
+  // Aba, busca e ordem voltam como estavam ao sair de uma ficha (só nesta aba do navegador).
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current) {
+      sessionStorage.setItem(VIEW_KEY, JSON.stringify([tab, term, sort]))
+      return
+    }
+    restored.current = true
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? 'null')
+      if (!Array.isArray(saved)) return
+      if (saved[0] === 'tests') setTab('tests')
+      if (typeof saved[1] === 'string') setTerm(saved[1])
+      const option = SORT_OPTIONS.find((o) => o.value === saved[2])
+      if (option) setSort(option.value)
+    } catch {
+      // Guardado ilegível: fica a visão padrão.
+    }
+  }, [tab, term, sort])
 
   const groups = splitByKind(accounts)
   const inTab = tab === 'clients' ? groups.clients : groups.tests
@@ -147,9 +170,7 @@ export function AccountsPanel({ accounts }: { accounts: AccountItem[] }) {
                       <TableRow key={account.id}>
                         <TableCell className="px-3">
                           <div className="flex items-center gap-2">
-                            <span className="max-w-[200px] truncate font-semibold text-heading" title={account.name}>
-                              {account.name}
-                            </span>
+                            <AccountLink account={account} className="max-w-[200px] truncate" />
                             <PlanBadge plan={account.plan} />
                           </div>
                           <p className="mt-0.5 text-xs tabular-nums text-slate">Criada em {account.createdText}</p>
@@ -185,7 +206,9 @@ export function AccountsPanel({ accounts }: { accounts: AccountItem[] }) {
                   <li key={account.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line/10 bg-bunker/40 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="break-words text-[15px] font-semibold text-heading">{account.name}</h3>
+                        <h3 className="text-[15px]">
+                          <AccountLink account={account} className="break-words" />
+                        </h3>
                         <p className="mt-0.5 text-xs tabular-nums text-slate">Criada em {account.createdText}</p>
                       </div>
                       <PlanBadge plan={account.plan} />
@@ -218,8 +241,19 @@ export function AccountsPanel({ accounts }: { accounts: AccountItem[] }) {
   )
 }
 
-function PlanBadge({ plan }: { plan: string }) {
-  return <Badge variant={plan === 'pro' ? 'default' : 'secondary'}>{plan === 'pro' ? 'Pro' : 'Grátis'}</Badge>
+/** O nome abre a ficha da conta; o botão ao lado é que entra nela. */
+function AccountLink({ account, className }: { account: AccountItem; className: string }) {
+  return (
+    <Link
+      href={`/master/contas/${account.id}`}
+      // Sem carregar antes: seria uma ficha inteira do banco para cada nome na tela.
+      prefetch={false}
+      title={`Ver a ficha de ${account.name}`}
+      className={`inline-block py-0.5 font-semibold text-heading underline decoration-slate/40 underline-offset-4 hover:text-brand-light hover:decoration-brand-light ${className}`}
+    >
+      {account.name}
+    </Link>
+  )
 }
 
 function Owner({ account, className }: { account: AccountItem; className: string }) {

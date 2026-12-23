@@ -15,6 +15,8 @@ export type BillingInfo = {
   hasStripeCustomer: boolean
   /** Existe assinatura registrada (ativa, pendente ou com pagamento em atraso). */
   hasSubscription: boolean
+  /** Pro liberado pela equipe do CRM, sem assinatura paga. `expiresOn`: último dia, ou null se não vence. */
+  granted: { expiresOn: string | null } | null
   /** Pessoas = membros + convites pendentes (mesma conta do limite do plano). */
   memberCount: number
   leadCount: number
@@ -27,10 +29,21 @@ async function loadWorkspaceBilling(workspaceId: string) {
   const service = createServiceClient()
   const { data } = await service
     .from('workspaces')
-    .select('id, plan, stripe_customer_id, stripe_subscription_id')
+    .select('id, plan, billing_plan, stripe_customer_id, stripe_subscription_id')
     .eq('id', workspaceId)
     .maybeSingle()
   return data
+}
+
+/** O cliente vê só até quando vale; motivo e anotação são da equipe do CRM. */
+async function loadGrantExpiry(workspaceId: string): Promise<string | null> {
+  const { data, error } = await createServiceClient()
+    .from('platform_plan_grants')
+    .select('expires_on')
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+  if (error) console.error('[billing] validade do Pro liberado', error.message)
+  return data?.expires_on ?? null
 }
 
 export async function getBillingInfo(): Promise<BillingInfo | null> {
@@ -44,9 +57,11 @@ export async function getBillingInfo(): Promise<BillingInfo | null> {
     getMemberQuota(workspaceId),
   ])
   if (!workspace) return null
+  const isGranted = workspace.plan === 'pro' && workspace.billing_plan !== 'pro'
 
   return {
     plan: workspace.plan === 'pro' ? 'pro' : 'free',
+    granted: isGranted ? { expiresOn: await loadGrantExpiry(workspaceId) } : null,
     isAdmin,
     hasStripeCustomer: !!workspace.stripe_customer_id,
     hasSubscription: !!workspace.stripe_subscription_id,
@@ -80,6 +95,9 @@ export async function startUpgrade(): Promise<void> {
 
   const workspace = await loadWorkspaceBilling(workspaceId)
   if (!workspace) redirect(`${BILLING_PATH}?erro=checkout`)
+
+  // Pro liberado pela equipe: não há o que cobrar; a tela mostra até quando vale.
+  if (workspace.plan === 'pro' && workspace.billing_plan !== 'pro' && !workspace.stripe_subscription_id) redirect(BILLING_PATH)
 
   // Já é Pro ou já existe assinatura (ex.: pagamento em atraso ou pendente):
   // não criar uma segunda; o caminho é o portal.

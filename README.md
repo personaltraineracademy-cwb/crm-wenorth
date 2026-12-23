@@ -194,13 +194,17 @@ O pagamento usa o Stripe Checkout, e o cliente troca ou cancela o plano pelo por
 | Todas as contas: dono, plano, última atividade, leads, negócios, equipe e WhatsApp | Vê e faz tudo o que o administrador da conta faz |
 | Busca, ordenação e contas de teste separadas | Faixa fixa no topo com o nome da conta e o botão de voltar |
 | Últimos acessos: quem entrou, em qual conta e por quanto tempo | O que ele escreve sai com o nome dele; o que ele cria fica com o dono da conta |
+| **Ficha da conta** (clique no nome): o que precisa de atenção, uso do plano, movimento de 12 semanas, vendas, equipe, canais e linha do tempo | |
+| **Troca de plano** pela ficha: libera o Pro com motivo e prazo, muda o prazo ou volta para o Grátis | |
 
 **Regras, todas garantidas pelo banco:**
 
-- **Uma conta por vez.** Fora dela o mestre não lê nem grava nada. A entrada vale 12 horas e só no navegador que entrou: com o mesmo login em dois aparelhos ou em duas abas, uma tela antiga nunca grava na conta errada. Toda gravação leva junto a conta da tela, e o servidor recusa se ela não for a que está aberta. Para duas pessoas trabalharem ao mesmo tempo, crie um login mestre para cada uma.
+- **Uma conta por vez.** Fora dela o mestre só vê a lista e a ficha, que trazem totais e dados da conta, nunca o nome, o telefone ou as mensagens dos leads do cliente. A entrada vale 12 horas e só no navegador que entrou: com o mesmo login em dois aparelhos ou em duas abas, uma tela antiga nunca grava na conta errada. Toda gravação leva junto a conta da tela, e o servidor recusa se ela não for a que está aberta. Para duas pessoas trabalharem ao mesmo tempo, crie um login mestre para cada uma.
 - **Não faz parte da equipe do cliente:** não ocupa vaga do plano nem aparece na lista de membros.
 - **Só olhar não muda nada:** abrir uma conversa não zera as não lidas nem envia os tiques azuis.
 - **O registro de acessos não pode ser editado nem apagado pelo app.**
+- **O plano tem duas fontes que não se atropelam:** a assinatura do Stripe e o Pro liberado pela equipe. Vale o Pro se qualquer uma garantir. Cancelar a assinatura não derruba o que a equipe liberou, e conta com assinatura paga só muda pelo Stripe.
+- **O Pro liberado com prazo acaba sozinho** no fim do último dia (horário de Brasília). Voltar para o Grátis não apaga nada: a conta só deixa de aceitar o que passa do limite. Toda troca fica registrada com autor, motivo e data.
 - **Ninguém vira mestre pelo app.** Só com SQL direto no banco:
 
 ```sql

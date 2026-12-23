@@ -1869,6 +1869,111 @@ export type Database = {
           },
         ]
       }
+      platform_plan_events: {
+        Row: {
+          admin_email: string | null
+          admin_id: string | null
+          created_at: string
+          expires_after: string | null
+          expires_before: string | null
+          id: number
+          kind: string
+          note: string | null
+          plan_after: string
+          plan_before: string
+          reason: string | null
+          workspace_id: string | null
+          workspace_name: string
+        }
+        Insert: {
+          admin_email?: string | null
+          admin_id?: string | null
+          created_at?: string
+          expires_after?: string | null
+          expires_before?: string | null
+          id?: number
+          kind: string
+          note?: string | null
+          plan_after: string
+          plan_before: string
+          reason?: string | null
+          workspace_id?: string | null
+          workspace_name: string
+        }
+        Update: {
+          admin_email?: string | null
+          admin_id?: string | null
+          created_at?: string
+          expires_after?: string | null
+          expires_before?: string | null
+          id?: number
+          kind?: string
+          note?: string | null
+          plan_after?: string
+          plan_before?: string
+          reason?: string | null
+          workspace_id?: string | null
+          workspace_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_plan_events_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "auth_user_emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_plan_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_plan_grants: {
+        Row: {
+          expires_on: string | null
+          granted_at: string
+          granted_by: string | null
+          note: string | null
+          reason: string
+          workspace_id: string
+        }
+        Insert: {
+          expires_on?: string | null
+          granted_at?: string
+          granted_by?: string | null
+          note?: string | null
+          reason: string
+          workspace_id: string
+        }
+        Update: {
+          expires_on?: string | null
+          granted_at?: string
+          granted_by?: string | null
+          note?: string | null
+          reason?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_plan_grants_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "auth_user_emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_plan_grants_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       playbook_activities: {
         Row: {
           action_label: string | null
@@ -2266,6 +2371,7 @@ export type Database = {
       }
       workspaces: {
         Row: {
+          billing_plan: Database["public"]["Enums"]["workspace_plan"]
           created_at: string
           currency: string
           id: string
@@ -2279,6 +2385,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          billing_plan?: Database["public"]["Enums"]["workspace_plan"]
           created_at?: string
           currency?: string
           id?: string
@@ -2292,6 +2399,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          billing_plan?: Database["public"]["Enums"]["workspace_plan"]
           created_at?: string
           currency?: string
           id?: string
@@ -2333,6 +2441,15 @@ export type Database = {
       }
     }
     Functions: {
+      apply_billing_state: {
+        Args: {
+          p_billing_plan: string
+          p_customer_id: string | null
+          p_subscription_id: string | null
+          p_workspace_id: string
+        }
+        Returns: string
+      }
       can_access_deal: {
         Args: {
           p_owner_id: string
@@ -2373,6 +2490,7 @@ export type Database = {
           workspace_name: string
         }[]
       }
+      platform_account_detail: { Args: { p_workspace_id: string }; Returns: Json }
       platform_accounts: {
         Args: never
         Returns: {
@@ -2392,12 +2510,25 @@ export type Database = {
           plan: string
           whatsapp_connected: boolean
           won_deals_30d: number
+          currency: string
         }[]
       }
       platform_active_workspace: { Args: never; Returns: string | null }
       platform_enter: { Args: { p_workspace_id: string }; Returns: string }
       platform_exit: { Args: never; Returns: undefined }
       platform_is_admin: { Args: never; Returns: boolean }
+      platform_set_plan: {
+        Args: {
+          p_expires_on?: string | null
+          p_note?: string | null
+          p_plan: string
+          p_reason: string
+          p_seen_event?: number | null
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      platform_today: { Args: never; Returns: string }
       platform_visible_profile_ids: { Args: never; Returns: string[] }
       route_new_conversation: {
         Args: {

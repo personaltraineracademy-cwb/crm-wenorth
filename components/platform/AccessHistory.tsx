@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyState, PANEL_DIVIDER } from '@/components/dashboard/dashboard-ui'
@@ -7,6 +8,8 @@ import { accessOutcome, durationText, type AccessTimes } from './accounts-view'
 export interface AccessRow extends AccessTimes {
   id: string
   admin_email: string
+  /** null = a conta foi apagada depois. */
+  workspace_id: string | null
   workspace_name: string
 }
 
@@ -43,7 +46,7 @@ export function AccessHistory({ rows, nowMs }: { rows: AccessRow[]; nowMs: numbe
             {entries.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell className="max-w-[260px] truncate font-medium text-heading" title={entry.workspace_name}>
-                  {entry.workspace_name}
+                  <AccountName entry={entry} />
                 </TableCell>
                 <TableCell className="max-w-[260px] truncate" title={entry.admin_email}>
                   {entry.admin_email}
@@ -66,7 +69,7 @@ export function AccessHistory({ rows, nowMs }: { rows: AccessRow[]; nowMs: numbe
         {entries.map((entry) => (
           <li key={entry.id} className="space-y-1.5 px-5 py-3.5" style={{ borderBottom: PANEL_DIVIDER }}>
             <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 break-words text-sm font-semibold text-heading">{entry.workspace_name}</p>
+              <p className="min-w-0 break-words text-sm font-semibold text-heading"><AccountName entry={entry} /></p>
               {entry.status}
             </div>
             <p className="break-all text-xs text-slate">{entry.admin_email}</p>
@@ -88,5 +91,14 @@ export function AccessHistory({ rows, nowMs }: { rows: AccessRow[]; nowMs: numbe
         ))}
       </ul>
     </>
+  )
+}
+
+function AccountName({ entry }: { entry: AccessRow }) {
+  if (!entry.workspace_id) return <>{entry.workspace_name}</>
+  return (
+    <Link href={`/master/contas/${entry.workspace_id}`} prefetch={false} className="underline decoration-slate/40 underline-offset-4 hover:text-brand-light">
+      {entry.workspace_name}
+    </Link>
   )
 }

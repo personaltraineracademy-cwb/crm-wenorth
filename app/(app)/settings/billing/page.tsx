@@ -7,6 +7,7 @@ import { Separator } from '@/components/ui/separator'
 import { Progress } from '@/components/ui/progress'
 import { CheckCircle2, Zap, Users, BarChart2, AlertTriangle } from 'lucide-react'
 import { SubmitButton } from './SubmitButton'
+import { formatDate } from '@/lib/utils/formatters'
 
 export const metadata = { title: 'Plano e faturamento' }
 export const dynamic = 'force-dynamic'
@@ -49,6 +50,7 @@ export default async function BillingPage({
   // ou pendente), para trocar o cartão, pagar a fatura ou cancelar.
   const showPortal = info.isAdmin && info.hasStripeCustomer
   const canSubscribe = info.isAdmin && !isPro && !info.hasSubscription
+  const grantEnd = info.granted?.expiresOn ? formatDate(info.granted.expiresOn) : null
 
   return (
     <div className="space-y-6">
@@ -257,9 +259,15 @@ export default async function BillingPage({
             </div>
             <div>
               <p className="font-semibold">Você está no plano Pro</p>
-              <p className="text-sm text-muted-foreground">
-                Pessoas e leads ilimitados por {PRO_PRICE_LABEL}/mês. Obrigado por apoiar o WeNorth CRM!
-              </p>
+              {info.granted ? (
+                <p className="text-sm text-muted-foreground">
+                  Pro liberado pela equipe do WeNorth CRM{grantEnd ? ` até ${grantEnd}. Depois disso a conta volta para o Free e nada é apagado.` : '.'}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Pessoas e leads ilimitados por {PRO_PRICE_LABEL}/mês. Obrigado por apoiar o WeNorth CRM!
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

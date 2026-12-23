@@ -19,6 +19,10 @@ import { createServiceClient } from '@/lib/supabase/service'
  * existe, customer que não confere) são registradas no log e ignoradas.
  *
  * Só usa service role: plan e stripe_* não podem ser gravados por usuário.
+ *
+ * Aqui só se decide o que a ASSINATURA garante (billing_plan). O plano que vale
+ * é calculado no banco (apply_billing_state), junto com o Pro que a equipe pode
+ * ter liberado no painel mestre: cancelar a assinatura não derruba esse Pro.
  */
 
 /** Pago e em dia, em teste grátis, ou com renovação falhando enquanto o Stripe tenta de novo. */
@@ -30,7 +34,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 type WorkspaceBilling = {
   id: string
-  plan: 'free' | 'pro'
+  billing_plan: 'free' | 'pro'
   stripe_customer_id: string | null
   stripe_subscription_id: string | null
 }
@@ -44,13 +48,13 @@ async function loadWorkspace(column: 'id' | 'stripe_customer_id', value: string)
   const service = createServiceClient()
   const { data, error } = await service
     .from('workspaces')
-    .select('id, plan, stripe_customer_id, stripe_subscription_id')
+    .select('id, billing_plan, stripe_customer_id, stripe_subscription_id')
     .eq(column, value)
     .limit(1)
     .maybeSingle()
   if (error) throw new Error(`[stripe] falha ao ler workspace (${error.code ?? 'sem código'})`)
   if (!data) return null
-  return { ...data, plan: data.plan === 'pro' ? 'pro' : 'free' }
+  return data
 }
 
 /**
@@ -94,7 +98,7 @@ async function applySubscription(subscriptionId: string, hintWorkspaceId: string
   const isCurrent = ws.stripe_subscription_id === sub.id
   const isPro = PRO_STATUSES.has(sub.status)
 
-  let update: Partial<Pick<WorkspaceBilling, 'plan' | 'stripe_customer_id' | 'stripe_subscription_id'>> | null = null
+  let update: Pick<WorkspaceBilling, 'billing_plan' | 'stripe_customer_id' | 'stripe_subscription_id'>
 
   if (isPro && ws.stripe_subscription_id && !isCurrent) {
     // Já existe outra assinatura registrada. Se ela ainda vale, esta é uma
@@ -109,17 +113,17 @@ async function applySubscription(subscriptionId: string, hintWorkspaceId: string
 
   if (isPro) {
     // Assinatura válida: ela passa a ser a do workspace.
-    update = { plan: 'pro', stripe_customer_id: customerId, stripe_subscription_id: sub.id }
+    update = { billing_plan: 'pro', stripe_customer_id: customerId, stripe_subscription_id: sub.id }
   } else if (isCurrent || !ws.stripe_subscription_id) {
     if (ENDED_STATUSES.has(sub.status)) {
       // Encerrada: volta para Free e libera nova assinatura (mantém o customer
       // para o portal e o histórico de faturas).
-      update = { plan: 'free', stripe_customer_id: customerId ?? ws.stripe_customer_id, stripe_subscription_id: null }
+      update = { billing_plan: 'free', stripe_customer_id: customerId ?? ws.stripe_customer_id, stripe_subscription_id: null }
     } else {
       // incomplete (pagamento pendente), unpaid, paused: sem Pro, mas a
       // assinatura fica registrada para o cliente pagar pelo portal e para
       // não criar uma segunda assinatura.
-      update = { plan: 'free', stripe_customer_id: customerId ?? ws.stripe_customer_id, stripe_subscription_id: sub.id }
+      update = { billing_plan: 'free', stripe_customer_id: customerId ?? ws.stripe_customer_id, stripe_subscription_id: sub.id }
     }
   } else {
     // Evento de uma assinatura antiga, inativa, enquanto o workspace já tem
@@ -127,14 +131,15 @@ async function applySubscription(subscriptionId: string, hintWorkspaceId: string
     return
   }
 
-  const unchanged =
-    ws.plan === update.plan &&
-    ws.stripe_customer_id === update.stripe_customer_id &&
-    ws.stripe_subscription_id === update.stripe_subscription_id
-  if (unchanged) return
-
+  // Grava sempre, mesmo quando parece igual: aplicar duas vezes dá no mesmo (e não repete o
+  // registro), e é o que conserta uma conta em que o plano que vale ficou para trás.
   const service = createServiceClient()
-  const { error } = await service.from('workspaces').update(update).eq('id', ws.id)
+  const { error } = await service.rpc('apply_billing_state', {
+    p_workspace_id: ws.id,
+    p_billing_plan: update.billing_plan,
+    p_customer_id: update.stripe_customer_id,
+    p_subscription_id: update.stripe_subscription_id,
+  })
   if (error) throw new Error(`[stripe] falha ao gravar o plano (${error.code ?? 'sem código'})`)
 }
 

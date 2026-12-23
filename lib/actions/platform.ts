@@ -1,7 +1,7 @@
 'use server'
 
 /**
- * Entrar e sair de uma conta de cliente pelo login mestre.
+ * Login mestre: entrar e sair de uma conta de cliente, e trocar o plano dela.
  * Sempre com a sessão da própria pessoa: quem decide se pode é o banco.
  */
 import { revalidatePath } from 'next/cache'
@@ -12,7 +12,9 @@ import { createClient } from '@/lib/supabase/server'
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/supabase/workspace'
 import { HAS_WORKSPACE_COOKIE } from '@/lib/supabase/middleware'
 import { getPlatformAccess } from '@/lib/platform/access'
+import { NOTE_MAX } from '@/lib/platform/plan-rules'
 import { MASTER_ENTRY_COOKIE, MASTER_ENTRY_MAX_AGE } from '@/lib/platform/rules'
+import { isDayKey } from '@/lib/utils/locale'
 
 const workspaceIdSchema = z.guid()
 
@@ -69,4 +71,49 @@ export async function exitAccount(anyDevice = false): Promise<{ error: string } 
   cookieStore.delete(HAS_WORKSPACE_COOKIE)
   revalidatePath('/', 'layout')
   redirect('/master')
+}
+
+const planChangeSchema = z.object({
+  workspaceId: workspaceIdSchema,
+  plan: z.enum(['free', 'pro']),
+  reason: z.string().min(1).max(40),
+  note: z.string().max(NOTE_MAX),
+  /** Último dia de Pro ('AAAA-MM-DD'); null = sem prazo. */
+  expiresOn: z.string().refine(isDayKey).nullable(),
+  /** A última troca que a tela conhecia: se o plano mudou depois, o banco recusa. */
+  seenEvent: z.number().int().nullable(),
+})
+
+export type PlanChange = z.infer<typeof planChangeSchema>
+
+const PLAN_ERRORS: Record<string, string> = {
+  '42501': 'Seu login não tem permissão para trocar planos. Entre de novo.',
+  P0002: 'Essa conta não existe mais. Volte para a lista de contas.',
+  PF011: 'Esta conta tem uma assinatura paga. Para trocar ou cancelar, use o painel do Stripe.',
+  PF012: 'O plano desta conta mudou depois que você abriu a ficha. Feche esta janela, confira o plano atual e tente de novo.',
+  PF013: 'O plano já está assim: não havia nada para mudar.',
+}
+
+/** Troca o plano de um cliente. As regras e o registro da troca ficam no banco (platform_set_plan). */
+export async function changeAccountPlan(input: PlanChange): Promise<{ error?: string }> {
+  const parsed = planChangeSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Confira os dados da troca e tente de novo.' }
+  const change = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('platform_set_plan', {
+    p_workspace_id: change.workspaceId,
+    p_plan: change.plan,
+    p_reason: change.reason,
+    p_note: change.note,
+    p_expires_on: change.plan === 'pro' ? change.expiresOn : null,
+    p_seen_event: change.seenEvent,
+  })
+  // Também quando deu erro de tela antiga: a ficha volta com o plano atual.
+  if (!error || error.code === 'PF012' || error.code === 'PF013') revalidatePath('/master', 'layout')
+  if (!error) return {}
+  if (error.code === 'PF010') return { error: error.message }
+  if (PLAN_ERRORS[error.code]) return { error: PLAN_ERRORS[error.code] }
+  console.error('[platform] platform_set_plan', error.code, error.message)
+  return { error: 'Não foi possível trocar o plano agora. Tente de novo em instantes.' }
 }

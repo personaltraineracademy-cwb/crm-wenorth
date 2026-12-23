@@ -5,7 +5,7 @@ import { LoadError } from '@/components/platform/LoadError'
 import { requireMaster } from '@/components/platform/master-access'
 import { PANEL_STYLE, Panel, StatTile } from '@/components/dashboard/dashboard-ui'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
-import { formatCurrency, formatDate } from '@/lib/utils/formatters'
+import { formatDate } from '@/lib/utils/formatters'
 import { createFormatters } from '@/lib/utils/locale'
 
 export default async function MasterPage() {
@@ -31,7 +31,7 @@ export default async function MasterPage() {
     createdText: formatDate(account.created_at),
     leadsText: format.number(account.leads),
     leads30dText: format.number(account.leads_30d),
-    openValueText: formatCurrency(Number(account.open_value)),
+    openValueText: createFormatters({ currency: account.currency }).currencyValue(Number(account.open_value), { cents: 'always' }),
   }))
   const summary = summarizeAccounts(items, now.getTime())
 
